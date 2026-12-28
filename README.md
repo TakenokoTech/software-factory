@@ -51,7 +51,8 @@ sudo pmset -a sleep 0 disksleep 0 autorestart 1
 | agentへの指示 | `agents/*.md`を編集して`make agents` |
 | 計画・レビュー担当を足す | `agents/optional/`から`agents/`へ移して`make agents`。工程はSettings → Workflowsで作る |
 | 言語runtimeやtest用ツール | `agent/Dockerfile`を編集して`make start` |
-| 並列数・メモリ・VMの大きさ | `.env` |
+| 並列数・agentのメモリ | `.env`に`AGENT_CONCURRENCY`（既定1）、`AGENT_MEMORY`（既定5g）を足して`make start` |
+| VMの大きさ | `.env`に`COLIMA_CPU`（4）、`COLIMA_MEMORY`（8）、`COLIMA_DISK`（100）を足して`colima stop`、`make start` |
 | MulticaとCodexのversion | `versions.env`（MulticaはCompose定義のhashも更新） |
 
 ## 守りの範囲

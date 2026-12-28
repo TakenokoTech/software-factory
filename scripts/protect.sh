@@ -1,6 +1,7 @@
 #!/bin/bash
 source "$(dirname "$0")/lib.sh"
 want REPO "対象repo（OWNER/REPO）" '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$'
+CI_CHECK=${CI_CHECK:-$(get CI_CHECK)} CI_CHECK=${CI_CHECK:-test}
 want CI_CHECK "必須にするCIのjob名" '^[^"\\]+$'
 repo=$(get REPO) check=$(get CI_CHECK)
 command -v gh >/dev/null || die "ghを入れて、自分のアカウントで gh auth login してください"

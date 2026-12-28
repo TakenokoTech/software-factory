@@ -19,21 +19,19 @@ docker compose version >/dev/null 2>&1 || die "docker composeが使えません"
 new_env=
 if [ ! -f .env ]; then
   new_env=1
-  (umask 077; cp .env.example .env)
+  (umask 077; : > .env)
   put JWT_SECRET "$(openssl rand -hex 32)"
   put POSTGRES_PASSWORD "$(openssl rand -hex 24)"
-  put MULTICA_VCS_SECRET_KEY "$(openssl rand -base64 32)"
 fi
 mail='^[^@, ]+@[^@, ]+$'
 want OWNER_EMAIL "自分のメールアドレス" "$mail"
 want BOT_EMAIL "機械アカウントのメールアドレス" "$mail"
-put ALLOWED_EMAILS "$(get OWNER_EMAIL),$(get BOT_EMAIL)"
 
 if ! docker info >/dev/null 2>&1; then
   command -v colima >/dev/null || die "Dockerが起動していません"
   say "ColimaのVMを起動します"
-  colima start --cpu "$(get COLIMA_CPU)" --memory "$(get COLIMA_MEMORY)" \
-    --disk "$(get COLIMA_DISK)" --mount "$PWD/agent"
+  cpu=$(get COLIMA_CPU) mem=$(get COLIMA_MEMORY) disk=$(get COLIMA_DISK)
+  colima start --cpu "${cpu:-4}" --memory "${mem:-8}" --disk "${disk:-100}" --mount "$PWD/agent"
 fi
 
 if [ -n "$new_env" ] && docker volume inspect software-factory_pgdata >/dev/null 2>&1; then

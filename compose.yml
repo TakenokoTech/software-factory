@@ -4,6 +4,10 @@ name: software-factory
 services:
   backend:
     networks: [default, agents]
+    environment:
+      ALLOWED_EMAILS: ${OWNER_EMAIL:-},${BOT_EMAIL:-}
+      DO_NOT_TRACK: "1"
+      MULTICA_VCS_INTEGRATION_ENABLED: "false"
 
   agent:
     build:
