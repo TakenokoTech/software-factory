@@ -1,1 +1,87 @@
 # software-factory
+
+常時稼働のMac上で、issueをagentに渡してPRまで作らせる環境です。
+serverは[Multica](https://github.com/multica-ai/multica)、agentはCodex CLI。どちらもcontainerで動きます。
+
+## 動かす
+
+`~/software-factory`に置く前提です（cronの例がこの場所を使います）。
+
+```bash
+make start     # ツールの導入、VM・server起動、agent imageのbuild
+make login     # 機械アカウントのtokenを登録し、Developer agentを作る
+make protect   # 人の承認とCI通過をmergeの条件にする
+```
+
+`make start`は何度実行しても構いません。Macの再起動後もこれだけで全体が戻ります。
+他のコマンドは`make`で一覧できます。
+
+### 用意するもの
+
+- Apple siliconのMac、macOS 26以降、Homebrew
+- 自分とは別のGitHub機械アカウント（自分のtokenでPRを作ると、自分では承認できません）
+- 壊れてもよい試験用repo（CIでテストが走るもの）
+
+### make loginで聞かれるもの
+
+| token | 作る場所 | 権限 |
+|---|---|---|
+| Multica | 機械アカウントでログイン → Settings → Developer access → API tokens | role `member` |
+| OpenAI API key | OpenAIのdashboard | 利用上限を設定しておく |
+| GitHub | 機械アカウントのfine-grained token | 対象repoのみ。Contents・Pull requestsのRead and write |
+
+ChatGPT契約で使う場合は`CODEX_AUTH=device make login`。期限切れのときも`make login`をやり直します。
+
+### 画面で行う設定（ownerの権限が必要）
+
+MulticaのSettings → Codeで対象repoのURLを登録し、Agent Git identityを`Runtime host Git identity`にします。
+
+### Macを常時稼働にする
+
+```bash
+sudo pmset -a sleep 0 disksleep 0 autorestart 1
+```
+
+システム設定 → 共有で「リモートログイン」をオンにします。FileVaultは有効のまま、再起動後はSSHでunlockしてから`make start`を実行します。
+
+## 調整する
+
+| 変えたいもの | 場所 |
+|---|---|
+| agentへの指示 | `agents/*.md`を編集して`make agents` |
+| 計画・レビュー担当を足す | `agents/optional/`から`agents/`へ移して`make agents`。工程はSettings → Workflowsで作る |
+| 言語runtimeやtest用ツール | `agent/Dockerfile`を編集して`make start` |
+| 並列数・メモリ・VMの大きさ | `.env` |
+| MulticaとCodexのversion | `versions.env`（MulticaはCompose定義のhashも更新） |
+
+## 守りの範囲
+
+- agentは非rootのcontainerで動き、backendとだけ通信できます。DBには届かず、Dockerのsocketも渡しません。
+- agentは登録したtokenを読めます。tokenの権限が、そのままagentの権限です。
+- **外部への通信は制限していません。** 業務repoをつなぐ前に扱いを決めてください。
+- mergeの関門はGitHubのbranch protectionで強制します。計画の承認などMultica上の工程は、強制ではありません。
+
+## バックアップと監視
+
+```cron
+15 3 * * * cd $HOME/software-factory && ./scripts/backup.sh >> backups/backup.log 2>&1
+*/5 * * * * cd $HOME/software-factory && PATH=/opt/homebrew/bin:$PATH make -s check && curl -fsS https://monitor.example.com/ping/ID
+```
+
+`backups/`にはsecretも入るので、複製先に注意してください。添付ファイルのvolumeは対象外です。
+
+## k8sへ移す
+
+1. serverを公式Helm chartで入れる（[手順](https://github.com/multica-ai/multica/blob/main/SELF_HOSTING.md#kubernetes-deployment-alternative)）。release名とnamespaceは`multica`にする
+2. `IMAGE=registry.example.com/factory-agent:0.18.0-0.180.0 make k8s-push`
+3. `k8s/kustomization.yaml`のimage、workspace、メールアドレスを書き換える
+4. namespaceとsecretを作って適用する
+
+```bash
+kubectl create namespace multica-agents
+kubectl -n multica-agents create secret generic agent-dev \
+  --from-file=multica=k8s/multica.token --from-file=openai=k8s/openai.token --from-file=github=k8s/github.token
+kubectl apply -k k8s
+```
+
+tokenのファイルは末尾に改行を入れません。Multicaのagentは特定の実行環境に紐づくため、replicaを増やしても負荷は分散しません。`AGENT_CONCURRENCY`相当の値を上げるか、役割ごとにStatefulSetを分けます。

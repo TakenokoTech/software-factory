@@ -1,0 +1,39 @@
+# shellcheck shell=bash
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+set -a; source versions.env; set +a
+export MULTICA_IMAGE_TAG="v$MULTICA_VERSION"
+BASE=".cache/multica-$MULTICA_VERSION.yml"
+
+say() { printf '\033[1m%s\033[0m\n' "$*"; }
+die() { printf 'エラー: %s\n' "$*" >&2; exit 1; }
+
+dc() { docker compose --project-directory . -f "$BASE" -f compose.yml "$@"; }
+run_agent() { dc run --rm --no-deps -T agent "$@"; }
+in_agent() { dc exec -T agent "$@"; }
+
+get() { [ -f .env ] || return 0; sed -n "s/^$1=//p" .env | tail -1; }
+put() {
+  local tmp; tmp=$(umask 077; mktemp .env.XXXXXX)
+  K=$1 V=$2 awk 'index($0, ENVIRON["K"] "=") == 1 { print ENVIRON["K"] "=" ENVIRON["V"]; f=1; next } { print }
+    END { if (!f) print ENVIRON["K"] "=" ENVIRON["V"] }' .env > "$tmp"
+  mv "$tmp" .env
+}
+# 環境変数 → .env → 入力 の順に値を決め、.env に残す
+want() {
+  local v="${!1:-}"
+  [ -n "$v" ] || v=$(get "$1")
+  if [ -z "$v" ]; then
+    [ -t 0 ] || die "$1 が未設定です。$1=... を付けて実行してください"
+    read -rp "$2: " v
+  fi
+  [[ "$v" =~ $3 ]] || die "$1 の形式が違います: $v"
+  put "$1" "$v"
+}
+
+ready() { curl -fsS -m 5 "http://localhost:$(p=$(get PORT); echo "${p:-8080}")/readyz" >/dev/null 2>&1; }
+wait_ready() {
+  local i
+  for i in $(seq 60); do ready && return; sleep 2; done
+  dc logs --tail 30 backend >&2; die "serverが起動しません"
+}

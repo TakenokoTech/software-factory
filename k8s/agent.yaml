@@ -1,0 +1,109 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: multica-agents
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: agent-dev
+  namespace: multica-agents
+spec:
+  serviceName: agent-dev
+  replicas: 1
+  selector:
+    matchLabels: { app: agent-dev }
+  template:
+    metadata:
+      labels: { app: agent-dev }
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 120
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: { type: RuntimeDefault }
+      initContainers:
+        - name: provision
+          image: factory-agent
+          command: ["bash", "-euc"]
+          args:
+            - |
+              [ -f ~/.provisioned ] && exit 0
+              printf %s "$MULTICA_PAT" | multica --profile container login --token
+              multica --profile container workspace switch "$WORKSPACE"
+              printf %s "$OPENAI_KEY" | codex login --with-api-key
+              printf %s "$GH_PAT" | gh auth login --hostname github.com --git-protocol https --with-token --insecure-storage
+              gh auth setup-git
+              git config --global user.name factory-bot
+              git config --global user.email "$BOT_EMAIL"
+              touch ~/.provisioned
+          env:
+            - { name: MULTICA_SERVER_URL, value: "http://multica-backend.multica.svc:8080" }
+            - name: WORKSPACE
+              valueFrom: { configMapKeyRef: { name: factory, key: workspace } }
+            - name: BOT_EMAIL
+              valueFrom: { configMapKeyRef: { name: factory, key: bot-email } }
+            - name: MULTICA_PAT
+              valueFrom: { secretKeyRef: { name: agent-dev, key: multica } }
+            - name: OPENAI_KEY
+              valueFrom: { secretKeyRef: { name: agent-dev, key: openai } }
+            - name: GH_PAT
+              valueFrom: { secretKeyRef: { name: agent-dev, key: github } }
+          securityContext: &sc
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          volumeMounts: &vm
+            - { name: home, mountPath: /home/agent }
+      containers:
+        - name: agent
+          image: factory-agent
+          env:
+            - { name: MULTICA_SERVER_URL, value: "http://multica-backend.multica.svc:8080" }
+            - { name: MULTICA_DAEMON_DEVICE_NAME, value: k8s-agent-dev }
+            - { name: MULTICA_DAEMON_MAX_CONCURRENT_TASKS, value: "2" }
+          resources:
+            requests: { cpu: "1", memory: 2Gi }
+            limits: { memory: 6Gi }
+          securityContext: *sc
+          volumeMounts: *vm
+  volumeClaimTemplates:
+    - metadata: { name: home }
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: { requests: { storage: 60Gi } }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agents
+  namespace: multica-agents
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: multica }
+          podSelector:
+            matchLabels: { app.kubernetes.io/component: backend }
+      ports:
+        - { protocol: TCP, port: 8080 }
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16]
+      ports:
+        - { protocol: TCP, port: 443 }

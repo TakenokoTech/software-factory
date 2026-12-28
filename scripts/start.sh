@@ -1,0 +1,72 @@
+#!/bin/bash
+source "$(dirname "$0")/lib.sh"
+
+if [ "$(uname)" = Darwin ]; then
+  if ! command -v docker >/dev/null || ! command -v colima >/dev/null; then
+    command -v brew >/dev/null || die "Homebrewを先に入れてください: https://brew.sh"
+    say "必要なツールを入れます"; brew bundle --file Brewfile
+  fi
+  mkdir -p ~/.docker/cli-plugins
+  for p in compose buildx; do
+    src="$(brew --prefix)/lib/docker/cli-plugins/docker-$p"
+    if ! docker "$p" version >/dev/null 2>&1 && [ -e "$src" ]; then
+      ln -sfn "$src" ~/.docker/cli-plugins/
+    fi
+  done
+fi
+docker compose version >/dev/null 2>&1 || die "docker composeが使えません"
+
+new_env=
+if [ ! -f .env ]; then
+  new_env=1
+  (umask 077; cp .env.example .env)
+  put JWT_SECRET "$(openssl rand -hex 32)"
+  put POSTGRES_PASSWORD "$(openssl rand -hex 24)"
+  put MULTICA_VCS_SECRET_KEY "$(openssl rand -base64 32)"
+fi
+mail='^[^@, ]+@[^@, ]+$'
+want OWNER_EMAIL "自分のメールアドレス" "$mail"
+want BOT_EMAIL "機械アカウントのメールアドレス" "$mail"
+put ALLOWED_EMAILS "$(get OWNER_EMAIL),$(get BOT_EMAIL)"
+
+if ! docker info >/dev/null 2>&1; then
+  command -v colima >/dev/null || die "Dockerが起動していません"
+  say "ColimaのVMを起動します"
+  colima start --cpu "$(get COLIMA_CPU)" --memory "$(get COLIMA_MEMORY)" \
+    --disk "$(get COLIMA_DISK)" --mount "$PWD/agent"
+fi
+
+if [ -n "$new_env" ] && docker volume inspect software-factory_pgdata >/dev/null 2>&1; then
+  rm .env
+  die "DBは残っていますが .env がありません。backups/env.latest を .env に戻してください"
+fi
+
+if [ ! -f "$BASE" ]; then
+  mkdir -p .cache
+  curl -fsSL -o "$BASE.tmp" \
+    "https://raw.githubusercontent.com/multica-ai/multica/v$MULTICA_VERSION/docker-compose.selfhost.yml"
+  echo "$MULTICA_COMPOSE_SHA256  $BASE.tmp" | shasum -a 256 -c - >/dev/null \
+    || die "取得したCompose定義のhashが versions.env と一致しません"
+  mv "$BASE.tmp" "$BASE"
+fi
+
+mkdir -p backups && chmod 700 backups
+
+say "serverを起動します"
+dc up -d postgres backend frontend
+wait_ready
+
+say "agentのimageを用意します"
+dc build agent
+
+if run_agent bash -c 'test -f ~/.provisioned' </dev/null 2>/dev/null; then
+  dc up -d agent
+  say "起動しました: http://localhost:3000"
+else
+  say "serverが起動しました。次の2つを行ってください"
+  cat <<MSG
+  1. http://localhost:3000 で $(get OWNER_EMAIL) としてログインし、workspaceを作って
+     $(get BOT_EMAIL) を member で招待する（確認コードは make code）
+  2. make login
+MSG
+fi

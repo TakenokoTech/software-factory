@@ -1,0 +1,34 @@
+# 公式のdocker-compose.selfhost.yml（.cache/）に重ねる差分
+name: software-factory
+
+services:
+  backend:
+    networks: [default, agents]
+
+  agent:
+    build:
+      context: ./agent
+      args:
+        MULTICA_VERSION: ${MULTICA_VERSION}
+        CODEX_VERSION: ${CODEX_VERSION}
+    image: factory-agent:${MULTICA_VERSION}-${CODEX_VERSION}
+    init: true
+    depends_on: [backend]
+    environment:
+      MULTICA_SERVER_URL: http://backend:8080
+      MULTICA_DAEMON_DEVICE_NAME: ${AGENT_NAME:-mac-agent-1}
+      MULTICA_DAEMON_MAX_CONCURRENT_TASKS: ${AGENT_CONCURRENCY:-1}
+    volumes:
+      - agent_home:/home/agent
+    networks: [agents]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 2048
+    mem_limit: ${AGENT_MEMORY:-5g}
+    restart: unless-stopped
+
+networks:
+  agents:
+
+volumes:
+  agent_home:

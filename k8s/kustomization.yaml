@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: multica-agents
+resources: [agent.yaml]
+images:
+  - name: factory-agent
+    newName: registry.example.com/factory-agent
+    newTag: 0.18.0-0.180.0
+configMapGenerator:
+  - name: factory
+    literals:
+      - workspace=my-workspace
+      - bot-email=bot@example.com
