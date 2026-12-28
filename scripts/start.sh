@@ -2,17 +2,27 @@
 source "$(dirname "$0")/lib.sh"
 
 if [ "$(uname)" = Darwin ]; then
-  if ! command -v docker >/dev/null || ! command -v colima >/dev/null; then
-    command -v brew >/dev/null || die "Homebrewを先に入れてください: https://brew.sh"
-    say "必要なツールを入れます"; brew bundle --file Brewfile
-  fi
-  mkdir -p ~/.docker/cli-plugins
-  for p in compose buildx; do
-    src="$(brew --prefix)/lib/docker/cli-plugins/docker-$p"
-    if ! docker "$p" version >/dev/null 2>&1 && [ -e "$src" ]; then
-      ln -sfn "$src" ~/.docker/cli-plugins/
+  # Dockerが動いていなければColimaを用意する。別のDocker（Rancher Desktopなど）を使用中なら入れない
+  if ! docker info >/dev/null 2>&1; then
+    ctx=$(docker context show 2>/dev/null || true)
+    case "$ctx" in
+      ''|default|colima*) ;;
+      *) die "Docker（context: $ctx）を起動してから、もう一度実行してください" ;;
+    esac
+    if ! command -v docker >/dev/null || ! command -v colima >/dev/null; then
+      command -v brew >/dev/null || die "Homebrewを先に入れてください: https://brew.sh"
+      say "必要なツールを入れます"; brew bundle --file Brewfile
     fi
-  done
+  fi
+  if command -v brew >/dev/null; then
+    mkdir -p ~/.docker/cli-plugins
+    for p in compose buildx; do
+      src="$(brew --prefix)/lib/docker/cli-plugins/docker-$p"
+      if ! docker "$p" version >/dev/null 2>&1 && [ -e "$src" ]; then
+        ln -sfn "$src" ~/.docker/cli-plugins/
+      fi
+    done
+  fi
 fi
 docker compose version >/dev/null 2>&1 || die "docker composeが使えません"
 

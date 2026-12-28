@@ -1,6 +1,7 @@
 # shellcheck shell=bash
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
+PATH="$PATH:$HOME/.rd/bin"  # Rancher Desktopのdocker。cronのPATHには含まれない
 set -a; source versions.env; set +a
 export MULTICA_IMAGE_TAG="v$MULTICA_VERSION"
 BASE=".cache/multica-$MULTICA_VERSION.yml"

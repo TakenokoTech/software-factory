@@ -22,6 +22,14 @@ make protect   # 人の承認とCI通過をmergeの条件にする
 - 自分とは別のGitHub機械アカウント（自分のtokenでPRを作ると、自分では承認できません）
 - 壊れてもよい試験用repo（CIでテストが走るもの）
 
+### Rancher Desktopを使う場合
+
+`make start`の前に次を済ませます。Colimaは導入も起動もしません。
+
+- container engineを`dockerd (moby)`にして起動する
+- VMのメモリを8GB以上にする（agentの上限だけで5GB）。Kubernetesは使わないのでオフにする
+- `make protect`を使うなら`brew install gh`
+
 ### make loginで聞かれるもの
 
 | token | 作る場所 | 権限 |

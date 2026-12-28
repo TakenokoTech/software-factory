@@ -48,6 +48,6 @@ Compose定義のhash一致、scriptsが使うCLI引数の存在、`multica login
 
 ## 確認が必要な前提
 
-GitHubは`github.com`、agentはCodex、VMはColimaを仮に置いている。
+GitHubは`github.com`、agentはCodex、VMはColimaを仮に置いている（Rancher Desktopも可。実機未確認）。
 GitHub Enterprise Serverを使う場合は、`scripts/login.sh`、`scripts/protect.sh`、`k8s/agent.yaml`のNetworkPolicyが変わる。
 agentのテストにDockerが要る場合の構成（DinD）は未実装。
