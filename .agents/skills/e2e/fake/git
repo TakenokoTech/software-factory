@@ -1,0 +1,6 @@
+#!/bin/bash
+case "$1" in
+  config) ;;
+  ls-remote) [ "$2" = https://github.com/e2e/target.git ] ;;
+  *) echo "fake git: 未対応: $*" >&2; exit 2 ;;
+esac

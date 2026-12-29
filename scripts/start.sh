@@ -44,7 +44,7 @@ if ! docker info >/dev/null 2>&1; then
   colima start --cpu "${cpu:-4}" --memory "${mem:-8}" --disk "${disk:-100}" --mount "$PWD/agent"
 fi
 
-if [ -n "$new_env" ] && docker volume inspect software-factory_pgdata >/dev/null 2>&1; then
+if [ -n "$new_env" ] && docker volume inspect "${COMPOSE_PROJECT_NAME:-software-factory}_pgdata" >/dev/null 2>&1; then
   rm .env
   die "DBは残っていますが .env がありません。backups/env.latest を .env に戻してください"
 fi

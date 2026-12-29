@@ -1,0 +1,6 @@
+#!/bin/bash
+case "$*" in
+  "auth login --hostname github.com --git-protocol https --with-token --insecure-storage") [ "$(cat)" = ghp_e2e ] ;;
+  "auth setup-git") ;;
+  *) echo "fake gh: 未対応: $*" >&2; exit 2 ;;
+esac

@@ -1,0 +1,25 @@
+#!/bin/bash
+set -euo pipefail
+unknown() { echo "fake multica: 未対応: $*" >&2; exit 2; }
+[ "$1 $2" = "--profile container" ] || unknown "$@"
+shift 2
+file=
+for ((i=1; i<=$#; i++)); do
+  if [ "${!i}" = --instructions-file ]; then j=$((i+1)); file=${!j}; fi
+done
+case "$1 ${2:-}" in
+  "login --token") [ "$(cat)" = mul_e2e ] || unknown "tokenが標準入力にありません"; touch ~/.multica-token ;;
+  "daemon start") exec sleep infinity ;;
+  *)
+    [ -f ~/.multica-token ] || unknown "未ログイン"
+    case "$1 ${2:-}" in
+      "workspace switch") [ "$3" = e2e ] || unknown "$@" ;;
+      "runtime list") echo '[{"id":"rt1","provider":"codex","status":"online"}]' ;;
+      "agent list")
+        mkdir -p ~/agents
+        find ~/agents -type f -exec basename {} \; | jq -R '{id: ., name: .}' | jq -s . ;;
+      "agent create") [ "$3" = --name ] || unknown "$@"; mkdir -p ~/agents; cp "$file" ~/agents/"$4" ;;
+      "agent update") cp "$file" ~/agents/"$3" ;;
+      *) unknown "$@" ;;
+    esac ;;
+esac

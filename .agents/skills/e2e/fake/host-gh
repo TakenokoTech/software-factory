@@ -1,0 +1,7 @@
+#!/bin/bash
+case "$*" in
+  "api repos/e2e/target --jq .default_branch") echo main ;;
+  "api user --jq .login") echo owner ;;
+  "api -X PUT repos/e2e/target/branches/main/protection --input -") cat > protection.json ;;
+  *) echo "fake gh: 未対応: $*" >&2; exit 2 ;;
+esac

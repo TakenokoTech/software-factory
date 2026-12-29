@@ -1,0 +1,33 @@
+---
+name: e2e
+description: software-factoryの動作をend-to-endで確認する。scripts/、compose.yml、agent/、Makefileを変えたあと、完了を報告する前に使う。
+---
+
+# e2e
+
+```bash
+bash .agents/skills/e2e/run.sh
+```
+
+Dockerが動いている環境で実行する。最後に`e2e: OK`と出れば成功。失敗したら、失敗した行とlogを報告する。
+
+## 確認する範囲
+
+| 実物 | 代用品（`fake/`） |
+|---|---|
+| `scripts/`、`compose.yml`、公式Compose定義、network分離、Postgres | Multicaのserverとcli、Codex、`gh`、`git` |
+
+順に、start → login → 再start → status → agentからDBへ届かないこと → backup → restore → protect → 停止の検知。
+
+実環境を壊さないように、repoを`.cache/e2e/`へ写し、project名`sf-e2e`と別のportで動かす。
+
+## これで確認できないこと
+
+`agent/Dockerfile`のbuild、本物のMulticaとCodexの挙動、issueからPRまで、`TARGET=k8s`、Mac固有の処理。
+変更がここに触れる場合は、`docs/status.md`に未確認と書き、OKを根拠に確認済みにしない。
+
+本物を使う確認は、tokenと利用料が必要で、対象repoにPRができる。利用者の承認を得てから、`README.md`の手順で試験用repoに対して行う。
+
+## scriptsを変えたとき
+
+`multica`、`codex`、`gh`の呼び方を増やしたら、`fake/`にも足す。代用品は知らない引数で失敗するようにしてある。

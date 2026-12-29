@@ -19,6 +19,7 @@ issueをagentに渡してPRまで作らせる環境。使い方は`README.md`、
 ```bash
 shellcheck -S warning scripts/*.sh
 kubectl kustomize k8s
+bash .agents/skills/e2e/run.sh   # 範囲は .agents/skills/e2e/SKILL.md
 ```
 
 - 利用者向けの手順が変わるときは`README.md`も直す
@@ -29,7 +30,7 @@ kubectl kustomize k8s
 - `/var/run/docker.sock`をagentに渡さない。VMのrootを渡すのと同じになる
 - agentを`default` networkに入れない。DBに届くようになる
 - secretをimage、引数、logに出さない。tokenは標準入力で渡す
-- `docker compose down -v`、`colima delete`を実行しない。DBとagentの認証が消える
+- `docker compose down -v`、`colima delete`を実行しない。DBとagentの認証が消える（e2eの`sf-e2e` projectは例外）
 - `software-factory`自体をagentの対象repoにしない。agentが自分の権限を書き換えるPRを出せる
 - macOS標準のbash 3.2とGNU Make 3.81で動く書き方にする
 
