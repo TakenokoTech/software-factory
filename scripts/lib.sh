@@ -44,7 +44,7 @@ db() {
   else dc exec -T postgres "$@"; fi
 }
 
-ready() { curl -fsS -m 5 "http://localhost:$(p=$(get PORT); echo "${p:-8080}")/readyz" >/dev/null 2>&1; }
+ready() { curl -fsS -m 5 "http://localhost:$(p=${PORT:-$(get PORT)}; echo "${p:-8080}")/readyz" >/dev/null 2>&1; }
 wait_ready() {
   local i
   for i in $(seq 60); do ready && return; sleep 2; done

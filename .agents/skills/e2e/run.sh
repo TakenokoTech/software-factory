@@ -37,14 +37,20 @@ fail() { echo "e2e: NG: $*" >&2; exit 1; }
 sql() { dc exec -T postgres psql -tA -U multica -d multica -c "$1"; }
 
 docker compose -p sf-e2e down -v >/dev/null 2>&1 || true
-printf 'PORT=18080\nFRONTEND_PORT=13000\nJWT_SECRET=e2e\nPOSTGRES_PASSWORD=e2e\n' > .env
+unset JWT_SECRET POSTGRES_PASSWORD
+export PORT=18080 FRONTEND_PORT=13000
 trap cleanup EXIT
 
 export OWNER_EMAIL=owner@example.com BOT_EMAIL=bot@example.com WORKSPACE=e2e REPO=e2e/target
 
 step start;  ./scripts/start.sh </dev/null
+grep -qE '^JWT_SECRET=[0-9a-f]{64}$' .env || fail "JWT_SECRETが生成されていません"
+grep -qE '^POSTGRES_PASSWORD=[0-9a-f]{48}$' .env || fail "POSTGRES_PASSWORDが生成されていません"
+case $(ls -l .env) in -rw-------*) ;; *) fail ".envを他のuserが読めます" ;; esac
+secrets=$(grep -E '^(JWT_SECRET|POSTGRES_PASSWORD)=' .env)
 step login;  printf 'mul_e2e\nsk-e2e\nghp_e2e\n' | ./scripts/login.sh
 step restart; make -s stop && ./scripts/start.sh </dev/null
+[ "$(grep -E '^(JWT_SECRET|POSTGRES_PASSWORD)=' .env)" = "$secrets" ] || fail "再startでsecretが変わりました"
 step status; make -s status
 dc exec -T agent cat /home/agent/agents/Developer | cmp - agents/Developer.md || fail "agentへの指示が反映されていません"
 
@@ -55,13 +61,26 @@ if dc exec -T agent getent hosts postgres >/dev/null; then fail "agentからDB�
 step "backup / restore"
 sql "create table e2e(v text); insert into e2e values('before')" >/dev/null
 ./scripts/backup.sh
+cmp -s .env backups/env.latest || fail "env.latestが.envと一致しません"
 sql "update e2e set v='after'" >/dev/null
 YES=1 ./scripts/restore.sh
 [ "$(sql 'select v from e2e')" = before ] || fail "restoreで戻っていません"
 
+step "壊れたdumpを拒否"
+sql "update e2e set v='current'" >/dev/null
+echo broken > backups/corrupt.sql.gz
+echo 'create table x(); syntax error;' | gzip > backups/badsql.sql.gz
+for f in corrupt badsql; do
+  if FILE=backups/$f.sql.gz YES=1 ./scripts/restore.sh; then fail "$f のdumpを受け付けました"; fi
+  [ "$(sql 'select v from e2e')" = current ] || fail "$f のrestoreでDBが変わりました"
+done
+make -s status >/dev/null || fail "restoreの失敗後にserviceが戻っていません"
+
 step protect
 YES=1 ./scripts/protect.sh
-grep -q '"contexts": \["test"\]' protection.json || fail "必須CIが設定されていません"
+for want in '"contexts": \["test"\]' '"required_approving_review_count": 1' '"enforce_admins": true'; do
+  grep -q "$want" protection.json || fail "保護の設定にありません: $want"
+done
 
 step "停止の検知"
 dc stop agent >/dev/null 2>&1

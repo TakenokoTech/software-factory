@@ -17,7 +17,7 @@ Dockerが動いている環境で実行する。最後に`e2e: OK`と出れば�
 |---|---|
 | `scripts/`、`compose.yml`、公式Compose定義、network分離、Postgres | Multicaのserverとcli、Codex、`gh`、`git` |
 
-順に、start → login → 再start → status → agentからDBへ届かないこと → backup → restore → protect → 停止の検知。
+順に、start（secretの生成） → login → 再start → status → agentからDBへ届かないこと → backup（`env.latest`） → restore → 壊れたdumpの拒否 → protect（必須CI、承認人数、`enforce_admins`） → 停止の検知。
 
 実環境を壊さないように、repoを`.cache/e2e/`へ写し、project名`sf-e2e`と別のportで動かす。
 
