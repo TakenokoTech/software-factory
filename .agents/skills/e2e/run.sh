@@ -4,6 +4,20 @@ skill=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$skill/../../.." && pwd)
 export COMPOSE_PROJECT_NAME=sf-e2e
 
+# 出力をlogに残し、成否にかかわらずreportを作る
+if [ -z "${E2E_INNER:-}" ]; then
+  mkdir -p "$repo/.cache/e2e"
+  rc=0
+  E2E_INNER=1 bash "$0" 2>&1 | tee "$repo/.cache/e2e/run.log" || rc=$?
+  if command -v node >/dev/null; then
+    node "$skill/report.js" "$repo/.cache/e2e/run.log" "$repo/.cache/e2e/report.html" "$rc" "$(git -C "$repo" rev-parse --short HEAD)" \
+      || echo "reportを作れませんでした" >&2
+  else
+    echo "nodeがないのでreportは作りません" >&2
+  fi
+  exit "$rc"
+fi
+
 docker info >/dev/null 2>&1 || { echo "Dockerが動いていません" >&2; exit 1; }
 mkdir -p "$repo/.cache/e2e"
 work=$(mktemp -d "$repo/.cache/e2e/run.XXXXXX")
@@ -32,6 +46,7 @@ cleanup() {
   [ "$rc" = 0 ] || dc logs --tail 20 2>/dev/null || true
   dc down -v >/dev/null 2>&1 || true
 }
+ok() { echo "  ✓ $*"; }
 step() { printf '\n== %s\n' "$*"; }
 fail() { echo "e2e: NG: $*" >&2; exit 1; }
 sql() { dc exec -T postgres psql -tA -U multica -d multica -c "$1"; }
@@ -40,31 +55,43 @@ docker compose -p sf-e2e down -v >/dev/null 2>&1 || true
 unset JWT_SECRET POSTGRES_PASSWORD
 export PORT=18080 FRONTEND_PORT=13000
 trap cleanup EXIT
+step "準備"; ok "代用のimageと .cache/e2e/ の作業用copyを用意"
 
 export OWNER_EMAIL=owner@example.com BOT_EMAIL=bot@example.com WORKSPACE=e2e REPO=e2e/target
 
 step start;  ./scripts/start.sh </dev/null
 grep -qE '^JWT_SECRET=[0-9a-f]{64}$' .env || fail "JWT_SECRETが生成されていません"
+ok "JWT_SECRETを生成（hex 64桁）"
 grep -qE '^POSTGRES_PASSWORD=[0-9a-f]{48}$' .env || fail "POSTGRES_PASSWORDが生成されていません"
+ok "POSTGRES_PASSWORDを生成（hex 48桁）"
 case $(ls -l .env) in -rw-------*) ;; *) fail ".envを他のuserが読めます" ;; esac
+ok ".envは本人だけが読める"
 secrets=$(grep -E '^(JWT_SECRET|POSTGRES_PASSWORD)=' .env)
 step login;  printf 'mul_e2e\nsk-e2e\nghp_e2e\n' | ./scripts/login.sh
+ok "偽のtoken 3つを標準入力で登録"
 step restart; make -s stop && ./scripts/start.sh </dev/null
 [ "$(grep -E '^(JWT_SECRET|POSTGRES_PASSWORD)=' .env)" = "$secrets" ] || fail "再startでsecretが変わりました"
+ok "再startしてもsecretは同じ"
 step status; make -s status
+ok "serverとagentが稼働"
 dc exec -T agent cat /home/agent/agents/Developer | cmp - agents/Developer.md || fail "agentへの指示が反映されていません"
+ok "agentへの指示が agents/Developer.md と一致"
 
 step "network分離"
 dc exec -T agent getent hosts backend >/dev/null || fail "agentからbackendを引けません"
+ok "agentから backend を引ける"
 if dc exec -T agent getent hosts postgres >/dev/null; then fail "agentからDBが引けます"; fi
+ok "agentから postgres は引けない"
 
 step "backup / restore"
 sql "create table e2e(v text); insert into e2e values('before')" >/dev/null
 ./scripts/backup.sh
 cmp -s .env backups/env.latest || fail "env.latestが.envと一致しません"
+ok "env.latest が .env と一致"
 sql "update e2e set v='after'" >/dev/null
 YES=1 ./scripts/restore.sh
 [ "$(sql 'select v from e2e')" = before ] || fail "restoreで戻っていません"
+ok "restoreで before に戻った"
 
 step "壊れたdumpを拒否"
 sql "update e2e set v='current'" >/dev/null
@@ -73,18 +100,22 @@ echo 'create table x(); syntax error;' | gzip > backups/badsql.sql.gz
 for f in corrupt badsql; do
   if FILE=backups/$f.sql.gz YES=1 ./scripts/restore.sh; then fail "$f のdumpを受け付けました"; fi
   [ "$(sql 'select v from e2e')" = current ] || fail "$f のrestoreでDBが変わりました"
+  ok "$f.sql.gz を拒否し、DBは変わらない"
 done
 make -s status >/dev/null || fail "restoreの失敗後にserviceが戻っていません"
+ok "失敗後もserviceは稼働"
 
 step protect
 YES=1 ./scripts/protect.sh
 for want in '"contexts": \["test"\]' '"required_approving_review_count": 1' '"enforce_admins": true'; do
   grep -q "$want" protection.json || fail "保護の設定にありません: $want"
+  ok "$(printf %s "$want" | tr -d '\\')"
 done
 
 step "停止の検知"
 dc stop agent >/dev/null 2>&1
 if make -s status >/dev/null 2>&1; then fail "agentが止まってもstatusが成功します"; fi
+ok "agent停止で status が失敗する"
 
 echo
 echo "e2e: OK"

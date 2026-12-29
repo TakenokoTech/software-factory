@@ -11,6 +11,8 @@ bash .agents/skills/e2e/run.sh
 
 Dockerが動いている環境で実行する。最後に`e2e: OK`と出れば成功。失敗したら、失敗した行とlogを報告する。
 
+実行のたびに`.cache/e2e/report.html`ができる（失敗時も）。stepごとの結果と、出力を画像にしたscreenshotが入る。結果を報告するときは、このfileを利用者に渡す。screenshotには`node`とPlaywrightが必要で、ない場合は文字だけになる。
+
 ## 確認する範囲
 
 | 実物 | 代用品（`fake/`） |
