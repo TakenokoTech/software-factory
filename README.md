@@ -56,8 +56,8 @@ sudo pmset -a sleep 0 disksleep 0 autorestart 1
 
 | 変えたいもの | 場所 |
 |---|---|
-| agentへの指示 | `agents/*.md`を編集して`make agents` |
-| 計画・レビュー担当を足す | `agents/optional/`から`agents/`へ移して`make agents`。工程はSettings → Workflowsで作る |
+| agentへの指示 | `agents/*.md`を編集して`make start`（画面で変えた指示は上書きされる） |
+| 計画・レビュー担当を足す | `agents/optional/`から`agents/`へ移して`make start`。工程はSettings → Workflowsで作る |
 | 言語runtimeやtest用ツール | `agent/Dockerfile`を編集して`make start` |
 | 並列数・agentのメモリ | `.env`に`AGENT_CONCURRENCY`（既定1）、`AGENT_MEMORY`（既定5g）を足して`make start` |
 | VMの大きさ | `.env`に`COLIMA_CPU`（4）、`COLIMA_MEMORY`（8）、`COLIMA_DISK`（100）を足して`colima stop`、`make start` |
@@ -74,7 +74,7 @@ sudo pmset -a sleep 0 disksleep 0 autorestart 1
 
 ```cron
 15 3 * * * cd $HOME/software-factory && ./scripts/backup.sh >> backups/backup.log 2>&1
-*/5 * * * * cd $HOME/software-factory && PATH=/opt/homebrew/bin:$PATH make -s check && curl -fsS https://monitor.example.com/ping/ID
+*/5 * * * * cd $HOME/software-factory && PATH=/opt/homebrew/bin:$PATH make -s status >/dev/null && curl -fsS https://monitor.example.com/ping/ID
 ```
 
 `backups/`にはsecretも入るので、複製先に注意してください。添付ファイルのvolumeは対象外です。

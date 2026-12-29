@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
-.PHONY: help start login agents protect stop status check logs code backup restore k8s-deploy
+.PHONY: help start login protect stop status logs backup restore k8s-deploy
 
 help:    ## コマンド一覧
 	@grep -hE '^[a-z0-9-]+: +##' $(MAKEFILE_LIST) | sed -E 's/: +## /	/' | expand -t 14
@@ -11,26 +11,17 @@ start:   ## 全体を起動する（初回は準備とbuildも行う）
 login:   ## 機械アカウントのtokenを登録し、agentを動かす
 	@./scripts/login.sh
 
-agents:  ## agents/*.md の指示をMulticaへ反映する
-	@./scripts/agents.sh
-
 protect: ## 人の承認とCI通過をmergeの条件にする
 	@./scripts/protect.sh
 
 stop:    ## 止める（データは残る）
 	@source scripts/lib.sh; dc stop
 
-status:  ## containerの状態を見る
-	@source scripts/lib.sh; dc ps
-
-check:   ## serverとagentが動いていれば成功する（監視用）
-	@source scripts/lib.sh; ready && [ -n "$$(dc ps -q --status running agent)" ] && echo ok
+status:  ## containerの状態を見る（serverかagentが止まっていれば失敗する）
+	@source scripts/lib.sh; dc ps; ready && [ -n "$$(dc ps -q --status running agent)" ]
 
 logs:    ## logを流し続ける
 	@source scripts/lib.sh; dc logs -f --tail 100
-
-code:    ## ログイン用の確認コードを見る
-	@source scripts/lib.sh; dc logs backend | grep "Verification code" | tail -3
 
 backup:  ## DBと.envをbackups/へ保存する
 	@./scripts/backup.sh

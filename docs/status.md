@@ -6,7 +6,7 @@
 |---|---|
 | Compose定義のhash、`multica`と`codex`の引数、tokenの標準入力渡し | 実物（tokenの受け手は偽server） |
 | `restore`、`TARGET=k8s`のbackupとrestore | 実物のPostgres、代用のserviceと偽の`kubectl` |
-| `start`、`login`、`agents`、`check`、`backup`、agentからDBへ届かないこと | 代用imageと偽のMultica server（`.env`削減とRancher Desktop対応より前） |
+| `start`、`login`、agentへの指示の反映、稼働確認、`backup`、agentからDBへ届かないこと | 代用imageと偽のMultica server（`.env`削減とRancher Desktop対応より前） |
 | `.env`削減とRancher Desktop対応後の`start` | 偽の`docker`、`colima` |
 | `protect` | 偽の`gh` |
 | `k8s-deploy` | 偽の`docker`、`kubectl`。manifestの生成は実物の`kubectl kustomize` |

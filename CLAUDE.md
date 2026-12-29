@@ -8,10 +8,10 @@ issueをagentに渡してPRまで作らせる環境。使い方は`README.md`、
 |---|---|---|
 | server（Multica） | Mac: Compose、k8s: 公式Helm chart（このrepoの外で導入） | `compose.yml`は公式定義への差分 |
 | agent（Multica daemon + Codex CLI） | Mac: Compose、k8s: StatefulSet | `agent/Dockerfile`、`k8s/` |
-| agentへの指示 | `make agents`で反映 | `agents/*.md`（ファイル名がagent名） |
+| agentへの指示 | `make start`と`make k8s-deploy`で反映 | `agents/*.md`（ファイル名がagent名） |
 
 - 操作の入口は`Makefile`、処理は`scripts/`、共通関数は`scripts/lib.sh`
-- `TARGET=k8s`を付けると`backup`、`restore`、`agents`がcluster側を操作する
+- `TARGET=k8s`を付けると`backup`、`restore`がcluster側を操作する
 - versionは`versions.env`だけで管理する。Multicaを上げるときはCompose定義のhashも更新する
 
 ## 変更したら確認する

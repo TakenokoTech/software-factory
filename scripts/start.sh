@@ -69,12 +69,13 @@ dc build agent
 
 if run_agent bash -c 'test -f ~/.provisioned' </dev/null 2>/dev/null; then
   dc up -d agent
+  ./scripts/agents.sh
   say "起動しました: http://localhost:3000"
 else
   say "serverが起動しました。次の2つを行ってください"
   cat <<MSG
   1. http://localhost:3000 で $(get OWNER_EMAIL) としてログインし、workspaceを作って
-     $(get BOT_EMAIL) を member で招待する（確認コードは make code）
+     $(get BOT_EMAIL) を member で招待する（確認コードは make logs の "Verification code" の行）
   2. make login
 MSG
 fi
