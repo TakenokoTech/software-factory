@@ -34,6 +34,8 @@ start、login、agents、check、backup（保存処理のみ）、再起動後�
 Compose定義のhash一致、scriptsが使うCLI引数の存在、`multica login --token`への標準入力渡し（偽server）、shellcheck（infoのみ）。
 `compose.yml`の制限下では`codex sandbox`（bwrap）が起動しないが、Multica daemonはLinuxで`danger-full-access`を書くので使われない（`codex_sandbox.go`で確認）。隔離の境界はcontainerだけ。
 
+restoreは実物のPostgresと代用のservice containerで往復を確認済み。実物のMultica serverでは未確認。
+
 未確認:
 1. Mac実機での`make start`（Homebrewの導入、Colimaの起動、`--mount`の指定）
 2. `agent/Dockerfile`の実際のbuild

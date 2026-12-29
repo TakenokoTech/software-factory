@@ -79,6 +79,17 @@ sudo pmset -a sleep 0 disksleep 0 autorestart 1
 
 `backups/`にはsecretも入るので、複製先に注意してください。添付ファイルのvolumeは対象外です。
 
+### 復元
+
+```bash
+make restore                                  # 最新のbackupに戻す
+make restore FILE=backups/20261229-031500.sql.gz
+```
+
+直前のDBは`backups/pre-restore-*.sql.gz`に残ります。読み込みに失敗した場合、DBは変わりません。
+
+別のMacへ移すときは、`backups/env.latest`を`.env`に置いてから`make start`、`make restore`の順に実行します。agentの認証は移らないので`make login`をやり直します。
+
 ## k8sへ移す
 
 1. serverを公式Helm chartで入れる（[手順](https://github.com/multica-ai/multica/blob/main/SELF_HOSTING.md#kubernetes-deployment-alternative)）。release名とnamespaceは`multica`にする

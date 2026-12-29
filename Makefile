@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
-.PHONY: help start login agents protect stop status check logs code backup k8s-push
+.PHONY: help start login agents protect stop status check logs code backup restore k8s-push
 
 help:    ## コマンド一覧
 	@grep -hE '^[a-z0-9-]+: +##' $(MAKEFILE_LIST) | sed -E 's/: +## /	/' | expand -t 14
@@ -34,6 +34,9 @@ code:    ## ログイン用の確認コードを見る
 
 backup:  ## DBと.envをbackups/へ保存する
 	@./scripts/backup.sh
+
+restore: ## DBをbackupから戻す（FILE=で指定、省略時は最新）
+	@./scripts/restore.sh
 
 k8s-push: ## agentのimageをregistryへ送る（IMAGE=registry/name:tag）
 	@source scripts/lib.sh; docker buildx build --platform $${PLATFORM:-linux/amd64} \
