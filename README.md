@@ -38,11 +38,13 @@ make protect   # 人の承認とCI通過をmergeの条件にする
 | OpenAI API key | OpenAIのdashboard | 利用上限を設定しておく |
 | GitHub | 機械アカウントのfine-grained token | 対象repoのみ。Contents・Pull requestsのRead and write |
 
+Multicaのtokenの有効期限は既定で90日です。切れるとagentが止まるので、期限前に作り直して`make login`します。
+
 ChatGPT契約で使う場合は`CODEX_AUTH=device make login`。期限切れのときも`make login`をやり直します。
 
 ### 画面で行う設定（ownerの権限が必要）
 
-MulticaのSettings → Codeで対象repoのURLを登録し、Agent Git identityを`Runtime host Git identity`にします。
+MulticaのSettings → Codeで対象repoのURLを登録し、Agent Git identityを`Runtime host Git identity`にします（日本語の画面では「ランタイムホストの Git ID を使用」）。既定は`multica[bot]`なので、必ず変えます。
 
 ### Macを常時稼働にする
 

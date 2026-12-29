@@ -9,6 +9,7 @@
 | `start`、`login`、agentへの指示の反映、稼働確認、`backup`、agentからDBへ届かないこと | 代用imageと偽のMultica server（`.env`削減とRancher Desktop対応より前） |
 | `.env`削減とRancher Desktop対応後の`start` | 偽の`docker`、`colima` |
 | `protect` | 偽の`gh` |
+| UIでのログイン、招待、token作成、issueの割り当て、実物の`login.sh`と`agents.sh` | v0.18.0をsourceからbuildした実物のserverとweb、実物の`multica`と`codex`。Linux。`gh`と`git`は代用品 |
 | start、login、agentへの指示の反映、network分離、backup、restore、protect | `.agents/skills/e2e/run.sh`（実物のDockerとPostgres、代用のMultica・Codex・`gh`）。Linuxのみ |
 | `k8s-deploy` | 偽の`docker`、`kubectl`。manifestの生成は実物の`kubectl kustomize` |
 
@@ -16,7 +17,7 @@
 
 1. Mac実機での`make start`
 2. `agent/Dockerfile`のbuild
-3. 本物のMulticaとGitHubでの、issueからPRまでの通し
+3. 本物のOpenAIとGitHubでの、issueからPRまでの通し（agentがissueを受け取るところまでは確認済み）
 4. 実clusterでの`k8s/`
 
 ## 次にやること
