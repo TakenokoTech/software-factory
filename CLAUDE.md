@@ -37,6 +37,7 @@ Compose定義のhash一致、scriptsが使うCLI引数の存在、`multica login
 restoreは実物のPostgresと代用のservice containerで往復を確認済み。実物のMultica serverでは未確認。
 
 `make k8s-deploy`は偽の`docker`、`kubectl`と実物の`kubectl kustomize`で確認。社内オンプレのcluster、CIとGitOpsはなし、scriptで運用する。
+k8sのDBはHelm chart内蔵のPostgresを使い、`TARGET=k8s`のbackup／restoreで手元のMacに保存する（偽の`kubectl`と実物のPostgresで確認）。
 
 未確認:
 1. Mac実機での`make start`（Homebrewの導入、Colimaの起動、`--mount`の指定）

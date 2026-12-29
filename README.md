@@ -114,4 +114,21 @@ make k8s-deploy
 
 tokenを更新するときは、secretを作り直してから`kubectl -n multica-agents rollout restart statefulset/agent-dev`を実行します。
 
+### k8sのDB
+
+DBは公式Helm chart内蔵のPostgresを使い、dumpを手元のMacに保存します（release名とnamespaceが`multica`であることが前提）。
+
+```bash
+make backup TARGET=k8s    # backups/k8s/ に保存
+make restore TARGET=k8s   # 最新のbackupに戻す。FILE= でも指定できる
+```
+
+定期実行は、deployに使うMacのcronに登録します。Macが止まっている間はbackupされません。
+
+```cron
+30 3 * * * cd $HOME/software-factory && TARGET=k8s ./scripts/backup.sh >> backups/backup-k8s.log 2>&1
+```
+
+chartのPVCは`helm uninstall`で削除されます。消す前にbackupを取ってください。添付ファイルとHelm側のSecretは、このbackupに含まれません。
+
 Multicaのagentは特定の実行環境に紐づくため、replicaを増やしても負荷は分散しません。同時実行数を上げるか、役割ごとにStatefulSetを分けます。

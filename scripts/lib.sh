@@ -32,6 +32,18 @@ want() {
   put "$1" "$v"
 }
 
+# TARGET=k8s のとき、backupとrestoreはcluster側のDBを扱う
+kc() { kubectl --context "$(get K8S_CONTEXT)" "$@"; }
+BACKUP_DIR=backups
+if [ "${TARGET:-}" = k8s ]; then
+  BACKUP_DIR=backups/k8s
+  [ -n "$(get K8S_CONTEXT)" ] || die ".env に K8S_CONTEXT がありません。先に make k8s-deploy を実行してください"
+fi
+db() {
+  if [ "${TARGET:-}" = k8s ]; then kc -n multica exec -i deployment/multica-postgres -- "$@"
+  else dc exec -T postgres "$@"; fi
+}
+
 ready() { curl -fsS -m 5 "http://localhost:$(p=$(get PORT); echo "${p:-8080}")/readyz" >/dev/null 2>&1; }
 wait_ready() {
   local i
