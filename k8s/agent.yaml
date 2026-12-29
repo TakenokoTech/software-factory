@@ -35,7 +35,6 @@ spec:
           command: ["bash", "-euc"]
           args:
             - |
-              [ -f ~/.provisioned ] && exit 0
               printf %s "$MULTICA_PAT" | multica --profile container login --token
               multica --profile container workspace switch "$WORKSPACE"
               printf %s "$OPENAI_KEY" | codex login --with-api-key
@@ -43,7 +42,6 @@ spec:
               gh auth setup-git
               git config --global user.name factory-bot
               git config --global user.email "$BOT_EMAIL"
-              touch ~/.provisioned
           env:
             - { name: MULTICA_SERVER_URL, value: "http://multica-backend.multica.svc:8080" }
             - name: WORKSPACE

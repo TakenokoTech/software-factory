@@ -92,16 +92,26 @@ make restore FILE=backups/20261229-031500.sql.gz
 
 ## k8sへ移す
 
+初回だけ行う準備:
+
 1. serverを公式Helm chartで入れる（[手順](https://github.com/multica-ai/multica/blob/main/SELF_HOSTING.md#kubernetes-deployment-alternative)）。release名とnamespaceは`multica`にする
-2. `IMAGE=registry.example.com/factory-agent:0.18.0-0.180.0 make k8s-push`
-3. `k8s/kustomization.yaml`のimage、workspace、メールアドレスを書き換える
-4. namespaceとsecretを作って適用する
+2. `docker login`でregistryにログインする
+3. namespaceとsecretを作る。tokenのファイルは末尾に改行を入れない
 
 ```bash
 kubectl create namespace multica-agents
 kubectl -n multica-agents create secret generic agent-dev \
   --from-file=multica=k8s/multica.token --from-file=openai=k8s/openai.token --from-file=github=k8s/github.token
-kubectl apply -k k8s
 ```
 
-tokenのファイルは末尾に改行を入れません。Multicaのagentは特定の実行環境に紐づくため、replicaを増やしても負荷は分散しません。`AGENT_CONCURRENCY`相当の値を上げるか、役割ごとにStatefulSetを分けます。
+deploy:
+
+```bash
+make k8s-deploy
+```
+
+差分を表示して確認したあと、imageをbuildしてpushし（tagはcommit ID）、適用して`agents/*.md`を反映します。戻すときは、前のcommitをcheckoutして同じcommandを実行します。nodeがarm64なら`PLATFORM=linux/arm64`を付けます。
+
+tokenを更新するときは、secretを作り直してから`kubectl -n multica-agents rollout restart statefulset/agent-dev`を実行します。
+
+Multicaのagentは特定の実行環境に紐づくため、replicaを増やしても負荷は分散しません。同時実行数を上げるか、役割ごとにStatefulSetを分けます。

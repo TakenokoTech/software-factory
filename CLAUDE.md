@@ -36,6 +36,8 @@ Compose定義のhash一致、scriptsが使うCLI引数の存在、`multica login
 
 restoreは実物のPostgresと代用のservice containerで往復を確認済み。実物のMultica serverでは未確認。
 
+`make k8s-deploy`は偽の`docker`、`kubectl`と実物の`kubectl kustomize`で確認。社内オンプレのcluster、CIとGitOpsはなし、scriptで運用する。
+
 未確認:
 1. Mac実機での`make start`（Homebrewの導入、Colimaの起動、`--mount`の指定）
 2. `agent/Dockerfile`の実際のbuild
