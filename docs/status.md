@@ -1,4 +1,4 @@
-# 検証状況と未決事項（2026-12-29）
+# 検証状況と未決事項（2026-12-30）
 
 ## 確認できたこと
 
@@ -11,6 +11,8 @@
 | `protect`（CODEOWNERSの検査を含む） | 偽の`gh`。GitHubがこの設定で承認をどう扱うかは未確認 |
 | UIでのログイン、招待、token作成、issueの割り当て、実物の`login.sh`と`agents.sh` | `.agents/skills/e2e/ui.sh`（v0.18.0をsourceからbuildしたserverとweb、実物の`multica`と`codex`）。Linuxのみ。`gh`と`git`は代用品 |
 | start、login、agentへの指示の反映、network分離、backup、restore、protect | `.agents/skills/e2e/run.sh`（実物のDockerとPostgres、代用のMultica・Codex・`gh`）。Linuxのみ |
+| `open-pr`（forkへのpushとPR作成） | 実物の`git`と手元のrepo、偽の`gh`。APIの引数はGHES 3.17〜3.19の仕様と照合 |
+| `docs/noodle.md`のbranchの切り替え | 実物の`noodle` v0.1.5（`worktree create`と`merge`）と手元のrepo。`noodle start`は未実施 |
 | `k8s-deploy` | 偽の`docker`、`kubectl`。manifestの生成は実物の`kubectl kustomize` |
 
 ## 未確認
@@ -18,8 +20,9 @@
 1. Mac実機での`make start`
 2. `agent/Dockerfile`のbuild
 3. 本物のOpenAIとGitHubでの、issueからPRまでの通し（agentがissueを受け取るところまでは確認済み）
-4. 実clusterでの`k8s/`
-5. k8sの招待制とSMTPの設定（`docs/k8s.md`の手順は、v0.18.0のsourceとchartを読んで書いた。実物では未実施）
+4. 社内のGitHubでの、fork間のPR作成、ruleset、CIの起動、Multicaからのclone
+5. 実clusterでの`k8s/`
+6. k8sの招待制とSMTPの設定（`docs/k8s.md`の手順は、v0.18.0のsourceとchartを読んで書いた。実物では未実施）
 
 ## 次にやること
 
@@ -33,7 +36,7 @@
 - code ownerが1人だと、その人のPRをmergeできない
 - agentの外向き通信が無制限
 - DBのchecksumとreplicaがない。backupの失敗は通知されない
-- private repoがGitHub Freeの場合、branch protectionを設定できない可能性がある
+- 他人の`ai/<user名>/`にもpushできる。分けるにはrulesetを人ごとに作る
 
 ## 決まっていないこと
 
@@ -41,5 +44,5 @@
 - registry: Docker Hubか社内か。private imageなら`imagePullSecrets`が要る
 - cluster: 外向きのproxy、StorageClass、nodeのarchitecture
 
-GitHubは`github.com`、agentはCodex、VMはColima（Rancher Desktopも可）を仮定している。
-GitHub Enterprise Serverの場合は`login.sh`、`protect.sh`、NetworkPolicyが変わる。agentのテストにDockerが要る構成は未実装。
+GitHubは社内のEnterprise Server、agentはCodex、VMはColima（Rancher Desktopも可）を仮定している。
+agentのテストにDockerが要る構成は未実装。

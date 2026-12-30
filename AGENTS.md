@@ -41,6 +41,8 @@ bash .agents/skills/e2e/ui.sh    # Multicaのversionや画面操作に触れた�
 - Multica: チームへ広げるときに、役割とagentごとの実行権限がある。Symphonyは評価用prototype、Fabroは権限の区別がない
 - 機械アカウントで認証: agentは自分のtokenを読める。また、agentが作ったPRを同じアカウントでは承認できない
 - mergeの関門はGitHubのbranch protection: Multicaの工程はagentの判断で進められ、強制にならない
+- agentはAI操作向けforkにだけ書ける: 人間レビュー向けrepoはReadなので、PRを通さない経路がない。branchは`ai/issue/<ID>`、pushとPRは`agent/open-pr`に任せる
+- 個人の試行錯誤はNoodle、チームの仕事はMultica: つなぐのはPRだけ。Noodleには複数人の権限とcontainerの隔離がない
 - 承認はCODEOWNERSの人に限る: 承認数だけでは、機械アカウントが人のPRを承認できる
 - agentはDeveloperの1つから: 計画とレビューは`agents/optional/`に分けてある
 - 隔離の境界はcontainer: Multica daemonはLinuxのCodexをsandboxなし（`danger-full-access`）で動かす

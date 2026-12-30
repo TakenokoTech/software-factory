@@ -32,6 +32,14 @@ want() {
   put "$1" "$v"
 }
 
+want_github() {
+  want GH_HOST "GitHubのhost（例: ghe.example.com）" '^[A-Za-z0-9.-]+$'
+  want REPO "人間レビュー向けrepo（OWNER/REPO）" '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$'
+  want FORK_REPO "AI操作向けfork（OWNER/REPO。分けないならREPOと同じ値）" '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$'
+  GH_HOST=$(get GH_HOST) REPO=$(get REPO) FORK_REPO=$(get FORK_REPO)
+  export GH_HOST
+}
+
 # TARGET=k8s のとき、backupとrestoreはcluster側のDBを扱う
 kc() { kubectl --context "$(get K8S_CONTEXT)" "$@"; }
 BACKUP_DIR=backups

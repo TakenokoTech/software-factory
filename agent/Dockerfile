@@ -9,10 +9,16 @@ RUN apt-get update \
       python3 python3-venv build-essential \
  && rm -rf /var/lib/apt/lists/*
 
+# 社内CA。agent/ca/*.crt を置いたときだけ効く
+COPY ca/ /usr/local/share/ca-certificates/company/
+RUN update-ca-certificates
+
 RUN npm install -g "@openai/codex@${CODEX_VERSION}"
 
 RUN curl -fsSL "https://github.com/multica-ai/multica/releases/download/v${MULTICA_VERSION}/multica_linux_${TARGETARCH}.tar.gz" \
   | tar -xz -C /usr/local/bin multica
+
+COPY --chmod=755 open-pr /usr/local/bin/
 
 RUN useradd --create-home --uid 10001 agent
 USER agent

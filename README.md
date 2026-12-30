@@ -13,7 +13,7 @@ make login     # 機械アカウントのtokenを登録し、Developer agentを�
 make protect   # 人の承認とCI通過をmergeの条件にする
 ```
 
-`make protect`の前に、対象repoのdefault branchに`.github/CODEOWNERS`を置きます。
+`make protect`の前に、人間レビュー向けrepoのdefault branchに`.github/CODEOWNERS`を置きます。
 
 ```
 * @<人のGitHub user名> @<もう一人>
@@ -28,7 +28,7 @@ make protect   # 人の承認とCI通過をmergeの条件にする
 
 - Apple siliconのMac、macOS 26以降、Homebrew
 - 自分とは別のGitHub機械アカウント（自分のtokenでPRを作ると、自分では承認できません）
-- 壊れてもよい試験用repo（CIでテストが走るもの）
+- 壊れてもよい試験用repoと、そのAI操作向けfork（CIでテストが走るもの）
 
 ### Rancher Desktopを使う場合
 
@@ -38,13 +38,33 @@ make protect   # 人の承認とCI通過をmergeの条件にする
 - VMのメモリを8GB以上にする（agentの上限だけで5GB）。Kubernetesは使わないのでオフにする
 - `make protect`を使うなら`brew install gh`
 
+### GitHubのrepoと権限
+
+社内のGitHub Enterprise Serverを前提にします（3.17〜3.19のAPI仕様で確認）。agentはAI操作向けforkにpushし、人間レビュー向けrepoへPRを出します。
+
+| repo | `.env` | 機械アカウントのrole |
+|---|---|---|
+| 人間レビュー向け | `REPO` | **Read** |
+| AI操作向けfork | `FORK_REPO` | Write |
+
+tokenの権限は2つのrepoに同じものが付くので、差はroleで付けます。`make protect`はroleを確かめたうえで、`REPO`にbranch protectionを、`FORK_REPO`に「`ai/`で始まるbranch以外は変更禁止（adminを除く）」のrulesetを設定します。**forkで他のbranchを使っている人は、pushできなくなります。**
+
+| branch | 使う人 |
+|---|---|
+| `ai/issue/<ID>` | Multicaのagent。1 issue、1 branch、1 PR |
+| `ai/<user名>/<topic>` | [個人のNoodle](docs/noodle.md) |
+
+- 必須にするCIが、forkからのPRで動くことを確かめる。動かないとmergeできない。`pull_request_target`は、agentのcodeをsecretが見える状態で動かしうるので使わない
+- 社内CAの証明書が要る場合は、`agent/ca/`に`.crt`を置いてcommitする
+- forkを分けない場合は、`FORK_REPO`に`REPO`と同じ値を入れ、機械アカウントをWriteにする
+
 ### make loginで聞かれるもの
 
 | token | 作る場所 | 権限 |
 |---|---|---|
 | Multica | 機械アカウントでログイン → Settings → Developer access → API tokens | role `member` |
 | OpenAI API key | OpenAIのdashboard | 利用上限を設定しておく |
-| GitHub | 機械アカウントのfine-grained token | 対象repoのみ。Contents・Pull requestsのRead and write |
+| GitHub | 機械アカウントのtoken | 下の2つのrepoのみ。Contents・Pull requestsのRead and write（fine-grained tokenが使えないserverでは`repo`と`read:org`） |
 
 Multicaのtokenの有効期限は既定で90日です。切れるとagentが止まるので、期限前に作り直して`make login`します。
 
@@ -52,7 +72,7 @@ ChatGPT契約で使う場合は`CODEX_AUTH=device make login`。期限切れの�
 
 ### 画面で行う設定（ownerの権限が必要）
 
-MulticaのSettings → Codeで対象repoのURLを登録し、Agent Git identityを`Runtime host Git identity`にします（日本語の画面では「ランタイムホストの Git ID を使用」）。既定は`multica[bot]`なので、必ず変えます。
+MulticaのSettings → Codeで**人間レビュー向けrepo**のURLを登録し、Agent Git identityを`Runtime host Git identity`にします（日本語の画面では「ランタイムホストの Git ID を使用」）。既定は`multica[bot]`なので、必ず変えます。
 
 ### Macを常時稼働にする
 
@@ -104,4 +124,5 @@ make restore FILE=backups/20261229-031500.sql.gz
 
 - [構成と処理の流れ](docs/architecture.md)
 - [k8sで動かす](docs/k8s.md)
+- [個人の試行錯誤にNoodleを使う](docs/noodle.md)
 - [検証状況と未決事項](docs/status.md)

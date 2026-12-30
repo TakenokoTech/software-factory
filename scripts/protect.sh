@@ -1,11 +1,11 @@
 #!/bin/bash
 source "$(dirname "$0")/lib.sh"
-want REPO "対象repo（OWNER/REPO）" '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$'
+want_github
 CI_CHECK=${CI_CHECK:-$(get CI_CHECK)} CI_CHECK=${CI_CHECK:-test}
 want CI_CHECK "必須にするCIのjob名" '^[^"\\]+$'
 want BOT_GITHUB "機械アカウントのGitHubのuser名" '^[A-Za-z0-9-]+$'
-repo=$(get REPO) check=$(get CI_CHECK) bot=$(get BOT_GITHUB)
-command -v gh >/dev/null || die "ghを入れて、自分のアカウントで gh auth login してください"
+repo=$REPO fork=$FORK_REPO check=$(get CI_CHECK) bot=$(get BOT_GITHUB)
+command -v gh >/dev/null || die "ghを入れて、自分のアカウントで gh auth login --hostname $GH_HOST してください"
 
 branch=$(gh api "repos/$repo" --jq .default_branch)
 
@@ -25,8 +25,15 @@ printf '%s\n' "$owners" | awk -v bot="@$bot" '
 ' || die "$found は、「*」の行があり、すべての行のownerが人の@user名（teamとemailは不可、$bot は不可）である必要があります"
 [ "$(gh api "repos/$repo/codeowners/errors?ref=$branch" --jq '.errors | length')" = 0 ] \
   || die "$found にGitHubが認識できない行があります（ownerにwrite権限がない場合を含む）"
+if [ "$fork" != "$repo" ]; then
+  role() { gh api "repos/$1/collaborators/$bot/permission" --jq .permission; }
+  [ "$(role "$repo")" = read ] || die "$repo での $bot の権限をReadにしてください（Writeだと、レビューを通さない経路ができます）"
+  [ "$(role "$fork")" = write ] || die "$fork での $bot の権限をWriteにしてください（Adminだと、rulesetを変えられます）"
+fi
+
 echo "$(gh api user --jq .login) として $repo の $branch に設定します: code ownerの承認とCI「$check」を必須化"
 echo "既存のbranch protectionは置き換わります。"
+[ "$fork" = "$repo" ] || echo "$fork は、ai/ で始まるbranch以外の作成、更新、削除を、admin以外に禁止します。"
 if [ "${YES:-}" != 1 ]; then read -rp "続けますか？ [y/N] " a; [ "$a" = y ] || exit 1; fi
 
 gh api -X PUT "repos/$repo/branches/$branch/protection" --input - >/dev/null <<JSON
@@ -40,4 +47,19 @@ gh api -X PUT "repos/$repo/branches/$branch/protection" --input - >/dev/null <<J
   "restrictions": null
 }
 JSON
+
+if [ "$fork" != "$repo" ]; then
+  name="software-factory: ai/ only"
+  id=$(gh api "repos/$fork/rulesets?includes_parents=false" --jq "[.[] | select(.name == \"$name\")][0].id // empty")
+  if [ -n "$id" ]; then set -- PUT "repos/$fork/rulesets/$id"; else set -- POST "repos/$fork/rulesets"; fi
+  # actor_id 5 はrepositoryのadmin role
+  gh api -X "$1" "$2" --input - >/dev/null <<JSON
+{
+  "name": "$name", "target": "branch", "enforcement": "active",
+  "bypass_actors": [{ "actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always" }],
+  "conditions": { "ref_name": { "include": ["~ALL"], "exclude": ["refs/heads/ai/**/*"] } },
+  "rules": [{ "type": "creation" }, { "type": "update" }, { "type": "deletion" }]
+}
+JSON
+fi
 say "設定しました"

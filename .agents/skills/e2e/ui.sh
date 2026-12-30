@@ -56,7 +56,7 @@ services:
 volumes:
   agent_home:
 YAML
-printf 'WORKSPACE=e2e\nREPO=e2e/target\nBOT_EMAIL=bot@example.com\n' >"$copy/.env"
+printf 'WORKSPACE=e2e\nGH_HOST=ghe.example.com\nREPO=e2e/target\nFORK_REPO=e2e/target-ai\nBOT_EMAIL=bot@example.com\n' >"$copy/.env"
 
 server_pid='' web_pid=''
 cleanup() {

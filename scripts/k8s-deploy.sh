@@ -6,6 +6,8 @@ want K8S_CONTEXT "deploy先のkubectl context" '^[^ ]+$'
 want K8S_IMAGE "agentのimageの送り先（例: registry.example.com/team/factory-agent）" '^[a-z0-9._:/-]+$'
 want WORKSPACE "workspaceのslug" '^[a-z0-9-]+$'
 want BOT_EMAIL "機械アカウントのメールアドレス" '^[^@, ]+@[^@, ]+$'
+want_github
+want GH_CIDR "GitHubのIP（CIDR。例: 10.1.2.3/32）" '^[0-9.]+/[0-9]+$'
 ctx=$(get K8S_CONTEXT) image=$(get K8S_IMAGE)
 k() { kubectl --context "$ctx" "$@"; }
 
@@ -14,13 +16,25 @@ tag=$(git rev-parse --short=12 HEAD)
 
 mkdir -p .cache/k8s
 cat > .cache/k8s/kustomization.yaml <<YAML
-resources: [../../k8s]
+resources: [../../k8s, github.yaml]
 images:
   - { name: factory-agent, newName: "$image", newTag: "$tag" }
 configMapGenerator:
   - name: factory
     namespace: multica-agents
-    literals: ["workspace=$(get WORKSPACE)", "bot-email=$(get BOT_EMAIL)"]
+    literals: ["workspace=$(get WORKSPACE)", "bot-email=$(get BOT_EMAIL)", "gh-host=$GH_HOST", "repo=$REPO", "fork=$FORK_REPO"]
+YAML
+# k8s/agent.yaml はprivate IPへの通信を止めるので、社内のGitHubだけ足す
+cat > .cache/k8s/github.yaml <<YAML
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: { name: agents-github, namespace: multica-agents }
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to: [{ ipBlock: { cidr: "$(get GH_CIDR)" } }]
+      ports: [{ protocol: TCP, port: 443 }]
 YAML
 
 k diff -k .cache/k8s || true

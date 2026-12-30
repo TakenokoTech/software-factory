@@ -15,7 +15,7 @@ flowchart LR
   backend -->|network: default| postgres
   agent -->|network: agents<br>backend:8080| backend
   agent --> openai[OpenAI API]
-  agent --> github[GitHub]
+  agent --> github[社内のGitHub]
 ```
 
 - `frontend`と`postgres`は`default`、`agent`は`agents`、`backend`は両方のnetworkに参加します。agentはDBに届きません
@@ -42,12 +42,33 @@ flowchart LR
   backend --> smtp[SMTP]
   secret --> agent
   agent -->|8080| backend
-  agent -->|443| internet[OpenAI API / GitHub]
+  agent -->|443| internet[OpenAI API]
+  agent -->|443・GH_CIDRのみ| ghes[社内のGitHub]
   mac[手元のMac] -->|make k8s-deploy| ma
   mac -->|make backup TARGET=k8s| postgres
 ```
 
-`agent-dev`はNetworkPolicyで、受信をすべて拒否し、送信をDNS、`backend`の8080、private IP以外の443に限ります。NetworkPolicyに対応していないCNIでは効きません。
+`agent-dev`はNetworkPolicyで、受信をすべて拒否し、送信をDNS、`backend`の8080、private IP以外の443、社内のGitHub（`GH_CIDR`）の443に限ります。NetworkPolicyに対応していないCNIでは効きません。
+
+## repoとbranch
+
+```mermaid
+flowchart LR
+  subgraph AI[AI操作向けfork: 機械アカウントはWrite]
+    D[ai/issue/ID]
+    N[ai/user名/topic]
+  end
+  subgraph HU[人間レビュー向けrepo: 機械アカウントはRead]
+    PR[PR] --> CI[CI] --> H[code ownerの承認] --> M[main]
+  end
+  A[Multicaのagent] -->|open-pr| D
+  P[個人のNoodle] -->|人がpush| N
+  D --> PR
+  N --> PR
+```
+
+- agentは毎回、人間レビュー向けrepoの最新のmainから始めます。forkのmainは使わないので、同期は要りません
+- 人間レビュー向けrepoから本体への反映は、今の運用のままで、このrepoの対象外です
 
 ## issueからmergeまで
 
@@ -56,20 +77,23 @@ sequenceDiagram
   actor U as 利用者
   participant M as Multica
   participant A as agent
-  participant G as GitHub
+  participant F as AI操作向けfork
+  participant R as 人間レビュー向けrepo
   U->>M: issueをDeveloperに割り当てる
   A->>M: taskを受け取る
+  A->>R: 最新のmainを取得
   A->>M: 変更方針と受け入れ条件をコメント
   alt 要件が曖昧
     A->>M: 質問を書いてBlockedにする
   else
-    A->>G: branchをpushしてPRを作る
+    A->>F: open-prがai/issue/IDへpush
+    A->>R: open-prがPRを作る
     A->>M: testの結果を残す
-    U->>G: 承認してmerge（CI通過が必要）
+    U->>R: 承認してmerge（CI通過が必要）
   end
 ```
 
-agentの手順は`agents/Developer.md`の指示で、強制ではありません。強制されるのはGitHubのbranch protection（CIの通過と、CODEOWNERSに書いた人の承認）です。
+agentの手順は`agents/Developer.md`の指示で、強制ではありません。強制されるのは、GitHubのroleとbranch protection（CIの通過と、CODEOWNERSに書いた人の承認）です。
 
 ## セットアップ
 
@@ -86,5 +110,5 @@ sequenceDiagram
   S->>A: tokenを標準入力で渡す
   A->>M: agents/*.mdを反映
   U->>S: make protect
-  S->>G: branch protectionを設定
+  S->>G: branch protectionとforkのrulesetを設定
 ```

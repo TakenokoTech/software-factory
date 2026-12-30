@@ -22,6 +22,8 @@ deploy:
 make k8s-deploy
 ```
 
+初回はGitHubのIPも聞かれます（例: `10.1.2.3/32`）。agentはprivate IPへの通信を止めてあるので、ここで指定したIPの443だけを許可します。IPが変わったら`.env`の`GH_CIDR`を直してdeployし直します。
+
 差分を表示して確認したあと、imageをbuildしてpushし（tagはcommit ID）、適用して`agents/*.md`を反映します。戻すときは、前のcommitをcheckoutして同じcommandを実行します。nodeがarm64なら`PLATFORM=linux/arm64`を付けます。
 
 tokenを更新するときは、secretを作り直してから`kubectl -n multica-agents rollout restart statefulset/agent-dev`を実行します。

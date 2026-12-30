@@ -1,0 +1,22 @@
+#!/bin/bash
+# HEADをAI操作向けforkの ai/issue/<ID> へpushし、レビュー向けrepoにPRを作る。PRがあれば更新だけする
+# 使い方: open-pr <issue ID> <title> < 本文
+set -euo pipefail
+[ $# = 2 ] && [[ "$1" =~ ^[A-Za-z0-9-]+$ ]] || { echo "使い方: open-pr <issue ID> <title> < 本文" >&2; exit 2; }
+cfg() { git config --global "factory.$1"; }
+GH_HOST=$(cfg host) repo=$(cfg repo) fork=$(cfg fork)
+export GH_HOST
+branch="ai/issue/$1" title=$2 body=$(cat)
+
+base=$(gh api "repos/$repo" --jq .default_branch)
+git push "https://$GH_HOST/$fork.git" "HEAD:refs/heads/$branch"
+
+head="${fork%%/*}:$branch"
+url=$(gh api -X GET "repos/$repo/pulls" -f state=open -f head="$head" \
+  --jq "[.[] | select((.head.repo.full_name // \"\" | ascii_downcase) == (\"$fork\" | ascii_downcase))][0].html_url // empty")
+if [ -n "$url" ]; then echo "更新: $url"; exit; fi
+
+args=(-f title="$title" -f head="$head" -f base="$base" -f body="$body")
+# 同じorganization内のfork間では、owner名だけではrepoが決まらない
+[ "$fork" = "$repo" ] || args+=(-f head_repo="$fork")
+gh api -X POST "repos/$repo/pulls" "${args[@]}" --jq '"作成: " + .html_url'

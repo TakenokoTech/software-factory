@@ -3,7 +3,7 @@ source "$(dirname "$0")/lib.sh"
 ready || die "先に make start を実行してください"
 
 want WORKSPACE "workspaceのslug" '^[a-z0-9-]+$'
-want REPO "対象repo（OWNER/REPO）" '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$'
+want_github
 
 feed() {
   local t
@@ -19,17 +19,21 @@ if [ "${CODEX_AUTH:-api-key}" = device ]; then
 else
   feed "OpenAI API key" codex login --with-api-key
 fi
-feed "GitHub fine-grained token" gh auth login --hostname github.com \
+feed "GitHub token（$GH_HOST）" gh auth login --hostname "$GH_HOST" \
   --git-protocol https --with-token --insecure-storage
 
 run_agent bash -euc '
   multica --profile container workspace switch "$1"
-  gh auth setup-git
+  gh auth setup-git --hostname "$4"
   git config --global user.name factory-bot
   git config --global user.email "$3"
-  git ls-remote "https://github.com/$2.git" HEAD >/dev/null
+  git config --global factory.host "$4"
+  git config --global factory.repo "$2"
+  git config --global factory.fork "$5"
+  git ls-remote "https://$4/$2.git" HEAD >/dev/null
+  git ls-remote "https://$4/$5.git" HEAD >/dev/null
   touch ~/.provisioned
-' _ "$(get WORKSPACE)" "$(get REPO)" "$(get BOT_EMAIL)" </dev/null
+' _ "$(get WORKSPACE)" "$REPO" "$(get BOT_EMAIL)" "$GH_HOST" "$FORK_REPO" </dev/null
 
 dc up -d --force-recreate agent
 ./scripts/agents.sh

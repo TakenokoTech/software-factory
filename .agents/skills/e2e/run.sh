@@ -57,7 +57,7 @@ export PORT=18080 FRONTEND_PORT=13000
 trap cleanup EXIT
 step "準備"; ok "代用のimageと .cache/e2e/ の作業用copyを用意"
 
-export OWNER_EMAIL=owner@example.com BOT_EMAIL=bot@example.com WORKSPACE=e2e REPO=e2e/target
+export OWNER_EMAIL=owner@example.com BOT_EMAIL=bot@example.com WORKSPACE=e2e GH_HOST=ghe.example.com REPO=e2e/target FORK_REPO=e2e/target-ai
 
 step start;  ./scripts/start.sh </dev/null
 grep -qE '^JWT_SECRET=[0-9a-f]{64}$' .env || fail "JWT_SECRETが生成されていません"
@@ -118,6 +118,8 @@ reject "機械アカウントがowner" 'E2E_CODEOWNERS=* @owner @Factory-Bot'
 reject "ownerのない行がある" $'E2E_CODEOWNERS=* @owner\n/src/'
 reject "「*」の行がない" 'E2E_CODEOWNERS=/src/ @owner'
 reject "teamがowner" 'E2E_CODEOWNERS=* @org/team'
+reject "機械アカウントがレビュー向けにWrite" 'E2E_CODEOWNERS=* @owner' E2E_ROLE_REPO=write
+reject "機械アカウントがforkのAdmin" 'E2E_CODEOWNERS=* @owner' E2E_ROLE_FORK=admin
 reject "GitHubがerrorを返す" 'E2E_CODEOWNERS=* @owner' E2E_CODEOWNERS_ERRORS=1
 E2E_CODEOWNERS='* @owner  # 人' YES=1 ./scripts/protect.sh
 for want in '"contexts": \["test"\]' '"required_approving_review_count": 1' '"require_code_owner_reviews": true' \
@@ -125,6 +127,37 @@ for want in '"contexts": \["test"\]' '"required_approving_review_count": 1' '"re
   grep -q "$want" protection.json || fail "保護の設定にありません: $want"
   ok "$(printf %s "$want" | tr -d '\\')"
 done
+
+for want in '"include": \["~ALL"\], "exclude": \["refs/heads/ai/\*\*/\*"\]' '"creation" }, { "type": "update" }, { "type": "deletion"'; do
+  grep -q "$want" ruleset.json || fail "rulesetにありません: $want"
+done
+ok "forkは ai/ 以外のbranchを禁止"
+E2E_CODEOWNERS='* @owner' YES=1 ./scripts/protect.sh >/dev/null
+[ -e ruleset.updated ] || fail "2回目でrulesetが重複します"
+ok "再実行はrulesetを更新する"
+
+step open-pr
+(
+  export HOME="$work/prhome" E2E_PR="$work/pr.args"
+  unset GH_HOST; mkdir -p "$HOME"
+  git config --global user.name bot; git config --global user.email bot@example.com
+  git config --global factory.host ghe.example.com
+  git config --global factory.repo e2e/target; git config --global factory.fork e2e/target-ai
+  git config --global url."file://$work/fork.git".insteadOf https://ghe.example.com/e2e/target-ai.git
+  git init -q --bare fork.git; git init -q prsrc; cd prsrc
+  git commit -q --allow-empty -m one
+  echo "本文" | ../agent/open-pr E2E-1 "E2E-1: 題名"
+  for want in title="E2E-1: 題名" head=e2e:ai/issue/E2E-1 head_repo=e2e/target-ai base=main body=本文; do
+    grep -qxF "$want" "$E2E_PR" || fail "PRの引数にありません: $want"
+  done
+  git commit -q --allow-empty -m two
+  out=$(echo "本文" | ../agent/open-pr E2E-1 "E2E-1: 題名")
+  [[ "$out" == 更新:* ]] || fail "既存のPRを更新しません"
+  [ "$(git rev-parse HEAD)" = "$(git -C ../fork.git rev-parse refs/heads/ai/issue/E2E-1)" ] || fail "forkにpushされていません"
+  [ "$(git -C ../fork.git for-each-ref | wc -l)" -eq 1 ] || fail "余分なbranchがあります"
+)
+ok "forkの ai/issue/E2E-1 へpushし、レビュー向けrepoにPRを作る"
+ok "2回目はPRを増やさず更新する"
 
 step "停止の検知"
 dc stop agent >/dev/null 2>&1
