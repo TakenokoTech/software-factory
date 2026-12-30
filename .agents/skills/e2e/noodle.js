@@ -53,6 +53,34 @@ const stop = async () => {
     await page.getByText(`${id}-0-execute`, { exact: true }).waitFor({ timeout: 5000 });
     await page.getByRole('button', { name: button }).click();
   };
+  // 承認し、次の作業に切り替わってすぐ同じ場所をもう一度押す
+  const approveTwice = async (id, next) => {
+    await page.evaluate((text) => {
+      const t = (window.tap = {});
+      const o = new MutationObserver(() => {
+        if (![...document.querySelectorAll('body *')].some((e) => !e.children.length && e.textContent === text)) return;
+        o.disconnect();
+        t.shown = performance.now();
+        addEventListener('mousedown', (e) => { Object.assign(t, { pressed: performance.now(), x: e.clientX, y: e.clientY }); }, { capture: true, once: true });
+      });
+      o.observe(document.body, { childList: true, subtree: true, characterData: true });
+    }, `${next}-0-execute`);
+    await click(id, APPROVE);
+    await page.waitForFunction(() => window.tap.shown, null, { polling: 10, timeout: 10000 });
+    // 人の連打に近い間隔。直後すぎると、対策がなくても押せないことがある
+    await page.waitForTimeout(150);
+    await page.mouse.down();
+    await page.mouse.up();
+    // 遅いclickやボタンを外したclickを、防げたと数えない
+    const tap = await page.evaluate(() => window.tap);
+    const ms = Math.round(tap.pressed - tap.shown);
+    if (!(ms < 400)) throw new Error(`2回目のclickが遅く、連打を確認できない（${ms}ms）`);
+    if (pending().split(',').includes(next)) {
+      const b = await page.getByRole('button', { name: APPROVE }).boundingBox();
+      if (tap.x < b.x || tap.x > b.x + b.width || tap.y < b.y || tap.y > b.y + b.height) throw new Error('2回目のclickがボタンから外れ、連打を確認できない');
+    }
+    await sleep(2000);
+  };
 
   let error;
   try {
@@ -62,16 +90,19 @@ const stop = async () => {
     await sleep(2000);
     check('3件とも、承認するまでmergeされない', pending() === '1,2,3' && merged() === '');
     await shot();
-    await click('1', APPROVE);
-    check('承認したaddだけがmergeされる', (await until(() => merged() === 'add' && pending() === '2,3')));
+    await approveTwice('1', '2');
+    check('承認したaddがmergeされる', merged().startsWith('add') && !pending().includes('1'));
+    check('承認を連打しても、次のsubはmergeされない', merged() === 'add' && pending() === '2,3');
     await shot();
     const stopped = await stop();
     start();
     await until(async () => (await fetch(`http://localhost:${port}/api/snapshot`)).ok);
     check('止めて再開しても承認待ちが残る', stopped && pending() === '2,3');
     await shot();
-    await click('2', APPROVE);
-    check('続けて承認したsubもmergeされる', await until(() => merged() === 'add,sub' && pending() === '3'));
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await approveTwice('2', '3');
+    check('続けて承認したsubもmergeされる', merged().startsWith('add,sub') && !pending().includes('2'));
+    check('動きを減らす設定でも、連打で次のmulはmergeされない', merged() === 'add,sub' && pending() === '3');
     await shot();
     await click('3', DISMISS);
     check('却下したmulはmergeされず、worktreeが消える', (await until(() => pending() === '' && !fs.existsSync(`${repo}/.worktrees/3-0-execute`))) && merged() === 'add,sub');
