@@ -23,6 +23,18 @@ Dockerが動いている環境で実行する。最後に`e2e: OK`と出れば�
 
 実環境を壊さないように、repoを`.cache/e2e/`へ写し、project名`sf-e2e`と別のportで動かす。
 
+## UIの確認
+
+```bash
+bash .agents/skills/e2e/ui.sh
+```
+
+Multicaを上げたとき、`scripts/login.sh`、`scripts/agents.sh`、`README.md`の画面操作を変えたときに使う。数分かかる。Docker、Go、Node、pnpm、Playwrightが必要。
+
+`versions.env`のversionのMulticaをsourceからbuildして起動し、ログイン → botの招待と参加 → API token → `login.sh`で`Developer`を作成 → issueの割り当て → agentがtaskを開始、をbrowserで確認する。screenshot付きの`.cache/e2e/ui-report.html`ができる。
+
+serverは公式imageではなくsourceのbuild。agentの`gh`と`git`は代用品で、issueからPRまでは確認しない。画面の文言で操作するので、Multicaを上げると`ui.js`の修正が要ることがある。
+
 ## これで確認できないこと
 
 `agent/Dockerfile`のbuild、本物のMulticaとCodexの挙動、issueからPRまで、`TARGET=k8s`、Mac固有の処理。
