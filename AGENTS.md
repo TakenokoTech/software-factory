@@ -41,6 +41,7 @@ bash .agents/skills/e2e/ui.sh    # Multicaのversionや画面操作に触れた�
 - Multica: チームへ広げるときに、役割とagentごとの実行権限がある。Symphonyは評価用prototype、Fabroは権限の区別がない
 - 機械アカウントで認証: agentは自分のtokenを読める。また、agentが作ったPRを同じアカウントでは承認できない
 - mergeの関門はGitHubのbranch protection: Multicaの工程はagentの判断で進められ、強制にならない
+- 承認はCODEOWNERSの人に限る: 承認数だけでは、機械アカウントが人のPRを承認できる
 - agentはDeveloperの1つから: 計画とレビューは`agents/optional/`に分けてある
 - 隔離の境界はcontainer: Multica daemonはLinuxのCodexをsandboxなし（`danger-full-access`）で動かす
 - k8sは社内オンプレ。CIとGitOpsは使わず、`make k8s-deploy`で手元から反映する

@@ -69,7 +69,7 @@ sequenceDiagram
   end
 ```
 
-agentの手順は`agents/Developer.md`の指示で、強制ではありません。強制されるのはGitHubのbranch protectionです。
+agentの手順は`agents/Developer.md`の指示で、強制ではありません。強制されるのはGitHubのbranch protection（CIの通過と、CODEOWNERSに書いた人の承認）です。
 
 ## セットアップ
 

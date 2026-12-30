@@ -2,6 +2,9 @@
 case "$*" in
   "api repos/e2e/target --jq .default_branch") echo main ;;
   "api user --jq .login") echo owner ;;
+  "api repos/e2e/target/contents/"*"?ref=main -H Accept: application/vnd.github.raw")
+    case $2 in *contents/.github/CODEOWNERS*) [ -n "${E2E_CODEOWNERS:-}" ] && printf '%s\n' "$E2E_CODEOWNERS" ;; *) exit 1 ;; esac ;;
+  "api repos/e2e/target/codeowners/errors?ref=main --jq .errors | length") echo "${E2E_CODEOWNERS_ERRORS:-0}" ;;
   "api -X PUT repos/e2e/target/branches/main/protection --input -") cat > protection.json ;;
   *) echo "fake gh: 未対応: $*" >&2; exit 2 ;;
 esac

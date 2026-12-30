@@ -13,6 +13,14 @@ make login     # 機械アカウントのtokenを登録し、Developer agentを�
 make protect   # 人の承認とCI通過をmergeの条件にする
 ```
 
+`make protect`の前に、対象repoのdefault branchに`.github/CODEOWNERS`を置きます。
+
+```
+* @<人のGitHub user名> @<もう一人>
+```
+
+承認できるのはここに書いた人だけになり、機械アカウントの承認は数えません。自分のPRは自分で承認できないので、**ownerが1人だと、その人が作ったPRはmergeできません。**
+
 `make start`は何度実行しても構いません。Macの再起動後もこれだけで全体が戻ります。
 他のコマンドは`make`で一覧できます。
 

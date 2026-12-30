@@ -106,8 +106,22 @@ make -s status >/dev/null || fail "restoreの失敗後にserviceが戻ってい�
 ok "失敗後もserviceは稼働"
 
 step protect
-YES=1 ./scripts/protect.sh
-for want in '"contexts": \["test"\]' '"required_approving_review_count": 1' '"enforce_admins": true'; do
+export BOT_GITHUB=factory-bot
+reject() {
+  local why=$1; shift
+  if env "$@" YES=1 ./scripts/protect.sh >/dev/null 2>&1; then fail "$why でも保護を設定しました"; fi
+  [ ! -e protection.json ] || fail "$why でも保護を書き換えました"
+  ok "$why は拒否"
+}
+reject "CODEOWNERSがない" E2E_CODEOWNERS=
+reject "機械アカウントがowner" 'E2E_CODEOWNERS=* @owner @Factory-Bot'
+reject "ownerのない行がある" $'E2E_CODEOWNERS=* @owner\n/src/'
+reject "「*」の行がない" 'E2E_CODEOWNERS=/src/ @owner'
+reject "teamがowner" 'E2E_CODEOWNERS=* @org/team'
+reject "GitHubがerrorを返す" 'E2E_CODEOWNERS=* @owner' E2E_CODEOWNERS_ERRORS=1
+E2E_CODEOWNERS='* @owner  # 人' YES=1 ./scripts/protect.sh
+for want in '"contexts": \["test"\]' '"required_approving_review_count": 1' '"require_code_owner_reviews": true' \
+  '"require_last_push_approval": true' '"enforce_admins": true'; do
   grep -q "$want" protection.json || fail "保護の設定にありません: $want"
   ok "$(printf %s "$want" | tr -d '\\')"
 done
