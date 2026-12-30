@@ -43,4 +43,5 @@ bash .agents/skills/e2e/ui.sh    # Multicaのversionや画面操作に触れた�
 - agentはDeveloperの1つから: 計画とレビューは`agents/optional/`に分けてある
 - 隔離の境界はcontainer: Multica daemonはLinuxのCodexをsandboxなし（`danger-full-access`）で動かす
 - k8sは社内オンプレ。CIとGitOpsは使わず、`make k8s-deploy`で手元から反映する
+- k8sのログインは招待制のメール確認コード。Multicaに汎用OIDCがなく、会社のmailboxがOktaで守られているため、Googleログインやproxyは足さない
 - k8sのDBはHelm chart内蔵のPostgres。backupは手元のMacにも置く

@@ -19,7 +19,7 @@
 2. `agent/Dockerfile`のbuild
 3. 本物のOpenAIとGitHubでの、issueからPRまでの通し（agentがissueを受け取るところまでは確認済み）
 4. 実clusterでの`k8s/`
-5. Googleログイン（`README.md`の手順は、v0.18.0のsourceとchartを読んで書いた。実物では未実施）
+5. k8sの招待制とSMTPの設定（`README.md`の手順は、v0.18.0のsourceとchartを読んで書いた。実物では未実施）
 
 ## 次にやること
 
@@ -29,7 +29,7 @@
 
 ## 未解決の問題
 
-- k8sのメール確認コードとpasskeyのログインを塞いでいない。Ingress controllerが未確定
+- ログインはOktaを直接通らない（招待制のメール確認コード）。domain外の招待とpasskeyは、運用で守る
 - `protect.sh`は承認者を限定していないので、機械アカウントが人のPRを承認できる
 - agentの外向き通信が無制限
 - DBのchecksumとreplicaがない。backupの失敗は通知されない

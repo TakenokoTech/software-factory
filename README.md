@@ -116,38 +116,34 @@ make k8s-deploy
 
 tokenを更新するときは、secretを作り直してから`kubectl -n multica-agents rollout restart statefulset/agent-dev`を実行します。
 
-### Googleログイン（Okta認証）
+### ログイン（招待制のメール確認コード）
 
-Google WorkspaceがOktaに認証を委譲している前提で、MulticaのGoogleログインを使います。Macの`make start`は対象外です。
+確認コードは会社のメールに届くので、受け取るにはGoogle Workspace（Okta）の認証が要ります。登録できるのは、ownerと機械アカウント、招待された人だけです。
 
-1. Multicaをhttpsで公開する。hostは公開domain配下の名前にする（GoogleはIP addressや`.lan`などのredirect URIを登録できません）。DNSは社内向けで構いません
-2. Google CloudでOAuth同意画面を「内部」にしてOAuth clientを作り、redirect URIに`https://<host>/auth/callback`を登録する
-3. 機械アカウントはGoogle Workspaceのuserにする
-4. client secretを登録する（引数やshellの履歴に残りません）
+1. SMTPの接続先を登録する。chartのvaluesに項目がないので、Secretに入れます（passwordは引数やshellの履歴に残りません）
 
 ```bash
-read -rs S && printf '{"stringData":{"GOOGLE_CLIENT_SECRET":"%s"}}' "$S" |
+kubectl -n multica patch secret multica-secrets --type merge \
+  -p '{"stringData":{"SMTP_HOST":"<host>","SMTP_PORT":"587","SMTP_USERNAME":"<user>","SMTP_FROM_EMAIL":"<送信元>"}}'
+read -rs S && printf %s "$S" | jq -Rs '{stringData:{SMTP_PASSWORD:.}}' |
   kubectl -n multica patch secret multica-secrets --type merge --patch-file /dev/stdin; unset S
 ```
 
-5. Helmのvaluesに足して`helm upgrade`し、`kubectl -n multica rollout restart deployment/multica-backend`を実行する
+2. Helmのvaluesに足して`helm upgrade`し、`kubectl -n multica rollout restart deployment/multica-backend`を実行する
 
 ```yaml
 backend:
   config:
-    appUrl: https://<host>
-    frontendOrigin: https://<host>
-    googleClientId: <client ID>
-    googleRedirectUri: https://<host>/auth/callback
+    appUrl: http://<host>
+    frontendOrigin: http://<host>
     allowSignup: false
     allowedEmails: <ownerのemail>,<機械アカウントのemail>
 ```
 
-この設定では、ownerと機械アカウント以外は招待された人だけが登録できます。招待は画面の「専用リンクをコピー」で渡せます。
+招待制が制限するのは新規登録だけなので、次は運用で守ります。
 
-**メールの確認コードとpasskeyによるログインは、まだ塞いでいません。** どちらもOktaを通りません。Multicaに無効にする設定はないため、Ingressで`/auth/send-code`、`/auth/verify-code`、`/auth/passkey/`、`/auth/two-factor/passkey`を遮断する必要があります。書き方はIngress controllerで変わります。
-
-Oktaでaccountを止めても、発行済みのAPI token（機械アカウントを含む）とログイン中のsessionは残ります。退職者はMulticaのmemberからも削除します。
+- 招待は会社のdomainのemailだけにする。domain外も招待でき、そのaccountはOktaを通りません
+- 退職・異動のときはMulticaのmemberから削除する。Oktaで止めても、passkey、API token、ログイン中のsessionは残ります
 
 ### k8sのDB
 
