@@ -65,6 +65,7 @@ flowchart LR
   P[個人のNoodle] -->|人がpush| N
   D --> PR
   N --> PR
+  P -->|"下書きを人が確認し make issue"| I[Multicaのissue] --> A
 ```
 
 - agentは毎回、人間レビュー向けrepoの最新のmainから始めます。forkのmainは使わないので、同期は要りません

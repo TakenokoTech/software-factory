@@ -1,6 +1,6 @@
 # 個人の試行錯誤にNoodleを使う
 
-[Noodle](https://github.com/poteto/noodle)で複数の作業をAI操作向けforkのbranchに集め、最後に人がPRを出します。このrepoから使うのは画面のpatchだけです。全体の流れは[architecture.md](architecture.md)を参照してください。
+[Noodle](https://github.com/poteto/noodle)で複数の作業をAI操作向けforkのbranchに集め、最後に人がPRを出すか、issueにしてチームへ渡します。全体の流れは[architecture.md](architecture.md)を参照してください。
 
 **Noodleはagentを、確認もsandboxもなしで、自分のuserの権限のまま起動します**（v0.1.5の`dispatcher/command.go`）。本番のcredentialがない環境（専用のVMなど）で使ってください。
 
@@ -48,6 +48,34 @@ git push origin HEAD
 ```
 
 画面で、人間レビュー向けrepoへのPRを作ります。merge後はbranchを消し、次のtopicは最新のmainから作り直します。
+
+## チームの仕事にする
+
+方針は固まったが実装は残っているとき、結果をissueの下書きにしてMulticaへ渡します。mergeできる品質まで作ったものは、issueにせずPRにします（issueにすると、agentが同じものをもう一度作ります）。
+
+`noodle start`の前に、下書きを作るskillを足します。
+
+```bash
+cp -R <software-factory>/noodle/skills/handoff .agents/skills/
+git add .agents/skills/handoff && git commit -m "Add handoff skill"
+```
+
+1. `todos.md`に`handoff: <作業名>`の項目を足す。agentが`.noodle/handoff/<名前>.md`に下書きを書く
+2. 参考の試作があれば、topicをpushする（`git push origin HEAD`）
+3. 下書きを読んで直し、`make`を使うMacへ写して、issueにする
+
+```bash
+make issue FILE=<下書き>.md            # clusterへ渡すときは TARGET=k8s を付ける
+```
+
+4. Multicaの画面で担当を`Developer`にし、statusを`todo`にすると、agentが始める
+
+- issueは機械アカウントの名前で、backlogに担当なしでできる。`make`を使えない人は、下書きを画面に貼って作る
+- **Noodleを動かす環境にMulticaのtokenを置かない。** Noodleのagentが読めてしまい、tokenの権限は絞れない
+- issueの本文は、そのままagentへの指示になる。社外の文章を写した箇所は特に確かめる
+- 渡した作業は`todos.md`から消す
+
+## 共通の決まり
 
 - Multicaのissueになっている仕事は、`todos.md`に入れない（二重に着手しないため）
 - 効果のあった検証の手順は、`.agents/skills/`に足すPRを人間レビュー向けrepoに出す

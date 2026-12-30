@@ -8,11 +8,11 @@ issueをagentに渡してPRまで作らせる環境。使い方は`README.md`（
 |---|---|---|
 | server（Multica） | Mac: Compose、k8s: 公式Helm chart（このrepoの外で導入） | `compose.yml`は公式定義への差分 |
 | agent（Multica daemon + Codex CLI） | Mac: Compose、k8s: StatefulSet | `agent/Dockerfile`、`k8s/` |
-| Noodleの画面 | 各自の環境 | `noodle/light-ui.patch`（Noodleのsourceに当てる） |
+| Noodleの画面とskill | 各自の環境 | `noodle/light-ui.patch`（Noodleのsourceに当てる）、`noodle/skills/` |
 | agentへの指示 | `make start`と`make k8s-deploy`で反映 | `agents/*.md`（ファイル名がagent名） |
 
 - 操作の入口は`Makefile`、処理は`scripts/`、共通関数は`scripts/lib.sh`
-- `TARGET=k8s`を付けると`backup`、`restore`がcluster側を操作する
+- `TARGET=k8s`を付けると`backup`、`restore`、`issue`がcluster側を操作する
 - versionは`versions.env`だけで管理する。Multicaを上げるときはCompose定義のhashも更新する
 
 ## 変更したら確認する
@@ -44,7 +44,7 @@ bash .agents/skills/e2e/noodle.sh # docs/noodle.mdかnoodle/に触れたとき
 - 機械アカウントで認証: agentは自分のtokenを読める。また、agentが作ったPRを同じアカウントでは承認できない
 - mergeの関門はGitHubのbranch protection: Multicaの工程はagentの判断で進められ、強制にならない
 - agentはAI操作向けforkにだけ書ける: 人間レビュー向けrepoはReadなので、PRを通さない経路がない。branchは`ai/issue/<ID>`、pushとPRは`agent/open-pr`に任せる
-- 個人の試行錯誤はNoodle、チームの仕事はMultica: つなぐのはPRだけ。Noodleには複数人の権限とcontainerの隔離がない
+- 個人の試行錯誤はNoodle、チームの仕事はMultica: つなぐのはPRと、人が確認して作るissue（`make issue`）。Noodleには渡し先のtokenを置かない。Noodleには複数人の権限とcontainerの隔離がない
 - 承認はCODEOWNERSの人に限る: 承認数だけでは、機械アカウントが人のPRを承認できる
 - agentはDeveloperの1つから: 計画とレビューは`agents/optional/`に分けてある
 - 隔離の境界はcontainer: Multica daemonはLinuxのCodexをsandboxなし（`danger-full-access`）で動かす

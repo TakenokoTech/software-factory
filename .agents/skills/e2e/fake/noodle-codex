@@ -27,12 +27,18 @@ if (task) {
   run(`node ${name}.test.js`);
   run(`git add ${name}.js ${name}.test.js && git commit -qm "feat: add ${name}"`);
   say(`${name}を実装してcommitしました`);
+} else if (prompt.includes('WRITE_HANDOFF')) {
+  // skillに書いてあるcommandをそのまま使う
+  const command = fs.readFileSync('.agents/skills/handoff/SKILL.md', 'utf8').match(/```bash\n([\s\S]*?)```/)[1];
+  execSync(command.replace('<短い英語名>', 'mul'), { input: '# mulを作る\n\n## 目的\n掛け算\n', shell: '/bin/bash' });
+  say('下書きを書きました');
 } else {
   // 続けて起動されるので、間隔を空ける
   execSync('sleep 2');
   const done = '.noodle/fake-scheduled';
   const items = fs.existsSync(done) ? [] : JSON.parse(fs.readFileSync('.noodle/mise.json', 'utf8')).backlog;
-  const orders = items.map((i) => ({ id: String(i.id), title: i.title, rationale: 'backlog', stages: [{ do: 'execute', with: 'codex', model: 'fake-model', runtime: 'process', prompt: `TASK:${i.title}` }] }));
+  const stage = (title) => (title.startsWith('handoff:') ? { do: 'handoff', prompt: 'WRITE_HANDOFF' } : { do: 'execute', prompt: `TASK:${title}` });
+  const orders = items.map((i) => ({ id: String(i.id), title: i.title, rationale: 'backlog', stages: [{ ...stage(i.title), with: 'codex', model: 'fake-model', runtime: 'process' }] }));
   fs.writeFileSync(done, '');
   fs.writeFileSync('.noodle/orders-next.json.tmp', JSON.stringify({ orders }));
   fs.renameSync('.noodle/orders-next.json.tmp', '.noodle/orders-next.json');

@@ -20,6 +20,10 @@ case "$1 ${2:-}" in
         find ~/agents -type f -exec basename {} \; | jq -R '{id: ., name: .}' | jq -s . ;;
       "agent create") [ "$3" = --name ] || unknown "$@"; mkdir -p ~/agents; cp "$file" ~/agents/"$4" ;;
       "agent update") cp "$file" ~/agents/"$3" ;;
+      "issue create")
+        [ "$3 $5 $6 $7 $8 $9" = "--title --status backlog --description-stdin --output json" ] || unknown "$@"
+        { echo "$4"; cat; } > ~/issue
+        echo '{"identifier":"E2E-7"}' ;;
       *) unknown "$@" ;;
     esac ;;
 esac

@@ -11,7 +11,6 @@ die() { printf 'エラー: %s\n' "$*" >&2; exit 1; }
 
 dc() { docker compose --project-directory . -f "$BASE" -f compose.yml "$@"; }
 run_agent() { dc run --rm --no-deps -T agent "$@"; }
-in_agent() { dc exec -T agent "$@"; }
 
 get() { [ -f .env ] || return 0; sed -n "s/^$1=//p" .env | tail -1; }
 put() {
@@ -40,7 +39,7 @@ want_github() {
   export GH_HOST
 }
 
-# TARGET=k8s のとき、backupとrestoreはcluster側のDBを扱う
+# TARGET=k8s のとき、cluster側のDBとagentを扱う
 kc() { kubectl --context "$(get K8S_CONTEXT)" "$@"; }
 BACKUP_DIR=backups
 if [ "${TARGET:-}" = k8s ]; then
@@ -50,6 +49,11 @@ fi
 db() {
   if [ "${TARGET:-}" = k8s ]; then kc -n multica exec -i deployment/multica-postgres -- "$@"
   else dc exec -T postgres "$@"; fi
+}
+
+in_agent() {
+  if [ "${TARGET:-}" = k8s ]; then kc -n multica-agents exec -i agent-dev-0 -c agent -- "$@"
+  else dc exec -T agent "$@"; fi
 }
 
 ready() { curl -fsS -m 5 "http://localhost:$(p=${PORT:-$(get PORT)}; echo "${p:-8080}")/readyz" >/dev/null 2>&1; }

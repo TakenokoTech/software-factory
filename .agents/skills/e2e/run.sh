@@ -159,6 +159,23 @@ step open-pr
 ok "forkの ai/issue/E2E-1 へpushし、レビュー向けrepoにPRを作る"
 ok "2回目はPRを増やさず更新する"
 
+step issue
+printf '# 題名 "$(id)"\n\n## 目的\n本文\n' > draft.md
+printf '# 題名\n' > nobody.md
+printf '本文だけ\n' > notitle.md
+printf '# 題名\n\n見える\033[8m隠れる\n' > escape.md
+for f in nobody notitle escape; do
+  if FILE=$f.md YES=1 ./scripts/issue.sh >/dev/null 2>&1; then fail "$f の下書きを受け付けました"; fi
+  ok "$f.md は拒否"
+done
+if echo n | make -s issue FILE=draft.md >/dev/null 2>&1; then fail "断ってもissueを作りました"; fi
+if dc exec -T agent test -e /home/agent/issue; then fail "確認の前にissueを作りました"; fi
+ok "yと答えるまで作らない"
+out=$(echo y | make -s issue FILE=draft.md)
+[[ "$out" == *"作成: E2E-7"* ]] || fail "issueを作れません"
+dc exec -T agent cat /home/agent/issue | cmp - <(sed '1s/^# //' draft.md) || fail "タイトルか本文が下書きと違います"
+ok "タイトルと本文がそのまま届く"
+
 step "停止の検知"
 dc stop agent >/dev/null 2>&1
 if make -s status >/dev/null 2>&1; then fail "agentが止まってもstatusが成功します"; fi

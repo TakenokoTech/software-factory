@@ -1,8 +1,5 @@
 #!/bin/bash
 source "$(dirname "$0")/lib.sh"
-if [ "${TARGET:-}" = k8s ]; then
-  in_agent() { kubectl --context "$(get K8S_CONTEXT)" -n multica-agents exec -i agent-dev-0 -c agent -- "$@"; }
-fi
 m() { in_agent multica --profile container "$@"; }
 
 say "agentがonlineになるのを待ちます"

@@ -19,7 +19,7 @@ Dockerが動いている環境で実行する。最後に`e2e: OK`と出れば�
 |---|---|
 | `scripts/`、`compose.yml`、公式Compose定義、network分離、Postgres | Multicaのserverとcli、Codex、`gh`、`git` |
 
-順に、start（secretの生成） → login → 再start → status → agentからDBへ届かないこと → backup（`env.latest`） → restore → 壊れたdumpの拒否 → protect（不正なCODEOWNERSとroleの拒否、forkのruleset、必須CI、承認の条件、`enforce_admins`） → `open-pr`（forkへのpushとPR作成） → 停止の検知。
+順に、start（secretの生成） → login → 再start → status → agentからDBへ届かないこと → backup（`env.latest`） → restore → 壊れたdumpの拒否 → protect（不正なCODEOWNERSとroleの拒否、forkのruleset、必須CI、承認の条件、`enforce_admins`） → `open-pr`（forkへのpushとPR作成） → `make issue`（不正な下書きの拒否、確認、内容の一致） → 停止の検知。
 
 実環境を壊さないように、repoを`.cache/e2e/`へ写し、project名`sf-e2e`と別のportで動かす。
 
@@ -29,9 +29,9 @@ Dockerが動いている環境で実行する。最後に`e2e: OK`と出れば�
 bash .agents/skills/e2e/ui.sh
 ```
 
-Multicaを上げたとき、`scripts/login.sh`、`scripts/agents.sh`、`README.md`の画面操作を変えたときに使う。数分かかる。Docker、Go、Node、pnpm、Playwrightが必要。
+Multicaを上げたとき、`scripts/login.sh`、`scripts/agents.sh`、`scripts/issue.sh`、`README.md`の画面操作を変えたときに使う。数分かかる。Docker、Go、Node、pnpm、Playwrightが必要。
 
-`versions.env`のversionのMulticaをsourceからbuildして起動し、ログイン → botの招待と参加 → API token → `login.sh`で`Developer`を作成 → issueの割り当て → agentがtaskを開始、をbrowserで確認する。screenshot付きの`.cache/e2e/ui-report.html`ができる。
+`versions.env`のversionのMulticaをsourceからbuildして起動し、ログイン → botの招待と参加 → API token → `login.sh`で`Developer`を作成 → `make issue`のissueが始まらないこと → issueの割り当て → agentがtaskを開始、をbrowserで確認する。screenshot付きの`.cache/e2e/ui-report.html`ができる。
 
 serverは公式imageではなくsourceのbuild。agentの`gh`と`git`は代用品で、issueからPRまでは確認しない。画面の文言で操作するので、Multicaを上げると`ui.js`の修正が要ることがある。
 
@@ -41,9 +41,9 @@ serverは公式imageではなくsourceのbuild。agentの`gh`と`git`は代用�
 bash .agents/skills/e2e/noodle.sh
 ```
 
-`docs/noodle.md`か`noodle/light-ui.patch`を変えたとき、Noodleを上げるときに使う。約40秒、初回はbuildで1分ほど増える。Go、Node、pnpm、Playwrightが必要で、Dockerは要らない。
+`docs/noodle.md`か`noodle/`を変えたとき、Noodleを上げるときに使う。約40秒、初回はbuildで1分ほど増える。Go、Node、pnpm、Playwrightが必要で、Dockerは要らない。
 
-`docs/noodle.md`のbuildとbranchの手順をそのまま抜き出して実行するので、手順が壊れると失敗する。本物のNoodleの画面で、承認前にmergeされない → 承認 → 停止と再開 → 2件目の承認 → 却下 → push、を確認し、screenshot付きの`.cache/e2e/noodle-report.html`を作る。別の版は`NOODLE_BIN=<path>`で試せる（v0.1.5のrelease版は、承認なしでmergeするので失敗する）。
+`docs/noodle.md`のbuildとbranchの手順をそのまま抜き出して実行するので、手順が壊れると失敗する。本物のNoodleの画面で、承認前にmergeされない → 承認 → 停止と再開 → 2件目の承認 → 却下 → push、と、handoffの下書きが残ることを確認し、screenshot付きの`.cache/e2e/noodle-report.html`を作る。別の版は`NOODLE_BIN=<path>`で試せる（v0.1.5のrelease版は、承認なしでmergeするので失敗する）。
 
 Codexは代用品で、GitHubは手元のbare repo。LLMによる計画と実装、PRの作成、`INSTALL.md`に沿ったskillの作成は確認しない。
 

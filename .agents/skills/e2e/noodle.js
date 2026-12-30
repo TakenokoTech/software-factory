@@ -76,6 +76,7 @@ const stop = async () => {
     await click('3', DISMISS);
     check('却下したmulはmergeされず、worktreeが消える', (await until(() => pending() === '' && !fs.existsSync(`${repo}/.worktrees/3-0-execute`))) && merged() === 'add,sub');
     await shot();
+    check('handoffの下書きがcheckoutに残る', fs.readFileSync(`${repo}/.noodle/handoff/mul.md`, 'utf8').startsWith('# mulを作る'));
     check('checkoutに未commitの変更がない', sh('git status --porcelain') === '');
     sh('git push -q origin HEAD');
     check('pushでforkのtopicだけが進む', ref('refs/heads/ai/me/topic') === sh('git rev-parse HEAD') && ref('refs/heads/main') === main);

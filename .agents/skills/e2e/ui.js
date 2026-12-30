@@ -103,6 +103,19 @@ const psql = (sql) => spawnSync('docker', ['exec', 'sf-ui-pg', 'psql', '-tA', '-
       await see('Developer');
       await see('オンライン');
     });
+    await step('make issueのissueは、担当を決めるまで始まらない', async () => {
+      fs.writeFileSync(`${copy}/draft.md`, '# 下書きからのissue\n\n## 目的\n受け渡しの確認\n');
+      const r = spawnSync('make', ['-s', '-C', copy, 'issue', 'FILE=draft.md'], {
+        input: 'y\n', encoding: 'utf8', env: { ...process.env, COMPOSE_PROJECT_NAME: 'sf-ui' },
+      });
+      if (r.status !== 0 || !r.stdout.includes('作成: E2E-1')) throw new Error(`make issueが失敗しました: ${r.stdout}${r.stderr}`);
+      await page.waitForTimeout(3000);
+      const row = psql("select status || ',' || (assignee_id is null) || ',' || (select count(*) from agent_task_queue) from issue where title = '下書きからのissue'");
+      if (row !== 'backlog,true,0') throw new Error(`issueの状態が違います: ${row}`);
+      await page.goto(`${web}/e2e/issues/E2E-1`);
+      await see('下書きからのissue');
+      await see('受け渡しの確認');
+    });
     await step('issueを作ってDeveloperに割り当て', async () => {
       await page.goto(`${web}/e2e/issues`);
       await button('新規タスク').click();
@@ -121,7 +134,7 @@ const psql = (sql) => spawnSync('docker', ['exec', 'sf-ui-pg', 'psql', '-tA', '-
         if (started !== '1') await page.waitForTimeout(1000);
       }
       if (started !== '1') throw new Error('agentがtaskを開始しません');
-      await page.goto(`${web}/e2e/issues/E2E-1`);
+      await page.goto(`${web}/e2e/issues/E2E-2`);
       await see(title);
     });
   } catch (e) {

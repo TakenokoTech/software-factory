@@ -13,6 +13,8 @@
 | start、login、agentへの指示の反映、network分離、backup、restore、protect | `.agents/skills/e2e/run.sh`（実物のDockerとPostgres、代用のMultica・Codex・`gh`）。Linuxのみ |
 | `open-pr`（forkへのpushとPR作成） | 実物の`git`と手元のrepo、偽の`gh`。APIの引数はGHES 3.17〜3.19の仕様と照合 |
 | `docs/noodle.md`の手順（`noodle start`から画面での承認、停止と再開、pushまで） | `.agents/skills/e2e/noodle.sh`。Linuxのみ。実物の`noodle`（main 82d2921 + `noodle/light-ui.patch`）と実物の画面。Codexは決まった動作をする代用品、GitHubは手元のbare repo |
+| `make issue`（backlog、担当なしでできて、agentが始めないこと） | `ui.sh`（実物のMulticaのserverとcli）。不正な下書きの拒否は`run.sh`。Linuxのみ。`TARGET=k8s`は未確認 |
+| `noodle/skills/handoff`の保存先とcommand、下書きが残ること | `noodle.sh`。下書きの中身を書くのは代用品なので、LLMが書く下書きの質は未確認 |
 | `k8s-deploy` | 偽の`docker`、`kubectl`。manifestの生成は実物の`kubectl kustomize` |
 
 ## 未確認
