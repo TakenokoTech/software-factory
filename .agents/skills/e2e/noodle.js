@@ -1,0 +1,111 @@
+const fs = require('fs');
+const { execSync, spawn } = require('child_process');
+const { chromium } = require('playwright');
+
+const [work, bin, port, out, commit] = process.argv.slice(2);
+const repo = `${work}/work`;
+const sh = (c) => execSync(c, { cwd: repo, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (f, ms = 10000) => {
+  for (const end = Date.now() + ms; Date.now() < end; await sleep(200)) {
+    try { if (await f()) return true; } catch {}
+  }
+  return false;
+};
+const merged = () => ['add', 'sub', 'mul'].filter((n) => sh('git ls-tree --name-only HEAD').split('\n').includes(`${n}.js`)).join(',');
+const pending = () => JSON.parse(fs.readFileSync(`${repo}/.noodle/pending-review.json`, 'utf8')).items.map((i) => i.order_id).sort().join(',');
+const ref = (r) => sh(`git ls-remote origin ${r}`).split('\t')[0];
+
+const steps = [];
+const check = (name, ok) => {
+  steps.push({ name, ok });
+  console.log(`  ${ok ? '✓' : 'NG'} ${name}`);
+  if (!ok) throw new Error(name);
+};
+let noodle;
+const start = () => {
+  const log = fs.openSync(`${work}/noodle.log`, 'a');
+  noodle = spawn(bin, ['start'], { cwd: repo, detached: true, stdio: ['ignore', log, log] });
+};
+const stop = async () => {
+  if (!noodle) return true;
+  const exited = () => noodle.exitCode !== null || noodle.signalCode !== null;
+  if (!exited()) process.kill(-noodle.pid, 'SIGINT');
+  const ok = await until(exited);
+  if (!ok) process.kill(-noodle.pid, 'SIGKILL');
+  return ok;
+};
+
+(async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1280, height: 760 }, deviceScaleFactor: 2 });
+  const graph = () => sh('git log --graph --oneline --decorate --all && git worktree list && git status --short').replaceAll(`${work}/`, '');
+  const shot = async () => {
+    await page.goto(`http://localhost:${port}/reviews`);
+    await page.waitForTimeout(1000);
+    Object.assign(steps.at(-1), { graph: graph(), png: (await page.screenshot()).toString('base64') });
+  };
+  const click = async (id, button) => {
+    await page.getByRole('tab').nth(pending().split(',').indexOf(id)).click({ timeout: 2000 }).catch(() => {});
+    await page.getByText(`${id}-0-execute`, { exact: true }).waitFor({ timeout: 5000 });
+    await page.getByRole('button', { name: button }).click();
+  };
+
+  let error;
+  try {
+    const main = ref('refs/heads/main');
+    start();
+    await until(() => pending() === '1,2,3' || merged() !== '', 30000);
+    await sleep(2000);
+    check('3件とも、承認するまでmergeされない', pending() === '1,2,3' && merged() === '');
+    await shot();
+    await click('1', 'Approve & Merge');
+    check('承認したaddだけがmergeされる', (await until(() => merged() === 'add' && pending() === '2,3')));
+    await shot();
+    const stopped = await stop();
+    start();
+    await until(async () => (await fetch(`http://localhost:${port}/api/snapshot`)).ok);
+    check('止めて再開しても承認待ちが残る', stopped && pending() === '2,3');
+    await shot();
+    await click('2', 'Approve & Merge');
+    check('続けて承認したsubもmergeされる', await until(() => merged() === 'add,sub' && pending() === '3'));
+    await shot();
+    await click('3', 'Dismiss Order');
+    check('却下したmulはmergeされず、worktreeが消える', (await until(() => pending() === '' && !fs.existsSync(`${repo}/.worktrees/3-0-execute`))) && merged() === 'add,sub');
+    await shot();
+    check('checkoutに未commitの変更がない', sh('git status --porcelain') === '');
+    sh('git push -q origin HEAD');
+    check('pushでforkのtopicだけが進む', ref('refs/heads/ai/me/topic') === sh('git rev-parse HEAD') && ref('refs/heads/main') === main);
+    Object.assign(steps.at(-1), { graph: sh('git ls-remote origin') });
+  } catch (e) {
+    error = e.message;
+    if (steps.at(-1)?.ok !== false) steps.push({ name: error, ok: false });
+    await shot().catch(() => {});
+  } finally {
+    await browser.close();
+    await stop();
+  }
+
+  const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const log = fs.readFileSync(`${work}/noodle.log`, 'utf8').split('\n').filter((l) => /WARN|ERRO/.test(l)).slice(0, 20).join('\n');
+  fs.writeFileSync(out, `<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Noodle の e2e</title>
+<style>
+:root{color-scheme:light dark;--ok:#2a6b4a;--ng:#a5291f}
+@media (prefers-color-scheme:dark){:root{--ok:#74c69a;--ng:#f08a80}}
+body{font:15px/1.7 sans-serif;max-width:900px;margin:0 auto;padding:24px 16px 64px}
+h1{font-size:28px;margin:0}h2{font-size:17px;margin:36px 0 8px}
+pre{overflow-x:auto;border:1px solid #8886;padding:12px;font-size:13px}
+img{display:block;width:100%;height:auto}.ok{color:var(--ok)}.ng{color:var(--ng)}
+</style></head><body>
+<h1>Noodle: <span class="${error ? 'ng' : 'ok'}">${error ? '失敗' : '成功'}</span></h1>
+<p>${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC。${process.env.NOODLE_BIN ? `Noodleは${esc(bin)}` : `Noodleは${commit.slice(0, 7)}のbuild`}。画面とgitは本物、Codexは代用品、GitHubは手元のbare repo。</p>
+${steps.map((s) => `<h2><span class="${s.ok ? 'ok' : 'ng'}">${s.ok ? '合格' : '不合格'}</span> ${esc(s.name)}</h2>${s.graph ? `<pre>${esc(s.graph)}</pre>` : ''}${s.png ? `<img alt="Reviewsの画面" src="data:image/png;base64,${s.png}">` : ''}`).join('\n')}
+${log ? `<h2>Noodleの警告</h2><pre>${esc(log)}</pre>` : ''}
+</body></html>`);
+  console.log(`report: ${out}`);
+  if (error) console.log(`log: ${work}/noodle.log`);
+  console.log(`noodle: ${error ? 'NG' : 'OK'}`);
+  process.exit(error ? 1 : 0);
+})();

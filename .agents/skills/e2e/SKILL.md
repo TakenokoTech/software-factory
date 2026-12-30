@@ -1,6 +1,6 @@
 ---
 name: e2e
-description: software-factoryの動作をend-to-endで確認する。scripts/、compose.yml、agent/、Makefileを変えたあと、完了を報告する前に使う。
+description: software-factoryの動作をend-to-endで確認する。scripts/、compose.yml、agent/、Makefileを変えたあと、完了を報告する前に使う。docs/noodle.mdを変えたとき、Noodleを上げるときにも使う。
 ---
 
 # e2e
@@ -34,6 +34,18 @@ Multicaを上げたとき、`scripts/login.sh`、`scripts/agents.sh`、`README.m
 `versions.env`のversionのMulticaをsourceからbuildして起動し、ログイン → botの招待と参加 → API token → `login.sh`で`Developer`を作成 → issueの割り当て → agentがtaskを開始、をbrowserで確認する。screenshot付きの`.cache/e2e/ui-report.html`ができる。
 
 serverは公式imageではなくsourceのbuild。agentの`gh`と`git`は代用品で、issueからPRまでは確認しない。画面の文言で操作するので、Multicaを上げると`ui.js`の修正が要ることがある。
+
+## Noodleの確認
+
+```bash
+bash .agents/skills/e2e/noodle.sh
+```
+
+`docs/noodle.md`を変えたとき、Noodleを上げるときに使う。約40秒、初回はbuildで1分ほど増える。Go、Node、pnpm、Playwrightが必要で、Dockerは要らない。
+
+`docs/noodle.md`のbuildとbranchの手順をそのまま抜き出して実行するので、手順が壊れると失敗する。本物のNoodleの画面で、承認前にmergeされない → 承認 → 停止と再開 → 2件目の承認 → 却下 → push、を確認し、screenshot付きの`.cache/e2e/noodle-report.html`を作る。別の版は`NOODLE_BIN=<path>`で試せる（v0.1.5のrelease版は、承認なしでmergeするので失敗する）。
+
+Codexは代用品で、GitHubは手元のbare repo。LLMによる計画と実装、PRの作成、`INSTALL.md`に沿ったskillの作成は確認しない。
 
 ## これで確認できないこと
 

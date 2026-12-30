@@ -12,7 +12,7 @@
 | UIでのログイン、招待、token作成、issueの割り当て、実物の`login.sh`と`agents.sh` | `.agents/skills/e2e/ui.sh`（v0.18.0をsourceからbuildしたserverとweb、実物の`multica`と`codex`）。Linuxのみ。`gh`と`git`は代用品 |
 | start、login、agentへの指示の反映、network分離、backup、restore、protect | `.agents/skills/e2e/run.sh`（実物のDockerとPostgres、代用のMultica・Codex・`gh`）。Linuxのみ |
 | `open-pr`（forkへのpushとPR作成） | 実物の`git`と手元のrepo、偽の`gh`。APIの引数はGHES 3.17〜3.19の仕様と照合 |
-| `docs/noodle.md`の手順（`noodle start`から画面での承認、停止と再開、pushまで） | 実物の`noodle`（main 82d2921）と実物の画面。Codexは決まった動作をする代用品、GitHubは手元のbare repo |
+| `docs/noodle.md`の手順（`noodle start`から画面での承認、停止と再開、pushまで） | `.agents/skills/e2e/noodle.sh`。Linuxのみ。実物の`noodle`（main 82d2921）と実物の画面。Codexは決まった動作をする代用品、GitHubは手元のbare repo |
 | `k8s-deploy` | 偽の`docker`、`kubectl`。manifestの生成は実物の`kubectl kustomize` |
 
 ## 未確認

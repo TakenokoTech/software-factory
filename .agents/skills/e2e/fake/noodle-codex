@@ -1,0 +1,41 @@
+#!/usr/bin/env node
+// 代用のCodex。schedulerならbacklogをordersにし、それ以外は「TASK:名前」の関数を作ってcommitする
+const fs = require('fs');
+const { execSync } = require('child_process');
+
+const args = process.argv.slice(2).join(' ');
+if (args !== 'exec --dangerously-bypass-approvals-and-sandbox --skip-git-repo-check --json --model fake-model') {
+  console.error(`fake codex: 知らない引数: ${args}`);
+  process.exit(1);
+}
+const emit = (type, item) => console.log(JSON.stringify({ type, ...item }));
+const say = (text) => emit('item.completed', { item: { id: 'm', type: 'agent_message', text } });
+const run = (command) => {
+  const aggregated_output = execSync(command, { encoding: 'utf8' });
+  emit('item.completed', { item: { id: 'c', type: 'command_execution', command, aggregated_output, exit_code: 0, status: 'completed' } });
+};
+
+const prompt = fs.readFileSync(0, 'utf8');
+emit('thread.started', { thread_id: 'fake' });
+emit('turn.started');
+const task = prompt.match(/TASK:(\w+)/);
+if (task) {
+  const name = task[1];
+  const [body, want] = { add: ['a + b', 8], sub: ['a - b', 2], mul: ['a * b', 15] }[name];
+  fs.writeFileSync(`${name}.js`, `module.exports = (a, b) => ${body};\n`);
+  fs.writeFileSync(`${name}.test.js`, `require('node:assert').equal(require('./${name}')(5, 3), ${want});\n`);
+  run(`node ${name}.test.js`);
+  run(`git add ${name}.js ${name}.test.js && git commit -qm "feat: add ${name}"`);
+  say(`${name}を実装してcommitしました`);
+} else {
+  // 続けて起動されるので、間隔を空ける
+  execSync('sleep 2');
+  const done = '.noodle/fake-scheduled';
+  const items = fs.existsSync(done) ? [] : JSON.parse(fs.readFileSync('.noodle/mise.json', 'utf8')).backlog;
+  const orders = items.map((i) => ({ id: String(i.id), title: i.title, rationale: 'backlog', stages: [{ do: 'execute', with: 'codex', model: 'fake-model', runtime: 'process', prompt: `TASK:${i.title}` }] }));
+  fs.writeFileSync(done, '');
+  fs.writeFileSync('.noodle/orders-next.json.tmp', JSON.stringify({ orders }));
+  fs.renameSync('.noodle/orders-next.json.tmp', '.noodle/orders-next.json');
+  say(`${orders.length}件をordersに書きました`);
+}
+emit('turn.completed', { usage: { input_tokens: 1, cached_input_tokens: 0, output_tokens: 1 } });

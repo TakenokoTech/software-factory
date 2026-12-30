@@ -21,6 +21,7 @@ shellcheck -S warning scripts/*.sh
 kubectl kustomize k8s
 bash .agents/skills/e2e/run.sh   # 範囲は .agents/skills/e2e/SKILL.md
 bash .agents/skills/e2e/ui.sh    # Multicaのversionや画面操作に触れたとき
+bash .agents/skills/e2e/noodle.sh # docs/noodle.mdに触れたとき
 ```
 
 - 利用者向けの手順が変わるときは`README.md`か`docs/k8s.md`も直す
