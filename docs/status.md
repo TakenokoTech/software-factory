@@ -19,7 +19,7 @@
 2. `agent/Dockerfile`のbuild
 3. 本物のOpenAIとGitHubでの、issueからPRまでの通し（agentがissueを受け取るところまでは確認済み）
 4. 実clusterでの`k8s/`
-5. k8sの招待制とSMTPの設定（`README.md`の手順は、v0.18.0のsourceとchartを読んで書いた。実物では未実施）
+5. k8sの招待制とSMTPの設定（`docs/k8s.md`の手順は、v0.18.0のsourceとchartを読んで書いた。実物では未実施）
 
 ## 次にやること
 

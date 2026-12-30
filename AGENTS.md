@@ -1,6 +1,6 @@
 # software-factory
 
-issueをagentに渡してPRまで作らせる環境。使い方は`README.md`、検証状況と未決事項は`docs/status.md`。
+issueをagentに渡してPRまで作らせる環境。使い方は`README.md`（k8sは`docs/k8s.md`）、構成図は`docs/architecture.md`、検証状況と未決事項は`docs/status.md`。
 
 ## 構成
 
@@ -23,7 +23,8 @@ bash .agents/skills/e2e/run.sh   # 範囲は .agents/skills/e2e/SKILL.md
 bash .agents/skills/e2e/ui.sh    # Multicaのversionや画面操作に触れたとき
 ```
 
-- 利用者向けの手順が変わるときは`README.md`も直す
+- 利用者向けの手順が変わるときは`README.md`か`docs/k8s.md`も直す
+- 構成や処理の流れが変わるときは`docs/architecture.md`も直す
 - 確認できた範囲と、代用品で確認した範囲を分けて`docs/status.md`に書く
 
 ## 守ること

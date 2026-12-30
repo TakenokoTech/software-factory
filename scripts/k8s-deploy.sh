@@ -32,6 +32,6 @@ docker buildx build --platform "${PLATFORM:-linux/amd64}" \
 k apply -k .cache/k8s
 
 k -n multica-agents get secret agent-dev >/dev/null \
-  || die "Secretがありません。READMEの手順で作ると、podが起動します"
+  || die "Secretがありません。docs/k8s.mdの手順で作ると、podが起動します"
 k -n multica-agents rollout status statefulset/agent-dev --timeout=5m
 TARGET=k8s ./scripts/agents.sh
