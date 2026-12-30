@@ -15,7 +15,7 @@ git apply <software-factory>/noodle/light-ui.patch   # 画面を日本語、ligh
 pnpm install && pnpm build   # bin/noodle ができる。--versionの表示はv0.1.5のまま
 ```
 
-`light-ui.patch`は画面（`ui/`）だけを変え、動作は変えません。Noodle標準の画面でよければ、その行を飛ばします。Noodleを上げて当たらなくなったら、patchを作り直します。
+`light-ui.patch`は画面（`ui/`と、動きに使う`motion`、`@number-flow/react`の追加）だけを変えます。標準の画面は、承認を連打すると次の作業まで承認してしまうので、切り替わった直後の0.5秒は押せないようにしています。Noodle標準の画面でよければ、その行を飛ばします。Noodleを上げて当たらなくなったら、patchを作り直します。
 
 次のreleaseに修正が入ったら、そのtagに替えます。承認の関門はNoodleの中だけのもので、最後の関門は人間レビュー向けrepoのPRです。
 

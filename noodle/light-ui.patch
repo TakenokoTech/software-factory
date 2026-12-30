@@ -1,3 +1,185 @@
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index 086dfba..e718b0c 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -71,6 +71,9 @@ importers:
+ 
+   ui:
+     dependencies:
++      '@number-flow/react':
++        specifier: 0.6.2
++        version: 0.6.2(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+       '@tailwindcss/vite':
+         specifier: ^4.2.1
+         version: 4.2.1(vite@7.3.1(jiti@2.6.1)(lightningcss@1.31.1)(tsx@4.21.0))
+@@ -98,6 +101,9 @@ importers:
+       lucide-react:
+         specifier: ^0.575.0
+         version: 0.575.0(react@19.2.4)
++      motion:
++        specifier: 15.0.4
++        version: 15.0.4(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+       react:
+         specifier: ^19.2.4
+         version: 19.2.4
+@@ -805,6 +811,12 @@ packages:
+   '@jridgewell/trace-mapping@0.3.31':
+     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
+ 
++  '@number-flow/react@0.6.2':
++    resolution: {integrity: sha512-WjZuV4aA+vhRCgCF+adGLgFVVAJ8vdvq6EchRT2FiBIgElTXtDOA3YgkcMr9UHpvpS9v4H70AB5wZv0D9jc3QA==}
++    peerDependencies:
++      react: ^18 || ^19
++      react-dom: ^18 || ^19
++
+   '@oxfmt/binding-android-arm-eabi@0.35.0':
+     resolution: {integrity: sha512-BaRKlM3DyG81y/xWTsE6gZiv89F/3pHe2BqX2H4JbiB8HNVlWWtplzgATAE5IDSdwChdeuWLDTQzJ92Lglw3ZA==}
+     engines: {node: ^20.19.0 || >=22.12.0}
+@@ -2222,6 +2234,7 @@ packages:
+   eslint@9.39.3:
+     resolution: {integrity: sha512-VmQ+sifHUbI/IcSopBCF/HO3YiHQx/AVd3UVyYL6weuwW+HvON9VYn5l6Zl1WZzPWXPNZrSQpxwkkZ/VuvJZzg==}
+     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
++    deprecated: This version is no longer supported. Please see https://eslint.org/version-support for other options.
+     hasBin: true
+     peerDependencies:
+       jiti: '*'
+@@ -2229,6 +2242,9 @@ packages:
+       jiti:
+         optional: true
+ 
++  esm-env@1.2.2:
++    resolution: {integrity: sha512-Epxrv+Nr/CaL4ZcFGPJIYLWFom+YeV1DqMLHJoEd9SYRxNbaFruBwfEX/kkHUJf55j2+TUbmDcmuilbP1TmXHA==}
++
+   espree@10.4.0:
+     resolution: {integrity: sha512-j6PAQ2uUr79PZhBjP5C5fhl8e39FmRnOjsD5lGnWrFU8i2G776tBK7+nP8KuQUTTyAZUwfQqXAgrVH5MbH9CYQ==}
+     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+@@ -2314,6 +2330,20 @@ packages:
+   focus-trap@7.8.0:
+     resolution: {integrity: sha512-/yNdlIkpWbM0ptxno3ONTuf+2g318kh2ez3KSeZN5dZ8YC6AAmgeWz+GasYYiBJPFaYcSAPeu4GfhUaChzIJXA==}
+ 
++  framer-motion@15.0.4:
++    resolution: {integrity: sha512-jWAu43qqeiIbLh0YRaDYcxr7mLtMb5qRiSOO6ugS4glDviqewonuEekWcvcGNPgp4kJcO9we28LA2aTsrETSFA==}
++    peerDependencies:
++      react: ^18.0.0 || ^19.0.0
++      react-dom: ^18.0.0 || ^19.0.0
++      remix: ^3.1.0
++    peerDependenciesMeta:
++      react:
++        optional: true
++      react-dom:
++        optional: true
++      remix:
++        optional: true
++
+   fs-extra@11.3.3:
+     resolution: {integrity: sha512-VWSRii4t0AFm6ixFFmLLx1t7wS1gh+ckoa84aOeapGum0h+EZd1EhEumSB+ZdDLnEPuucsVB9oB7cxJHap6Afg==}
+     engines: {node: '>=14.14'}
+@@ -2730,6 +2760,26 @@ packages:
+   mitt@3.0.1:
+     resolution: {integrity: sha512-vKivATfr97l2/QBCYAkXYDbrIWPM2IIKEl7YPhjCvKlG3kE2gm+uBo6nEXK3M5/Ffh/FLpKExzOQ3JJoJGFKBw==}
+ 
++  motion-dom@15.0.4:
++    resolution: {integrity: sha512-X4ujvtQveCD7lxEyiYFHubbv1WNZ+2Pwx6Hw9f5ldkd4rCE73Leute/BpryruTXjYJJRWlBYhDD9If+jziFlZg==}
++
++  motion-utils@15.0.4:
++    resolution: {integrity: sha512-7yOerg8Y64CwhdN1Fke7QwLL2FUPDVWrLZuUKzMIqXet/+5fkV7fBi4w7mwpV1F9AwsMgc3cOfjrGncTV9D6vA==}
++
++  motion@15.0.4:
++    resolution: {integrity: sha512-Kj0yA6tfkgPfTYcufHU3w+O5a1YYlvtVZkhCsMH2wIs/5Pe1xh8gKbmNFbqEPmWGOscX/btk1edrjbYAUbsr8w==}
++    peerDependencies:
++      react: ^18.0.0 || ^19.0.0
++      react-dom: ^18.0.0 || ^19.0.0
++      remix: ^3.1.0
++    peerDependenciesMeta:
++      react:
++        optional: true
++      react-dom:
++        optional: true
++      remix:
++        optional: true
++
+   ms@2.1.3:
+     resolution: {integrity: sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA==}
+ 
+@@ -2758,6 +2808,9 @@ packages:
+   nth-check@2.1.1:
+     resolution: {integrity: sha512-lqjrjmaOoAnWfMmBPL+XNnynZh2+swxiX3WUE0s4yEHI6m+AwrK2UZOimIRl3X/4QctVqS8AiZjFqyOGrMXb/w==}
+ 
++  number-flow@0.6.2:
++    resolution: {integrity: sha512-MCnImG4Q5vPwhSXnov56nOuyyKn6LC+Qd7II1UiKc+ACRtug5iAtn0+CwXNxM38AC5lSowEY+oYEtZX2qMnUyw==}
++
+   obug@2.1.1:
+     resolution: {integrity: sha512-uTqF9MuPraAQ+IsnPf366RG4cP9RtUi7MLO1N3KEc+wb0a6yKpeL0lmk2IB1jY5KHPAlTc6T/JRdC/YqxHNwkQ==}
+ 
+@@ -4030,6 +4083,13 @@ snapshots:
+       '@jridgewell/resolve-uri': 3.1.2
+       '@jridgewell/sourcemap-codec': 1.5.5
+ 
++  '@number-flow/react@0.6.2(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
++    dependencies:
++      esm-env: 1.2.2
++      number-flow: 0.6.2
++      react: 19.2.4
++      react-dom: 19.2.4(react@19.2.4)
++
+   '@oxfmt/binding-android-arm-eabi@0.35.0':
+     optional: true
+ 
+@@ -5411,6 +5471,8 @@ snapshots:
+     transitivePeerDependencies:
+       - supports-color
+ 
++  esm-env@1.2.2: {}
++
+   espree@10.4.0:
+     dependencies:
+       acorn: 8.16.0
+@@ -5483,6 +5545,14 @@ snapshots:
+     dependencies:
+       tabbable: 6.4.0
+ 
++  framer-motion@15.0.4(react-dom@19.2.4(react@19.2.4))(react@19.2.4):
++    dependencies:
++      motion-dom: 15.0.4
++      motion-utils: 15.0.4
++    optionalDependencies:
++      react: 19.2.4
++      react-dom: 19.2.4(react@19.2.4)
++
+   fs-extra@11.3.3:
+     dependencies:
+       graceful-fs: 4.2.11
+@@ -5902,6 +5972,19 @@ snapshots:
+ 
+   mitt@3.0.1: {}
+ 
++  motion-dom@15.0.4:
++    dependencies:
++      motion-utils: 15.0.4
++
++  motion-utils@15.0.4: {}
++
++  motion@15.0.4(react-dom@19.2.4(react@19.2.4))(react@19.2.4):
++    dependencies:
++      framer-motion: 15.0.4(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
++    optionalDependencies:
++      react: 19.2.4
++      react-dom: 19.2.4(react@19.2.4)
++
+   ms@2.1.3: {}
+ 
+   nanoid@3.3.11: {}
+@@ -5924,6 +6007,10 @@ snapshots:
+     dependencies:
+       boolbase: 1.0.0
+ 
++  number-flow@0.6.2:
++    dependencies:
++      esm-env: 1.2.2
++
+   obug@2.1.1: {}
+ 
+   onetime@7.0.0:
 diff --git a/ui/index.html b/ui/index.html
 index 26e5f7d..a16bd25 100644
 --- a/ui/index.html
@@ -9,6 +191,26 @@ index 26e5f7d..a16bd25 100644
  <head>
  <meta charset="utf-8">
  <meta name="viewport" content="width=device-width, initial-scale=1">
+diff --git a/ui/package.json b/ui/package.json
+index d7c0dfb..3084381 100644
+--- a/ui/package.json
++++ b/ui/package.json
+@@ -15,6 +15,7 @@
+     "verify": "concurrently --group --names tsc,lint,fmt \"pnpm typecheck\" \"pnpm lint\" \"pnpm fmt:check\""
+   },
+   "dependencies": {
++    "@number-flow/react": "0.6.2",
+     "@tailwindcss/vite": "^4.2.1",
+     "@tanstack/react-query": "^5.90.21",
+     "@tanstack/react-router": "^1.163.3",
+@@ -24,6 +25,7 @@
+     "d3": "^7.9.0",
+     "hast-util-to-html": "^9.0.5",
+     "lucide-react": "^0.575.0",
++    "motion": "15.0.4",
+     "react": "^19.2.4",
+     "react-dom": "^19.2.4",
+     "streaming-markdown": "^0.2.15",
 diff --git a/ui/src/app.css b/ui/src/app.css
 index c6e1df7..3e158c8 100644
 --- a/ui/src/app.css
@@ -449,11 +651,18 @@ index a4ebe48..ca84daa 100644
  
    it("uses display_name as title fallback", () => {
 diff --git a/ui/src/components/Dashboard.tsx b/ui/src/components/Dashboard.tsx
-index ffcf037..a498951 100644
+index ffcf037..7f77e4d 100644
 --- a/ui/src/components/Dashboard.tsx
 +++ b/ui/src/components/Dashboard.tsx
-@@ -3,11 +3,13 @@ import { Link, useNavigate } from "@tanstack/react-router";
- import { ArrowUp, ArrowDown } from "lucide-react";
+@@ -1,13 +1,19 @@
+ import { useState } from "react";
++import type { ReactNode } from "react";
+ import { Link, useNavigate } from "@tanstack/react-router";
+-import { ArrowUp, ArrowDown } from "lucide-react";
++import NumberFlow from "@number-flow/react";
++import type { Format } from "@number-flow/react";
++import { AnimatePresence, m } from "motion/react";
++import { ArrowUp, ArrowDown, ChevronRight } from "lucide-react";
  import { useSuspenseSnapshot, formatCost, formatDuration } from "~/client";
  import type { Snapshot } from "~/client";
 +import { ja } from "~/ja";
@@ -466,7 +675,7 @@ index ffcf037..a498951 100644
    id: string;
    title: string;
    status: string;
-@@ -19,11 +21,19 @@ interface SessionRow {
+@@ -19,11 +25,19 @@ interface SessionRow {
  
  function deriveSessionRows(snapshot: Snapshot): SessionRow[] {
    const rows: SessionRow[] = [];
@@ -488,7 +697,7 @@ index ffcf037..a498951 100644
        host: s.remote_host || "local",
        model: s.model,
        duration: s.duration_seconds,
-@@ -59,7 +69,7 @@ function sortRows(rows: SessionRow[], key: SortKey, dir: SortDir): SessionRow[]
+@@ -59,7 +73,7 @@ function sortRows(rows: SessionRow[], key: SortKey, dir: SortDir): SessionRow[]
  
  function statusClass(status: string): string {
    const s = status.toLowerCase();
@@ -497,9 +706,25 @@ index ffcf037..a498951 100644
      return "bg-accent text-bg-depth";
    }
    if (s === "merged" || s === "completed" || s === "done") {
-@@ -72,13 +82,13 @@ function statusClass(status: string): string {
+@@ -71,14 +85,29 @@ function statusClass(status: string): string {
+   return "bg-border-subtle text-text-primary";
  }
  
++const USD: Format = { style: "currency", currency: "USD" };
++
++function Collapse({ className, children }: { className: string; children: ReactNode }) {
++  return (
++    <m.div
++      className={className}
++      initial={{ opacity: 0, height: 0 }}
++      animate={{ opacity: 1, height: "auto" }}
++      exit={{ opacity: 0, height: 0 }}
++    >
++      {children}
++    </m.div>
++  );
++}
++
  const COLUMNS: { key: SortKey; label: string }[] = [
 +  { key: "title", label: "作業" },
 +  { key: "status", label: "状態" },
@@ -517,7 +742,7 @@ index ffcf037..a498951 100644
  ];
  
  export function Dashboard() {
-@@ -87,7 +97,16 @@ export function Dashboard() {
+@@ -87,7 +116,16 @@ export function Dashboard() {
    const [sortKey, setSortKey] = useState<SortKey>("id");
    const [sortDir, setSortDir] = useState<SortDir>("asc");
  
@@ -535,7 +760,7 @@ index ffcf037..a498951 100644
  
    const activeCount = snapshot.active.length;
    const recentCount = snapshot.recent.length;
-@@ -111,114 +130,131 @@ export function Dashboard() {
+@@ -111,113 +149,152 @@ export function Dashboard() {
    }
  
    return (
@@ -574,7 +799,12 @@ index ffcf037..a498951 100644
 +          <StatCard label="実行中" value={activeCount} />
 +          <StatCard label="終了" value={recentCount} />
 +          <StatCard label="合計" value={totalCount} />
-+          <StatCard label="費用" value={formatCost(snapshot.total_cost_usd)} />
++          <StatCard
++            label="費用"
++            value={Math.max(snapshot.total_cost_usd, 0.01)}
++            prefix={snapshot.total_cost_usd < 0.01 ? "<" : ""}
++            format={USD}
++          />
 +        </div>
  
 -      {/* Session grid */}
@@ -593,7 +823,18 @@ index ffcf037..a498951 100644
 -                    <span
 -                      className="ml-1 inline-block align-middle"
 -                      style={{ animation: "scale-in 0.15s cubic-bezier(0.16, 1, 0.3, 1) both" }}
--                    >
++        <AnimatePresence initial={false}>
++          {reviews.length > 0 && (
++            <Collapse key="reviews" className="dash-card">
++              <h2 className="dash-card-title">承認待ち</h2>
++              <AnimatePresence initial={false}>
++                {reviews.map((r) => (
++                  <Collapse key={r.order_id} className="dash-collapse">
++                    <button
++                      type="button"
++                      className="dash-review"
++                      onClick={() => navigate({ to: "/reviews", hash: r.order_id })}
+                     >
 -                      {sortDir === "asc" ? <ArrowUp size={12} /> : <ArrowDown size={12} />}
 -                    </span>
 -                  )}
@@ -613,16 +854,7 @@ index ffcf037..a498951 100644
 -                  animation: "fade-in 0.15s ease-out both",
 -                  animationDelay: `${Math.min(i, 12) * 25}ms`,
 -                }}
-+        {reviews.length > 0 && (
-+          <section className="dash-card">
-+            <h2 className="dash-card-title">承認待ち</h2>
-+            {reviews.map((r) => (
-+              <button
-+                key={r.order_id}
-+                type="button"
-+                className="dash-review"
-+                onClick={() => navigate({ to: "/reviews", hash: r.order_id })}
-               >
+-              >
 -                <td className="px-3 py-2 font-mono text-sm">{row.id}</td>
 -                <td className="px-3 py-2 font-mono text-sm max-w-[300px] truncate">{row.title}</td>
 -                <td className="px-3 py-2">
@@ -638,13 +870,7 @@ index ffcf037..a498951 100644
 -                <td className="px-3 py-2 font-mono text-sm">{formatDuration(row.duration)}</td>
 -                <td className="px-3 py-2 font-mono text-sm">{formatCost(row.cost)}</td>
 -              </tr>
-+                <span className="dash-review-title">
-+                  {r.title || snapshot.orders.find((o) => o.id === r.order_id)?.title || r.order_id}
-+                </span>
-+                <span className="dash-review-reason">{r.reason && ja(r.reason)}</span>
-+                <span className="dash-review-open">レビューを開く</span>
-+              </button>
-             ))}
+-            ))}
 -            {rows.length === 0 && (
 -              <tr>
 -                <td
@@ -659,8 +885,23 @@ index ffcf037..a498951 100644
 -                  </Link>
 -                </td>
 -              </tr>
-+          </section>
-+        )}
++                      <span className="dash-review-title">
++                        {r.title ||
++                          snapshot.orders.find((o) => o.id === r.order_id)?.title ||
++                          r.order_id}
++                      </span>
++                      <span className="dash-review-reason">{r.reason && ja(r.reason)}</span>
++                      <span className="dash-review-open">
++                        レビューを開く
++                        <ChevronRight size={14} />
++                      </span>
++                    </button>
++                  </Collapse>
++                ))}
++              </AnimatePresence>
++            </Collapse>
++          )}
++        </AnimatePresence>
 +
 +        <section className="dash-card">
 +          <div className="dash-card-title">
@@ -669,6 +910,7 @@ index ffcf037..a498951 100644
 +              <label className="dash-toggle">
 +                <input
 +                  type="checkbox"
++                  role="switch"
 +                  checked={showSchedule}
 +                  onChange={(e) => setShowSchedule(e.target.checked)}
 +                />
@@ -696,7 +938,7 @@ index ffcf037..a498951 100644
 +              </thead>
 +              <tbody>
 +                {rows.map((row) => (
-+                  <tr key={row.id} onClick={() => handleRowClick(row)}>
++                  <m.tr key={row.id} layout="position" onClick={() => handleRowClick(row)}>
 +                    <td className="dash-title">{row.title}</td>
 +                    <td>
 +                      <span
@@ -711,7 +953,7 @@ index ffcf037..a498951 100644
 +                    <td className="dash-num">{formatCost(row.cost)}</td>
 +                    <td>{row.host}</td>
 +                    <td className="dash-id">{row.id}</td>
-+                  </tr>
++                  </m.tr>
 +                ))}
 +                {rows.length === 0 && (
 +                  <tr className="dash-empty">
@@ -744,23 +986,27 @@ index ffcf037..a498951 100644
 +  label,
 +  value,
 +  alert,
++  prefix,
++  format,
 +}: {
 +  label: string;
-+  value: string | number;
++  value: number;
 +  alert?: boolean;
++  prefix?: string;
++  format?: Format;
 +}) {
    return (
 -    <div className="border border-border-subtle bg-bg-surface px-4 py-3 transition-[border-color,background] duration-150 hover:border-border-active hover:bg-[#111]">
 -      <div className="font-mono text-base font-bold text-text-primary">{value}</div>
 -      <div className="font-mono text-[9px] font-semibold text-text-tertiary uppercase tracking-wider">
 -        {label}
--      </div>
 +    <div className={`dash-stat ${alert ? "alert" : ""}`}>
 +      <div className="dash-stat-label">{label}</div>
-+      <div className="dash-stat-value">{value}</div>
++      <div className="dash-stat-value">
++        <NumberFlow value={value} prefix={prefix} format={format} locales="en-US" />
+       </div>
      </div>
    );
- }
 diff --git a/ui/src/components/DiffViewer.tsx b/ui/src/components/DiffViewer.tsx
 index 58803f3..b981a7d 100644
 --- a/ui/src/components/DiffViewer.tsx
@@ -924,7 +1170,7 @@ index ec1c485..34deeff 100644
        </div>
        <BodyContent event={event} />
 diff --git a/ui/src/components/ReviewBanner.tsx b/ui/src/components/ReviewBanner.tsx
-index fb565ca..e8cf43b 100644
+index fb565ca..0cb1c96 100644
 --- a/ui/src/components/ReviewBanner.tsx
 +++ b/ui/src/components/ReviewBanner.tsx
 @@ -1,6 +1,7 @@
@@ -970,7 +1216,7 @@ index fb565ca..e8cf43b 100644
              value={feedback}
              onChange={(e) => setFeedback(e.target.value)}
              onKeyDown={(e) => {
-@@ -71,23 +72,23 @@ export function ReviewBanner({ review }: { review: PendingReviewItem }) {
+@@ -71,23 +72,24 @@ export function ReviewBanner({ review }: { review: PendingReviewItem }) {
            type="button"
            onClick={handleMerge}
            disabled={isPending}
@@ -978,6 +1224,7 @@ index fb565ca..e8cf43b 100644
 +          className="review-action-btn review-action-primary"
          >
 -          {isPending ? "MERGING…" : "MERGE"}
++          {isPending && <span className="spinner" aria-hidden />}
 +          {isPending ? "mergeしています…" : "承認してmerge"}
          </button>
          <button
@@ -1015,13 +1262,14 @@ index 8551784..6f95e67 100644
    });
  });
 diff --git a/ui/src/components/ReviewList.tsx b/ui/src/components/ReviewList.tsx
-index af94f55..20f945e 100644
+index af94f55..c864917 100644
 --- a/ui/src/components/ReviewList.tsx
 +++ b/ui/src/components/ReviewList.tsx
-@@ -2,15 +2,16 @@ import { useState } from "react";
+@@ -2,15 +2,17 @@ import { useState } from "react";
  import { useSuspenseSnapshot, useSendControl, useReviewDiff } from "~/client";
  import type { PendingReviewItem } from "~/client";
  import { DiffViewer } from "./DiffViewer";
++import { m } from "motion/react";
 +import { ja } from "~/ja";
  
 -function ReviewReport({ review }: { review: PendingReviewItem }) {
@@ -1037,7 +1285,7 @@ index af94f55..20f945e 100644
            <span className="review-session-name">{review.session_id || review.order_id}</span>
            {review.task_key && <span className="feed-badge badge-task">{review.task_key}</span>}
          </div>
-@@ -22,13 +23,13 @@ function ReviewReport({ review }: { review: PendingReviewItem }) {
+@@ -22,13 +24,13 @@ function ReviewReport({ review }: { review: PendingReviewItem }) {
                color: "var(--color-text-tertiary)",
              }}
            >
@@ -1053,7 +1301,7 @@ index af94f55..20f945e 100644
          <DiffViewer
            diff={data?.diff ?? ""}
            stat={data?.stat ?? ""}
-@@ -65,33 +66,33 @@ function ReviewActions({ review }: { review: PendingReviewItem }) {
+@@ -65,33 +67,33 @@ function ReviewActions({ review }: { review: PendingReviewItem }) {
      send({ action: "reject", order_id: review.order_id });
    }
  
@@ -1094,7 +1342,13 @@ index af94f55..20f945e 100644
              <span className="review-meta-value">{review.worktree_name}</span>
            </div>
          )}
-@@ -104,7 +105,7 @@ function ReviewActions({ review }: { review: PendingReviewItem }) {
+@@ -99,12 +101,12 @@ function ReviewActions({ review }: { review: PendingReviewItem }) {
+ 
+       <div style={{ flex: 1 }} />
+ 
+-      <div className="review-action-footer">
++      <div className="review-action-footer" key={review.order_id}>
+         {showFeedback && (
            <input
              type="text"
              className="review-feedback-input"
@@ -1103,16 +1357,17 @@ index af94f55..20f945e 100644
              value={feedback}
              onChange={(e) => setFeedback(e.target.value)}
              onKeyDown={(e) => {
-@@ -124,7 +125,7 @@ function ReviewActions({ review }: { review: PendingReviewItem }) {
+@@ -124,7 +126,8 @@ function ReviewActions({ review }: { review: PendingReviewItem }) {
            onClick={handleMerge}
            disabled={isPending}
          >
 -          {isPending ? "Merging…" : "Approve & Merge"}
++          {isPending && <span className="spinner" aria-hidden />}
 +          {isPending ? "mergeしています…" : "承認してmerge"}
          </button>
          <div className="review-action-row">
            <button
-@@ -141,7 +142,7 @@ function ReviewActions({ review }: { review: PendingReviewItem }) {
+@@ -141,7 +144,7 @@ function ReviewActions({ review }: { review: PendingReviewItem }) {
              onClick={handleReject}
              disabled={isPending}
            >
@@ -1121,7 +1376,7 @@ index af94f55..20f945e 100644
            </button>
          </div>
        </div>
-@@ -154,14 +155,14 @@ function EmptyReviews() {
+@@ -154,14 +157,14 @@ function EmptyReviews() {
      <>
        <main className="review-report">
          <header className="feed-header">
@@ -1139,7 +1394,7 @@ index af94f55..20f945e 100644
        </aside>
      </>
    );
-@@ -170,7 +171,14 @@ function EmptyReviews() {
+@@ -170,7 +173,16 @@ function EmptyReviews() {
  export function ReviewList() {
    const { data: snapshot } = useSuspenseSnapshot();
    const reviews = snapshot.pending_reviews ?? [];
@@ -1148,19 +1403,22 @@ index af94f55..20f945e 100644
 +    r.title || snapshot.orders.find((o) => o.id === r.order_id)?.title;
 +  const [selectedIdx, setSelectedIdx] = useState(() =>
 +    Math.max(
-+      reviews.findIndex((r) => r.order_id === decodeURIComponent(window.location.hash.slice(1))),
++      reviews.findIndex(
++        (r) => r.order_id === decodeURIComponent(globalThis.location.hash.slice(1)),
++      ),
 +      0,
 +    ),
 +  );
  
    if (reviews.length === 0) {
      return (
-@@ -203,12 +211,12 @@ export function ReviewList() {
+@@ -203,12 +215,13 @@ export function ReviewList() {
                className={`review-tab ${i === activeIdx ? "active" : ""}`}
                onClick={() => setSelectedIdx(i)}
              >
 -              {r.title || r.task_key || r.order_id}
 +              {orderTitle(r) || r.task_key || r.order_id}
++              {i === activeIdx && <m.span layoutId="review-tab-active" className="tab-active" />}
              </button>
            ))}
          </div>
@@ -1445,10 +1703,15 @@ index 467c36a..73c2c64 100644
      expect(link?.className).toContain("active");
    });
 diff --git a/ui/src/components/Sidebar.tsx b/ui/src/components/Sidebar.tsx
-index 08b1031..5f73322 100644
+index 08b1031..4b1a8c4 100644
 --- a/ui/src/components/Sidebar.tsx
 +++ b/ui/src/components/Sidebar.tsx
-@@ -32,7 +32,13 @@ function ConnectionDot() {
+@@ -1,3 +1,4 @@
++import { m } from "motion/react";
+ import { useState } from "react";
+ import { useActiveChannel, useSuspenseSnapshot, useWSStatus, formatCost } from "~/client";
+ import type { ChannelId, StageStatus } from "~/client";
+@@ -32,7 +33,13 @@ function ConnectionDot() {
    } else if (status === "connecting") {
      cls = "thinking";
    }
@@ -1463,7 +1726,15 @@ index 08b1031..5f73322 100644
  }
  
  function NavLink({
-@@ -70,12 +76,12 @@ function channelEq(a: ChannelId, b: ChannelId): boolean {
+@@ -52,6 +59,7 @@ function NavLink({
+       className={`nav-item ${active ? "active" : ""}`}
+       aria-current={active ? "page" : undefined}
+     >
++      {active && <m.span layoutId="nav-active" className="nav-active" />}
+       {icon}
+       {label}
+     </Link>
+@@ -70,12 +78,12 @@ function channelEq(a: ChannelId, b: ChannelId): boolean {
  
  function statusLabel(status: ReturnType<typeof useWSStatus>): string {
    if (status === "connected") {
@@ -1479,7 +1750,7 @@ index 08b1031..5f73322 100644
  }
  
  function stageNodeKey(orderID: string, stageIndex: number): string {
-@@ -125,8 +131,8 @@ export function Sidebar() {
+@@ -125,8 +133,8 @@ export function Sidebar() {
    }
  
    const schedulerChannel: ChannelId = { type: "scheduler" };
@@ -1489,7 +1760,7 @@ index 08b1031..5f73322 100644
    const wsStatus = useWSStatus();
    const currentStatusLabel = statusLabel(wsStatus);
    const schedulerRunning = snapshot.sessions.some(
-@@ -154,40 +160,40 @@ export function Sidebar() {
+@@ -154,40 +162,40 @@ export function Sidebar() {
      <aside className="sidebar">
        <div className="sidebar-header">
          <div className="logo-mark" />
@@ -1537,7 +1808,7 @@ index 08b1031..5f73322 100644
        <ul className="agent-list">
          <li>
            <button
-@@ -198,9 +204,7 @@ export function Sidebar() {
+@@ -198,9 +206,7 @@ export function Sidebar() {
              <div className="agent-avatar">S</div>
              <div className="agent-info">
                <span className="agent-name">Scheduler</span>
@@ -1548,7 +1819,7 @@ index 08b1031..5f73322 100644
              </div>
              <div className={`status-dot ${wsStatus === "connected" ? "active" : "idle"}`} />
            </button>
-@@ -208,13 +212,13 @@ export function Sidebar() {
+@@ -208,13 +214,13 @@ export function Sidebar() {
        </ul>
  
        <div className="section-label">
@@ -1564,7 +1835,7 @@ index 08b1031..5f73322 100644
            </div>
          )}
          {visibleOrders.map((order) => {
-@@ -225,7 +229,7 @@ export function Sidebar() {
+@@ -225,7 +231,7 @@ export function Sidebar() {
              order.id.toLowerCase().trim() === "schedule" &&
              isScheduleOnlyOrder(order);
            const orderLabel = isBootstrapScheduleOrder
@@ -1573,7 +1844,7 @@ index 08b1031..5f73322 100644
              : order.title || order.id;
            const orderActive = order.stages.some((s) => {
              let sessionID = s.session_id;
-@@ -271,7 +275,7 @@ export function Sidebar() {
+@@ -271,7 +277,7 @@ export function Sidebar() {
                      ? { type: "agent", sessionId: stageSessionID }
                      : null;
                    const info = stageStatusIcon[stage.status] || stageStatusIcon.pending;
@@ -1582,7 +1853,7 @@ index 08b1031..5f73322 100644
                    const stageLabel = `${stageBaseLabel} ${i + 1}`;
  
                    return (
-@@ -300,7 +304,7 @@ export function Sidebar() {
+@@ -300,7 +306,7 @@ export function Sidebar() {
        </div>
  
        <div className="sidebar-footer">
@@ -1778,15 +2049,16 @@ index 0000000..12f8aaa
 +}
 diff --git a/ui/src/light.css b/ui/src/light.css
 new file mode 100644
-index 0000000..9709eaf
+index 0000000..d3063b5
 --- /dev/null
 +++ b/ui/src/light.css
-@@ -0,0 +1,592 @@
+@@ -0,0 +1,708 @@
 +/* Light theme. Overrides noodle.css, which is written for a dark terminal look. */
 +
 +.app-layout {
 +  --r: 8px;
 +  --shadow: 0 1px 2px rgba(21, 24, 30, 0.06);
++  --spring: linear(0, 0.23 10%, 0.62 21%, 0.94 33%, 1.05 43%, 1.06 52%, 1.02 68%, 1);
 +  grid-template-columns: 248px minmax(0, 1fr);
 +}
 +.app-layout :is(span, div, a, button, label, h2) {
@@ -1859,11 +2131,21 @@ index 0000000..9709eaf
 +  border-color: transparent;
 +  transform: none;
 +}
++.nav-item {
++  isolation: isolate;
++}
 +.nav-item.active {
-+  background: var(--color-bg-depth);
++  background: none;
 +  border: 0;
-+  box-shadow: var(--shadow);
 +  font-weight: 600;
++}
++.nav-active {
++  position: absolute;
++  inset: 0;
++  z-index: -1;
++  border-radius: var(--r);
++  background: var(--color-bg-depth);
++  box-shadow: var(--shadow);
 +}
 +.section-label {
 +  font-size: 12px;
@@ -2041,7 +2323,40 @@ index 0000000..9709eaf
 +  cursor: pointer;
 +}
 +.dash-toggle input {
-+  accent-color: var(--color-accent);
++  appearance: none;
++  position: relative;
++  width: 32px;
++  height: 20px;
++  border-radius: 99px;
++  background: var(--color-border-active);
++  cursor: pointer;
++  transition: background 0.2s ease-out;
++}
++.dash-toggle input::after {
++  content: "";
++  position: absolute;
++  top: 2px;
++  left: 2px;
++  width: 16px;
++  height: 16px;
++  border-radius: 99px;
++  background: #fff;
++  box-shadow: var(--shadow);
++  transition:
++    transform 0.4s var(--spring),
++    width 0.15s ease-out;
++}
++.dash-toggle input:checked {
++  background: var(--color-accent);
++}
++.dash-toggle input:checked::after {
++  transform: translateX(12px);
++}
++.dash-toggle input:active::after {
++  width: 19px;
++}
++.dash-toggle input:checked:active::after {
++  transform: translateX(9px);
 +}
 +.dash .dash-review {
 +  display: flex;
@@ -2068,11 +2383,27 @@ index 0000000..9709eaf
 +  font-size: 13px;
 +  color: var(--color-text-tertiary);
 +}
++.dash-collapse {
++  overflow: hidden;
++}
 +.dash-review-open {
++  display: inline-flex;
++  align-items: center;
++  gap: 2px;
 +  font-size: 13px;
 +  font-weight: 600;
 +  color: var(--color-accent);
 +  white-space: nowrap;
++}
++.dash-review-open svg {
++  transition: transform 0.3s var(--spring);
++}
++.dash-review:hover .dash-review-open svg {
++  transform: translateX(3px);
++}
++.dash-review,
++.dash-table tbody tr {
++  transition: background 0.15s ease-out;
 +}
 +.dash-scroll {
 +  overflow-x: auto;
@@ -2138,6 +2469,62 @@ index 0000000..9709eaf
 +.dash-status.bg-red {
 +  background: rgba(192, 50, 43, 0.1);
 +  color: var(--color-red);
++}
++
++/* Buttons press down quickly and spring back */
++.app-layout :is(.btn-new-order, .feed-action-btn, .review-action-btn) {
++  transition:
++    transform 0.4s var(--spring),
++    background 0.15s ease-out,
++    border-color 0.15s ease-out,
++    opacity 0.15s ease-out;
++}
++.app-layout :is(.btn-new-order, .feed-action-btn, .review-action-btn):active:not(:disabled) {
++  transform: scale(0.97);
++  transition-duration: 0.08s;
++}
++.spinner {
++  width: 14px;
++  height: 14px;
++  margin-right: 8px;
++  border: 2px solid rgba(255, 255, 255, 0.4);
++  border-top-color: #fff;
++  border-radius: 50%;
++  animation: spin 0.7s linear infinite;
++}
++@keyframes spin {
++  to {
++    transform: rotate(1turn);
++  }
++}
++
++/* The next review takes this one's place, so a double click must not approve both */
++.review-action-footer {
++  animation: arm 0.5s;
++}
++@keyframes arm {
++  0%,
++  99% {
++    pointer-events: none;
++  }
++  100% {
++    pointer-events: auto;
++  }
++}
++/* Keep the guard when app.css shortens every animation for reduced motion */
++@layer base {
++  .review-action-footer {
++    animation-duration: 0.5s !important;
++  }
++}
++.tab-active {
++  position: absolute;
++  inset: auto 0 -1px;
++  height: 2px;
++  background: var(--color-accent);
++}
++.app-layout .review-tab::after {
++  display: none;
 +}
 +
 +/* Reviews: the tab bar must not share the leftover height */
@@ -2374,6 +2761,36 @@ index 0000000..9709eaf
 +.tree-zoom-controls button {
 +  background: var(--color-bg-depth);
 +}
+diff --git a/ui/src/routes/__root.tsx b/ui/src/routes/__root.tsx
+index 1fb57a4..5061c43 100644
+--- a/ui/src/routes/__root.tsx
++++ b/ui/src/routes/__root.tsx
+@@ -1,6 +1,7 @@
+ import { Suspense, useMemo, useCallback, useEffect } from "react";
+ import { createRootRoute, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
+ import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
++import { LazyMotion, MotionConfig, domMax } from "motion/react";
+ import { ActiveChannelProvider } from "~/client";
+ import { connectWS } from "~/client/ws";
+ import type { ChannelId } from "~/client";
+@@ -47,8 +48,15 @@ function RootComponent() {
+       <WSConnectionBridge />
+       <Suspense fallback={<div className="h-screen bg-bg-depth" />}>
+         <div className="app-layout h-screen">
+-          <Sidebar />
+-          <Outlet />
++          <LazyMotion features={domMax}>
++            <MotionConfig
++              reducedMotion="user"
++              transition={{ type: "spring", stiffness: 420, damping: 38 }}
++            >
++              <Sidebar />
++              <Outlet />
++            </MotionConfig>
++          </LazyMotion>
+         </div>
+       </Suspense>
+     </ActiveChannelProvider>
 diff --git a/ui/src/routes/onboarding.tsx b/ui/src/routes/onboarding.tsx
 index 664fb1a..1c09b17 100644
 --- a/ui/src/routes/onboarding.tsx
