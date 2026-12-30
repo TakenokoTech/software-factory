@@ -45,6 +45,9 @@ const stop = async () => {
     await page.waitForTimeout(1000);
     Object.assign(steps.at(-1), { graph: graph(), png: (await page.screenshot()).toString('base64') });
   };
+  // patchを当てない標準の画面は英語
+  const APPROVE = /^(承認してmerge|Approve & Merge)$/;
+  const DISMISS = /^(却下|Dismiss Order)$/;
   const click = async (id, button) => {
     await page.getByRole('tab').nth(pending().split(',').indexOf(id)).click({ timeout: 2000 }).catch(() => {});
     await page.getByText(`${id}-0-execute`, { exact: true }).waitFor({ timeout: 5000 });
@@ -59,7 +62,7 @@ const stop = async () => {
     await sleep(2000);
     check('3件とも、承認するまでmergeされない', pending() === '1,2,3' && merged() === '');
     await shot();
-    await click('1', 'Approve & Merge');
+    await click('1', APPROVE);
     check('承認したaddだけがmergeされる', (await until(() => merged() === 'add' && pending() === '2,3')));
     await shot();
     const stopped = await stop();
@@ -67,10 +70,10 @@ const stop = async () => {
     await until(async () => (await fetch(`http://localhost:${port}/api/snapshot`)).ok);
     check('止めて再開しても承認待ちが残る', stopped && pending() === '2,3');
     await shot();
-    await click('2', 'Approve & Merge');
+    await click('2', APPROVE);
     check('続けて承認したsubもmergeされる', await until(() => merged() === 'add,sub' && pending() === '3'));
     await shot();
-    await click('3', 'Dismiss Order');
+    await click('3', DISMISS);
     check('却下したmulはmergeされず、worktreeが消える', (await until(() => pending() === '' && !fs.existsSync(`${repo}/.worktrees/3-0-execute`))) && merged() === 'add,sub');
     await shot();
     check('checkoutに未commitの変更がない', sh('git status --porcelain') === '');

@@ -11,7 +11,7 @@ release版のv0.1.5は、`mode = "supervised"`でも**承認なしでmergeしま
 ```bash
 git clone https://github.com/poteto/noodle.git && cd noodle
 git checkout 82d2921c52370f23f29086de81ccfb600939c037
-git apply <software-factory>/noodle/light-ui.patch   # 画面をlight modeのdashboardにする
+git apply <software-factory>/noodle/light-ui.patch   # 画面を日本語、light modeのdashboardにする
 pnpm install && pnpm build   # bin/noodle ができる。--versionの表示はv0.1.5のまま
 ```
 
@@ -37,7 +37,7 @@ printf '%s\n' .noodle/ .worktrees .noodle.toml todos.md >> .git/info/exclude
 
 続けて[INSTALL.md](https://github.com/poteto/noodle/blob/82d2921c52370f23f29086de81ccfb600939c037/INSTALL.md)の手順3、5、6で`.noodle.toml`、skill、`todos.md`を作り、手順4（`.gitignore`）は飛ばします。skillはcommitしてから`noodle start`で始めます。
 
-- `mode`は`supervised`のままにし、起動時に開く画面（既定は`http://localhost:3000`）のReviewsで差分を見て承認する
+- `mode`は`supervised`のままにし、起動時に開く画面（既定は`http://localhost:3000`）の「レビュー」で差分を見て承認する
 - 使わない間は止める。承認を待つ間もschedulerのagentが起動し続け、tokenを使う。止めても承認待ちは残る
 - `sprites` runtimeはcodeを社外のVMへ送るので使わない
 
