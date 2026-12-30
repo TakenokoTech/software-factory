@@ -1,6 +1,6 @@
 # 個人の試行錯誤にNoodleを使う
 
-[Noodle](https://github.com/poteto/noodle)で複数の作業をAI操作向けforkのbranchに集め、最後に人がPRを出します。このrepoのscriptは使いません。全体の流れは[architecture.md](architecture.md)を参照してください。
+[Noodle](https://github.com/poteto/noodle)で複数の作業をAI操作向けforkのbranchに集め、最後に人がPRを出します。このrepoから使うのは画面のpatchだけです。全体の流れは[architecture.md](architecture.md)を参照してください。
 
 **Noodleはagentを、確認もsandboxもなしで、自分のuserの権限のまま起動します**（v0.1.5の`dispatcher/command.go`）。本番のcredentialがない環境（専用のVMなど）で使ってください。
 
@@ -11,10 +11,13 @@ release版のv0.1.5は、`mode = "supervised"`でも**承認なしでmergeしま
 ```bash
 git clone https://github.com/poteto/noodle.git && cd noodle
 git checkout 82d2921c52370f23f29086de81ccfb600939c037
+git apply <software-factory>/noodle/light-ui.patch   # 画面をlight modeのdashboardにする
 pnpm install && pnpm build   # bin/noodle ができる。--versionの表示はv0.1.5のまま
 ```
 
-次のreleaseに修正が入ったら、release版に替えます。承認の関門はNoodleの中だけのもので、最後の関門は人間レビュー向けrepoのPRです。
+`light-ui.patch`は画面（`ui/`）だけを変え、動作は変えません。Noodle標準の画面でよければ、その行を飛ばします。Noodleを上げて当たらなくなったら、patchを作り直します。
+
+次のreleaseに修正が入ったら、そのtagに替えます。承認の関門はNoodleの中だけのもので、最後の関門は人間レビュー向けrepoのPRです。
 
 ## branchを用意する
 

@@ -8,6 +8,7 @@ issueをagentに渡してPRまで作らせる環境。使い方は`README.md`（
 |---|---|---|
 | server（Multica） | Mac: Compose、k8s: 公式Helm chart（このrepoの外で導入） | `compose.yml`は公式定義への差分 |
 | agent（Multica daemon + Codex CLI） | Mac: Compose、k8s: StatefulSet | `agent/Dockerfile`、`k8s/` |
+| Noodleの画面 | 各自の環境 | `noodle/light-ui.patch`（Noodleのsourceに当てる） |
 | agentへの指示 | `make start`と`make k8s-deploy`で反映 | `agents/*.md`（ファイル名がagent名） |
 
 - 操作の入口は`Makefile`、処理は`scripts/`、共通関数は`scripts/lib.sh`
@@ -21,7 +22,7 @@ shellcheck -S warning scripts/*.sh
 kubectl kustomize k8s
 bash .agents/skills/e2e/run.sh   # 範囲は .agents/skills/e2e/SKILL.md
 bash .agents/skills/e2e/ui.sh    # Multicaのversionや画面操作に触れたとき
-bash .agents/skills/e2e/noodle.sh # docs/noodle.mdに触れたとき
+bash .agents/skills/e2e/noodle.sh # docs/noodle.mdかnoodle/に触れたとき
 ```
 
 - 利用者向けの手順が変わるときは`README.md`か`docs/k8s.md`も直す

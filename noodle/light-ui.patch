@@ -1,0 +1,1365 @@
+diff --git a/ui/src/app.css b/ui/src/app.css
+index c6e1df7..c0f133a 100644
+--- a/ui/src/app.css
++++ b/ui/src/app.css
+@@ -1,30 +1,32 @@
+ @import "tailwindcss";
+ @import "./starry-night-theme.css";
+ @import "./noodle.css";
++@import "./light.css";
+ 
+ @theme {
+-  --color-bg-depth: #0a0a0a;
+-  --color-bg-feed: #050505;
+-  --color-bg-surface: #111111;
+-  --color-bg-surface-hover: #161616;
+-  --color-bg-surface-active: #1a1a1a;
+-  --color-border-subtle: #222222;
+-  --color-border-active: #333333;
+-  --color-text-primary: #e5e5e5;
+-  --color-text-secondary: #888888;
+-  --color-text-tertiary: #777777;
+-  --color-accent: #f5c518;
+-  --color-accent-dim: rgba(245, 197, 24, 0.12);
+-  --color-accent-subtle: rgba(245, 197, 24, 0.06);
+-  --color-green: #4ade80;
+-  --color-green-glow: rgba(74, 222, 128, 0.1);
+-  --color-red: #f87171;
+-  --color-yellow: #f5c518;
+-  --color-yellow-glow: rgba(245, 197, 24, 0.1);
+-  --color-blue: #60a5fa;
+-  --font-display: "JetBrains Mono", monospace;
+-  --font-body: "JetBrains Mono", monospace;
+-  --font-mono: "JetBrains Mono", monospace;
++  --color-bg-depth: #ffffff;
++  --color-bg-feed: #f5f6f8;
++  --color-bg-surface: #f5f6f8;
++  --color-bg-surface-hover: #eef0f3;
++  --color-bg-surface-active: #e6e9ee;
++  --color-border-subtle: #e3e6eb;
++  --color-border-active: #c5cbd5;
++  --color-text-primary: #15181e;
++  --color-text-secondary: #4a5260;
++  --color-text-tertiary: #68707f;
++  --color-accent: #2457d6;
++  --color-accent-dim: rgba(36, 87, 214, 0.18);
++  --color-accent-subtle: rgba(36, 87, 214, 0.07);
++  --color-green: #14784a;
++  --color-green-glow: rgba(20, 120, 74, 0.1);
++  --color-red: #c0322b;
++  --color-yellow: #96610a;
++  --color-yellow-glow: rgba(150, 97, 10, 0.1);
++  --color-blue: #2457d6;
++  --font-display: "Inter", system-ui, sans-serif;
++  --font-body: "Inter", system-ui, sans-serif;
++  --font-mono: "Inter", system-ui, sans-serif;
++  --font-code: "JetBrains Mono", ui-monospace, monospace;
+ 
+   --animate-pulse-dot: pulse-dot 1.5s ease-in-out infinite;
+   --animate-skeleton: skeleton-pulse 1.2s ease-in-out infinite;
+diff --git a/ui/src/components/AppError.tsx b/ui/src/components/AppError.tsx
+index 7bc1039..348c098 100644
+--- a/ui/src/components/AppError.tsx
++++ b/ui/src/components/AppError.tsx
+@@ -23,7 +23,7 @@ export function AppError({ error, reset }: ErrorComponentProps) {
+       <div className="flex flex-1 items-center justify-center bg-bg-depth min-h-0 p-10">
+         <div className="bg-bg-surface border border-border-subtle border-l-4 border-l-red p-10 max-w-[480px] w-full animate-fade-in">
+           <h2 className="font-display font-bold text-xl text-text-primary mb-1">Something broke</h2>
+-          <p className="text-neutral-500 text-sm mb-6">
++          <p className="text-text-tertiary text-sm mb-6">
+             The dashboard couldn&apos;t load. This usually means the noodle server is down or
+             restarting.
+           </p>
+diff --git a/ui/src/components/Badge.tsx b/ui/src/components/Badge.tsx
+index d73f43e..64ba55d 100644
+--- a/ui/src/components/Badge.tsx
++++ b/ui/src/components/Badge.tsx
+@@ -7,7 +7,7 @@ const BADGE_CLASS: Record<string, string> = {
+ };
+ 
+ export function Badge({ type }: { type: string }) {
+-  const cls = BADGE_CLASS[type] ?? "bg-neutral-800 text-neutral-400";
++  const cls = BADGE_CLASS[type] ?? "bg-bg-surface text-text-secondary";
+   return (
+     <span
+       className={`font-mono text-[0.6875rem] font-bold px-2 py-0.5 inline-block animate-scale-in transition-colors duration-150 ${cls}`}
+diff --git a/ui/src/components/CodeHighlight.tsx b/ui/src/components/CodeHighlight.tsx
+index 749f90f..7382d77 100644
+--- a/ui/src/components/CodeHighlight.tsx
++++ b/ui/src/components/CodeHighlight.tsx
+@@ -107,15 +107,13 @@ export function HighlightedCode({ code, lang }: { code: string; lang?: string })
+ 
+   if (html === null) {
+     return (
+-      <pre className="my-2 px-3 py-2 bg-[#1a1a1a] border-l-2 border-[#333] overflow-x-auto text-xs font-mono leading-relaxed">
+-        {code}
+-      </pre>
++      <pre className="code-view my-2 px-3 py-2 overflow-x-auto text-xs leading-relaxed">{code}</pre>
+     );
+   }
+ 
+   return (
+     <pre
+-      className="my-2 px-3 py-2 bg-[#1a1a1a] border-l-2 border-[#333] overflow-x-auto text-xs font-mono leading-relaxed"
++      className="code-view my-2 px-3 py-2 overflow-x-auto text-xs leading-relaxed"
+       dangerouslySetInnerHTML={{ __html: html }}
+     />
+   );
+diff --git a/ui/src/components/Dashboard.tsx b/ui/src/components/Dashboard.tsx
+index ffcf037..9a48006 100644
+--- a/ui/src/components/Dashboard.tsx
++++ b/ui/src/components/Dashboard.tsx
+@@ -8,6 +8,7 @@ type SortKey = "id" | "title" | "status" | "host" | "model" | "duration" | "cost
+ type SortDir = "asc" | "desc";
+ 
+ interface SessionRow {
++  isSchedule: boolean;
+   id: string;
+   title: string;
+   status: string;
+@@ -19,11 +20,19 @@ interface SessionRow {
+ 
+ function deriveSessionRows(snapshot: Snapshot): SessionRow[] {
+   const rows: SessionRow[] = [];
++  const orderTitles = new Map(
++    snapshot.orders.flatMap((o) => o.stages.map((stage) => [stage.session_id, o.title] as const)),
++  );
++  for (const r of snapshot.pending_reviews ?? []) {
++    const title = r.title || snapshot.orders.find((o) => o.id === r.order_id)?.title;
++    orderTitles.set(r.session_id, title);
++  }
+   for (const s of [...snapshot.active, ...snapshot.recent]) {
+     rows.push({
++      isSchedule: s.task_key?.toLowerCase().trim() === "schedule",
+       id: s.id,
+-      title: s.title || s.display_name,
+-      status: s.status,
++      title: s.title || orderTitles.get(s.id) || s.display_name,
++      status: isCompletedStatus(s.status) && needsReview(snapshot, s.id) ? "in review" : s.status,
+       host: s.remote_host || "local",
+       model: s.model,
+       duration: s.duration_seconds,
+@@ -59,7 +68,7 @@ function sortRows(rows: SessionRow[], key: SortKey, dir: SortDir): SessionRow[]
+ 
+ function statusClass(status: string): string {
+   const s = status.toLowerCase();
+-  if (s === "running" || s === "starting") {
++  if (s === "running" || s === "starting" || s === "in review") {
+     return "bg-accent text-bg-depth";
+   }
+   if (s === "merged" || s === "completed" || s === "done") {
+@@ -72,13 +81,13 @@ function statusClass(status: string): string {
+ }
+ 
+ const COLUMNS: { key: SortKey; label: string }[] = [
++  { key: "title", label: "Title" },
++  { key: "status", label: "Status" },
++  { key: "model", label: "Model" },
++  { key: "duration", label: "Duration" },
++  { key: "cost", label: "Cost" },
++  { key: "host", label: "Host" },
+   { key: "id", label: "ID" },
+-  { key: "title", label: "TITLE" },
+-  { key: "status", label: "STATUS" },
+-  { key: "host", label: "HOST" },
+-  { key: "model", label: "MODEL" },
+-  { key: "duration", label: "DURATION" },
+-  { key: "cost", label: "COST" },
+ ];
+ 
+ export function Dashboard() {
+@@ -87,7 +96,16 @@ export function Dashboard() {
+   const [sortKey, setSortKey] = useState<SortKey>("id");
+   const [sortDir, setSortDir] = useState<SortDir>("asc");
+ 
+-  const rows = sortRows(deriveSessionRows(snapshot), sortKey, sortDir);
++  const [showSchedule, setShowSchedule] = useState(false);
++
++  const allRows = deriveSessionRows(snapshot);
++  const scheduleCount = allRows.filter((r) => r.isSchedule).length;
++  const rows = sortRows(
++    showSchedule ? allRows : allRows.filter((r) => !r.isSchedule),
++    sortKey,
++    sortDir,
++  );
++  const reviews = snapshot.pending_reviews ?? [];
+ 
+   const activeCount = snapshot.active.length;
+   const recentCount = snapshot.recent.length;
+@@ -111,114 +129,132 @@ export function Dashboard() {
+   }
+ 
+   return (
+-    <div className="flex flex-col h-full bg-bg-depth text-text-primary">
+-      {/* Header */}
++    <div className="dash">
+       <header className="feed-header">
+         <div className="feed-title">Dashboard</div>
+-        <button
+-          type="button"
+-          onClick={() => navigate({ to: "/" })}
+-          className="feed-action-btn"
+-          style={{
+-            background: "var(--color-accent)",
+-            color: "var(--color-bg-depth)",
+-            fontWeight: 700,
+-          }}
+-        >
++        <button type="button" onClick={() => navigate({ to: "/" })} className="btn-new-order">
+           New Order
+         </button>
+       </header>
+ 
+-      {/* Stats bar */}
+-      <div className="flex gap-4 px-6 py-4 border-b border-border-subtle" data-testid="stats-bar">
+-        <StatCard label="TOTAL" value={totalCount} />
+-        <StatCard label="ACTIVE" value={activeCount} />
+-        <StatCard label="COMPLETED" value={recentCount} />
+-        <StatCard label="COST" value={formatCost(snapshot.total_cost_usd)} />
+-      </div>
++      <div className="dash-body">
++        <div className="dash-stats" data-testid="stats-bar">
++          <StatCard label="Waiting for review" value={reviews.length} alert={reviews.length > 0} />
++          <StatCard label="Active" value={activeCount} />
++          <StatCard label="Completed" value={recentCount} />
++          <StatCard label="Total" value={totalCount} />
++          <StatCard label="Cost" value={formatCost(snapshot.total_cost_usd)} />
++        </div>
+ 
+-      {/* Session grid */}
+-      <div className="flex-1 overflow-auto px-6 py-4">
+-        <table className="w-full border-collapse">
+-          <thead>
+-            <tr className="border-b-2 border-accent">
+-              {COLUMNS.map((col) => (
+-                <th
+-                  key={col.key}
+-                  onClick={() => handleSort(col.key)}
+-                  className="text-left px-3 py-2 font-display font-bold text-sm text-accent tracking-wider cursor-pointer select-none hover:underline transition-colors duration-150"
+-                >
+-                  {col.label}
+-                  {sortKey === col.key && (
+-                    <span
+-                      className="ml-1 inline-block align-middle"
+-                      style={{ animation: "scale-in 0.15s cubic-bezier(0.16, 1, 0.3, 1) both" }}
+-                    >
+-                      {sortDir === "asc" ? <ArrowUp size={12} /> : <ArrowDown size={12} />}
+-                    </span>
+-                  )}
+-                </th>
+-              ))}
+-            </tr>
+-          </thead>
+-          <tbody>
+-            {rows.map((row, i) => (
+-              <tr
+-                key={row.id}
+-                onClick={() => handleRowClick(row)}
+-                className="border-b border-border-subtle border-l-2 border-l-transparent hover:border-l-accent hover:bg-bg-surface cursor-pointer"
+-                style={{
+-                  transition:
+-                    "background 0.12s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.12s cubic-bezier(0.16, 1, 0.3, 1)",
+-                  animation: "fade-in 0.15s ease-out both",
+-                  animationDelay: `${Math.min(i, 12) * 25}ms`,
+-                }}
++        {reviews.length > 0 && (
++          <section className="dash-card">
++            <h2 className="dash-card-title">Waiting for review</h2>
++            {reviews.map((r) => (
++              <button
++                key={r.order_id}
++                type="button"
++                className="dash-review"
++                onClick={() => navigate({ to: "/reviews", hash: r.order_id })}
+               >
+-                <td className="px-3 py-2 font-mono text-sm">{row.id}</td>
+-                <td className="px-3 py-2 font-mono text-sm max-w-[300px] truncate">{row.title}</td>
+-                <td className="px-3 py-2">
+-                  <span
+-                    className={`inline-block px-2 py-0.5 font-mono text-xs font-bold uppercase ${statusClass(row.status)}`}
+-                    data-testid="status-badge"
+-                  >
+-                    {row.status}
+-                  </span>
+-                </td>
+-                <td className="px-3 py-2 font-mono text-sm">{row.host}</td>
+-                <td className="px-3 py-2 font-mono text-sm">{row.model}</td>
+-                <td className="px-3 py-2 font-mono text-sm">{formatDuration(row.duration)}</td>
+-                <td className="px-3 py-2 font-mono text-sm">{formatCost(row.cost)}</td>
+-              </tr>
++                <span className="dash-review-title">
++                  {r.title || snapshot.orders.find((o) => o.id === r.order_id)?.title || r.order_id}
++                </span>
++                <span className="dash-review-reason">{r.reason}</span>
++                <span className="dash-review-open">Open review</span>
++              </button>
+             ))}
+-            {rows.length === 0 && (
+-              <tr>
+-                <td
+-                  colSpan={7}
+-                  className="px-3 py-8 text-center font-mono text-sm text-text-tertiary"
+-                >
+-                  No sessions yet. Noodle runs sessions when the scheduler creates orders from your
+-                  backlog.
+-                  <br />
+-                  <Link to="/onboarding" className="text-accent hover:underline">
+-                    Learn how the loop works
+-                  </Link>
+-                </td>
+-              </tr>
++          </section>
++        )}
++
++        <section className="dash-card">
++          <div className="dash-card-title">
++            <h2>Sessions</h2>
++            {scheduleCount > 0 && (
++              <label className="dash-toggle">
++                <input
++                  type="checkbox"
++                  checked={showSchedule}
++                  onChange={(e) => setShowSchedule(e.target.checked)}
++                />
++                Show scheduler runs ({scheduleCount})
++              </label>
+             )}
+-          </tbody>
+-        </table>
++          </div>
++          <div className="dash-scroll">
++            <table className="dash-table">
++              <thead>
++                <tr>
++                  {COLUMNS.map((col) => (
++                    <th key={col.key} onClick={() => handleSort(col.key)}>
++                      {col.label}
++                      {sortKey === col.key && (
++                        <span className="dash-sort">
++                          {sortDir === "asc" ? <ArrowUp size={12} /> : <ArrowDown size={12} />}
++                        </span>
++                      )}
++                    </th>
++                  ))}
++                </tr>
++              </thead>
++              <tbody>
++                {rows.map((row) => (
++                  <tr key={row.id} onClick={() => handleRowClick(row)}>
++                    <td className="dash-title">{row.title}</td>
++                    <td>
++                      <span
++                        className={`dash-status ${statusClass(row.status)}`}
++                        data-testid="status-badge"
++                      >
++                        {row.status}
++                      </span>
++                    </td>
++                    <td>{row.model}</td>
++                    <td className="dash-num">{formatDuration(row.duration)}</td>
++                    <td className="dash-num">{formatCost(row.cost)}</td>
++                    <td>{row.host}</td>
++                    <td className="dash-id">{row.id}</td>
++                  </tr>
++                ))}
++                {rows.length === 0 && (
++                  <tr className="dash-empty">
++                    <td colSpan={COLUMNS.length}>
++                      {allRows.length > 0 ? (
++                        "Only scheduler runs so far."
++                      ) : (
++                        <>
++                          No sessions yet. Noodle runs sessions when the scheduler creates orders
++                          from your backlog.
++                          <br />
++                          <Link to="/onboarding" className="text-accent hover:underline">
++                            Learn how the loop works
++                          </Link>
++                        </>
++                      )}
++                    </td>
++                  </tr>
++                )}
++              </tbody>
++            </table>
++          </div>
++        </section>
+       </div>
+     </div>
+   );
+ }
+ 
+-function StatCard({ label, value }: { label: string; value: string | number }) {
++function StatCard({
++  label,
++  value,
++  alert,
++}: {
++  label: string;
++  value: string | number;
++  alert?: boolean;
++}) {
+   return (
+-    <div className="border border-border-subtle bg-bg-surface px-4 py-3 transition-[border-color,background] duration-150 hover:border-border-active hover:bg-[#111]">
+-      <div className="font-mono text-base font-bold text-text-primary">{value}</div>
+-      <div className="font-mono text-[9px] font-semibold text-text-tertiary uppercase tracking-wider">
+-        {label}
+-      </div>
++    <div className={`dash-stat ${alert ? "alert" : ""}`}>
++      <div className="dash-stat-label">{label}</div>
++      <div className="dash-stat-value">{value}</div>
+     </div>
+   );
+ }
+diff --git a/ui/src/components/DiffViewer.tsx b/ui/src/components/DiffViewer.tsx
+index 58803f3..8f8417e 100644
+--- a/ui/src/components/DiffViewer.tsx
++++ b/ui/src/components/DiffViewer.tsx
+@@ -1,5 +1,3 @@
+-import { HighlightedCode } from "./CodeHighlight";
+-
+ interface DiffViewerProps {
+   diff: string;
+   stat: string;
+@@ -7,11 +5,41 @@ interface DiffViewerProps {
+   error?: string;
+ }
+ 
++function lineClass(line: string): string {
++  if (/^(diff |index |--- |\+\+\+ |new file|deleted file|similarity|rename )/.test(line)) {
++    return "diff-meta";
++  }
++  if (line.startsWith("@@")) {
++    return "diff-hunk";
++  }
++  if (line.startsWith("+")) {
++    return "diff-add";
++  }
++  if (line.startsWith("-")) {
++    return "diff-del";
++  }
++  return "";
++}
++
++// Colored by line prefix so that reviewing needs no external highlighter assets.
++function DiffLines({ diff }: { diff: string }) {
++  const lines = diff.replace(/\n$/, "").split("\n");
++  return (
++    <pre className="diff-view">
++      {lines.map((line, i) => (
++        <span key={i} className={`diff-line ${lineClass(line)}`}>
++          {line || " "}
++        </span>
++      ))}
++    </pre>
++  );
++}
++
+ export function DiffViewer({ diff, stat, isLoading, error }: DiffViewerProps) {
+   if (error) {
+     return (
+       <div className="flex flex-col h-full items-center justify-center p-4">
+-        <p className="text-red-600 text-sm">{error}</p>
++        <p className="text-red text-sm">{error}</p>
+       </div>
+     );
+   }
+@@ -19,7 +47,7 @@ export function DiffViewer({ diff, stat, isLoading, error }: DiffViewerProps) {
+   if (isLoading) {
+     return (
+       <div className="flex flex-col h-full items-center justify-center p-4">
+-        <p className="text-neutral-400 text-sm animate-pulse">Loading diff...</p>
++        <p className="text-text-tertiary text-sm animate-pulse">Loading diff...</p>
+       </div>
+     );
+   }
+@@ -27,7 +55,7 @@ export function DiffViewer({ diff, stat, isLoading, error }: DiffViewerProps) {
+   if (!diff && !stat) {
+     return (
+       <div className="flex flex-col h-full items-center justify-center p-4">
+-        <p className="text-neutral-400 text-sm">No changes</p>
++        <p className="text-text-tertiary text-sm">No changes</p>
+       </div>
+     );
+   }
+@@ -35,14 +63,12 @@ export function DiffViewer({ diff, stat, isLoading, error }: DiffViewerProps) {
+   return (
+     <div className="flex flex-col h-full">
+       {stat && (
+-        <div className="px-3 py-2 bg-bg-surface border-b border-border-subtle shrink-0">
+-          <pre className="whitespace-pre font-mono text-sm text-text-primary leading-relaxed">
+-            {stat}
+-          </pre>
++        <div className="diff-stat">
++          <pre className="whitespace-pre">{stat}</pre>
+         </div>
+       )}
+       <div className="overflow-y-auto flex-1">
+-        <HighlightedCode code={diff} lang="diff" />
++        <DiffLines diff={diff} />
+       </div>
+     </div>
+   );
+diff --git a/ui/src/components/ReviewBanner.tsx b/ui/src/components/ReviewBanner.tsx
+index fb565ca..500607a 100644
+--- a/ui/src/components/ReviewBanner.tsx
++++ b/ui/src/components/ReviewBanner.tsx
+@@ -29,11 +29,11 @@ export function ReviewBanner({ review }: { review: PendingReviewItem }) {
+     setFeedback("");
+   }
+ 
+-  let requestChangesLabel = "REQUEST CHANGES";
++  let requestChangesLabel = "Request Changes";
+   if (isPending) {
+-    requestChangesLabel = "SENDING…";
++    requestChangesLabel = "Sending…";
+   } else if (showFeedback) {
+-    requestChangesLabel = "SEND";
++    requestChangesLabel = "Send";
+   }
+ 
+   return (
+@@ -42,7 +42,7 @@ export function ReviewBanner({ review }: { review: PendingReviewItem }) {
+         Ready for review
+       </div>
+       {review.reason && (
+-        <div className="text-xs font-body text-neutral-400 mb-3">{review.reason}</div>
++        <div className="text-xs font-body text-text-tertiary mb-3">{review.reason}</div>
+       )}
+ 
+       {showFeedback && (
+@@ -71,23 +71,23 @@ export function ReviewBanner({ review }: { review: PendingReviewItem }) {
+           type="button"
+           onClick={handleMerge}
+           disabled={isPending}
+-          className="font-body font-bold uppercase text-[10px] tracking-wider px-3 py-1.5 bg-green text-black"
++          className="review-action-btn review-action-primary"
+         >
+-          {isPending ? "MERGING…" : "MERGE"}
++          {isPending ? "Merging…" : "Approve & Merge"}
+         </button>
+         <button
+           type="button"
+           onClick={handleReject}
+           disabled={isPending}
+-          className="font-body font-bold uppercase text-[10px] tracking-wider px-3 py-1.5 bg-red text-white"
++          className="review-action-btn review-action-danger"
+         >
+-          {isPending ? "REJECTING…" : "REJECT"}
++          {isPending ? "Dismissing…" : "Dismiss Order"}
+         </button>
+         <button
+           type="button"
+           onClick={handleRequestChanges}
+           disabled={isPending}
+-          className="font-body font-bold uppercase text-[10px] tracking-wider px-3 py-1.5 border border-accent text-accent"
++          className="review-action-btn review-action-outline"
+         >
+           {requestChangesLabel}
+         </button>
+diff --git a/ui/src/components/ReviewList.tsx b/ui/src/components/ReviewList.tsx
+index af94f55..43cd997 100644
+--- a/ui/src/components/ReviewList.tsx
++++ b/ui/src/components/ReviewList.tsx
+@@ -3,7 +3,7 @@ import { useSuspenseSnapshot, useSendControl, useReviewDiff } from "~/client";
+ import type { PendingReviewItem } from "~/client";
+ import { DiffViewer } from "./DiffViewer";
+ 
+-function ReviewReport({ review }: { review: PendingReviewItem }) {
++function ReviewReport({ review, title }: { review: PendingReviewItem; title?: string }) {
+   const { data, isLoading, error } = useReviewDiff(review.order_id);
+ 
+   return (
+@@ -28,7 +28,7 @@ function ReviewReport({ review }: { review: PendingReviewItem }) {
+       </header>
+ 
+       <section className="review-section">
+-        <h2 className="review-section-title">Generated Diff</h2>
++        <h2 className="review-section-title">{title || "Generated Diff"}</h2>
+         <DiffViewer
+           diff={data?.diff ?? ""}
+           stat={data?.stat ?? ""}
+@@ -170,7 +170,14 @@ function EmptyReviews() {
+ export function ReviewList() {
+   const { data: snapshot } = useSuspenseSnapshot();
+   const reviews = snapshot.pending_reviews ?? [];
+-  const [selectedIdx, setSelectedIdx] = useState(0);
++  const orderTitle = (r: PendingReviewItem) =>
++    r.title || snapshot.orders.find((o) => o.id === r.order_id)?.title;
++  const [selectedIdx, setSelectedIdx] = useState(() =>
++    Math.max(
++      reviews.findIndex((r) => r.order_id === decodeURIComponent(window.location.hash.slice(1))),
++      0,
++    ),
++  );
+ 
+   if (reviews.length === 0) {
+     return (
+@@ -203,12 +210,12 @@ export function ReviewList() {
+               className={`review-tab ${i === activeIdx ? "active" : ""}`}
+               onClick={() => setSelectedIdx(i)}
+             >
+-              {r.title || r.task_key || r.order_id}
++              {orderTitle(r) || r.task_key || r.order_id}
+             </button>
+           ))}
+         </div>
+       )}
+-      <ReviewReport review={review} />
++      <ReviewReport review={review} title={orderTitle(review)} />
+       <ReviewActions review={review} />
+     </div>
+   );
+diff --git a/ui/src/components/Sidebar.tsx b/ui/src/components/Sidebar.tsx
+index 08b1031..83a5bf5 100644
+--- a/ui/src/components/Sidebar.tsx
++++ b/ui/src/components/Sidebar.tsx
+@@ -125,8 +125,8 @@ export function Sidebar() {
+   }
+ 
+   const schedulerChannel: ChannelId = { type: "scheduler" };
+-  const isSchedulerActive = channelEq(activeChannel, schedulerChannel);
+   const isFeedRoute = pathname === "/" || pathname.startsWith("/actor/");
++  const isSchedulerActive = isFeedRoute && channelEq(activeChannel, schedulerChannel);
+   const wsStatus = useWSStatus();
+   const currentStatusLabel = statusLabel(wsStatus);
+   const schedulerRunning = snapshot.sessions.some(
+@@ -154,7 +154,7 @@ export function Sidebar() {
+     <aside className="sidebar">
+       <div className="sidebar-header">
+         <div className="logo-mark" />
+-        <span>NOODLE</span>
++        <span>Noodle</span>
+         <span className="header-status">
+           <ConnectionDot /> {currentStatusLabel}
+         </span>
+@@ -198,9 +198,7 @@ export function Sidebar() {
+             <div className="agent-avatar">S</div>
+             <div className="agent-info">
+               <span className="agent-name">Scheduler</span>
+-              <span className="agent-meta-line">
+-                {schedulerRunning ? "MONITORING THE SITUATION" : "IDLE"}
+-              </span>
++              <span className="agent-meta-line">{schedulerRunning ? "Running" : "Idle"}</span>
+             </div>
+             <div className={`status-dot ${wsStatus === "connected" ? "active" : "idle"}`} />
+           </button>
+diff --git a/ui/src/components/TreeView.tsx b/ui/src/components/TreeView.tsx
+index 6f46053..c3c9c71 100644
+--- a/ui/src/components/TreeView.tsx
++++ b/ui/src/components/TreeView.tsx
+@@ -27,7 +27,7 @@ const statusDotColors: Record<string, string> = {
+   running: "var(--color-green)",
+   completed: "var(--color-green)",
+   failed: "var(--color-red)",
+-  pending: "#555",
++  pending: "var(--color-border-active)",
+   paused: "var(--color-accent)",
+ };
+ 
+@@ -50,7 +50,7 @@ function esc(s: string): string {
+ 
+ function nodeHTML(data: TreeNodeData): string {
+   const isActive = data.status === "active" || data.status === "running";
+-  const borderColor = isActive ? "var(--color-accent)" : "#444";
++  const borderColor = isActive ? "var(--color-accent)" : "var(--color-border-subtle)";
+   const dotColor = statusDotColors[data.status] ?? "var(--color-border-subtle)";
+ 
+   const statusLine = `<div class="tree-node-status">${esc(data.status)}</div>`;
+@@ -175,7 +175,7 @@ function renderTree(
+       (exit) => exit.transition().duration(200).style("opacity", 0).remove(),
+     )
+     .classed("edge-active", isEdgeActive)
+-    .attr("stroke", (d) => (isEdgeActive(d) ? "var(--color-accent)" : "#555"))
++    .attr("stroke", (d) => (isEdgeActive(d) ? "var(--color-accent)" : "var(--color-border-active)"))
+     .attr("stroke-width", 1.5)
+     .attr("stroke-dasharray", (d) => (d.target.data.status === "pending" ? "4 4" : "none"));
+ 
+diff --git a/ui/src/light.css b/ui/src/light.css
+new file mode 100644
+index 0000000..9709eaf
+--- /dev/null
++++ b/ui/src/light.css
+@@ -0,0 +1,592 @@
++/* Light theme. Overrides noodle.css, which is written for a dark terminal look. */
++
++.app-layout {
++  --r: 8px;
++  --shadow: 0 1px 2px rgba(21, 24, 30, 0.06);
++  grid-template-columns: 248px minmax(0, 1fr);
++}
++.app-layout :is(span, div, a, button, label, h2) {
++  letter-spacing: normal;
++  text-transform: none;
++}
++.app-layout button {
++  border-radius: var(--r);
++}
++code,
++kbd,
++pre,
++.code-view,
++.msg-code-block,
++.output-block,
++.msg-markdown .code-block,
++.msg-markdown .code-inline,
++.tool-oneliner .tool-summary,
++.dash-id {
++  font-family: var(--font-code);
++}
++
++/* Sidebar */
++.sidebar {
++  background: var(--color-bg-feed);
++}
++.sidebar-header,
++.feed-header,
++.context-header {
++  height: 56px;
++}
++.sidebar-header {
++  border-bottom: 0;
++  font-size: 16px;
++}
++.header-status {
++  font-size: 12px;
++  color: var(--color-text-secondary);
++}
++.status-dot,
++.agent-item.manager .status-dot,
++.tree-order .status-dot,
++.stage-dot {
++  width: 8px;
++  height: 8px;
++  border-radius: 50%;
++}
++.status-dot.active,
++.stage-dot.active {
++  background: var(--color-green);
++  box-shadow: none;
++}
++.nav-item {
++  padding: 8px 12px;
++  font-size: 14px;
++  font-weight: 500;
++  border: 0;
++  border-radius: var(--r);
++}
++.nav-item::after,
++.tree-stage::before,
++.tree-stages::before {
++  display: none;
++}
++.nav-item:hover,
++.agent-item:hover,
++.tree-order:hover,
++.tree-stage.stage-clickable:hover {
++  background: var(--color-bg-surface-active);
++  border-color: transparent;
++  transform: none;
++}
++.nav-item.active {
++  background: var(--color-bg-depth);
++  border: 0;
++  box-shadow: var(--shadow);
++  font-weight: 600;
++}
++.section-label {
++  font-size: 12px;
++}
++.section-count {
++  background: var(--color-bg-surface-active);
++  border: 0;
++  border-radius: 99px;
++  font-size: 12px;
++  padding: 0 8px;
++}
++.agent-item.active,
++.tree-order.active {
++  background: var(--color-bg-depth);
++  border-color: transparent;
++  box-shadow: var(--shadow);
++}
++.agent-avatar {
++  border-radius: 50%;
++}
++.agent-meta-line,
++.footer-label {
++  font-size: 12px;
++  font-weight: 400;
++}
++.tree-label {
++  font-size: 13px;
++  font-weight: 500;
++}
++.tree-stage {
++  font-size: 12px;
++  font-weight: 500;
++  padding: 4px 8px;
++}
++.tree-stage.stage-active {
++  background: var(--color-accent-subtle);
++  border-left-color: transparent;
++  box-shadow: none;
++}
++.tree-stage.stage-active .tree-icon {
++  filter: none;
++}
++.orders-empty {
++  font-size: 13px;
++  padding: 14px;
++  border-radius: var(--r);
++}
++
++/* Headers and badges */
++.feed-title {
++  font-size: 15px;
++}
++.context-header {
++  font-size: 14px;
++  color: var(--color-text-primary);
++}
++.feed-badge,
++.msg-badge {
++  font-size: 11px;
++  border-radius: 99px;
++  padding: 2px 8px;
++}
++.feed-badge.badge-task {
++  background: var(--color-accent-subtle);
++  color: var(--color-accent);
++  border-color: transparent;
++}
++.review-session-name {
++  color: var(--color-text-secondary);
++  font-weight: 500;
++}
++.feed-action-btn {
++  font-size: 13px;
++  background: var(--color-bg-depth);
++}
++.btn-new-order {
++  font-size: 13px;
++  font-weight: 600;
++  padding: 8px 14px;
++}
++
++.feed-badge:empty {
++  display: none;
++}
++.review-report .feed-header {
++  gap: 24px;
++}
++.review-report .feed-title {
++  min-width: 0;
++  white-space: nowrap;
++}
++.review-session-name {
++  overflow: hidden;
++  text-overflow: ellipsis;
++}
++.review-report .feed-header > span {
++  overflow: hidden;
++  text-overflow: ellipsis;
++  white-space: nowrap;
++}
++
++/* Dashboard */
++.dash {
++  display: flex;
++  flex-direction: column;
++  height: 100%;
++  min-height: 0;
++  background: var(--color-bg-feed);
++}
++.dash-body {
++  flex: 1;
++  overflow: auto;
++  padding: 24px;
++  display: flex;
++  flex-direction: column;
++  gap: 20px;
++}
++.dash-stats {
++  display: grid;
++  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
++  gap: 12px;
++}
++.dash-stat,
++.dash-card {
++  background: var(--color-bg-depth);
++  border: 1px solid var(--color-border-subtle);
++  border-radius: 12px;
++  box-shadow: var(--shadow);
++}
++.dash-stat {
++  padding: 16px 18px;
++}
++.dash-stat-label {
++  font-size: 13px;
++  color: var(--color-text-secondary);
++}
++.dash-num,
++.dash-stat-value,
++.metric-value {
++  font-variant-numeric: tabular-nums;
++}
++.dash-stat-value {
++  margin-top: 4px;
++  font-size: 28px;
++  line-height: 1.2;
++  font-weight: 600;
++}
++.dash-stat.alert {
++  background: var(--color-accent);
++  border-color: var(--color-accent);
++}
++.dash-stat.alert * {
++  color: #fff;
++}
++.dash-card {
++  flex-shrink: 0;
++  overflow: hidden;
++}
++.dash-card-title {
++  display: flex;
++  align-items: center;
++  justify-content: space-between;
++  gap: 16px;
++  padding: 14px 18px;
++  font-size: 15px;
++  font-weight: 600;
++}
++.dash-toggle {
++  display: flex;
++  align-items: center;
++  gap: 8px;
++  font-size: 13px;
++  font-weight: 400;
++  color: var(--color-text-secondary);
++  cursor: pointer;
++}
++.dash-toggle input {
++  accent-color: var(--color-accent);
++}
++.dash .dash-review {
++  display: flex;
++  align-items: center;
++  gap: 16px;
++  width: 100%;
++  padding: 12px 18px;
++  border-top: 1px solid var(--color-border-subtle);
++  border-radius: 0;
++  text-align: left;
++  cursor: pointer;
++}
++.dash-review:hover,
++.dash-table tbody tr:not(.dash-empty):hover {
++  background: var(--color-bg-surface);
++}
++.dash-review-title {
++  font-size: 14px;
++  font-weight: 500;
++}
++.dash-review-reason {
++  flex: 1;
++  min-width: 0;
++  font-size: 13px;
++  color: var(--color-text-tertiary);
++}
++.dash-review-open {
++  font-size: 13px;
++  font-weight: 600;
++  color: var(--color-accent);
++  white-space: nowrap;
++}
++.dash-scroll {
++  overflow-x: auto;
++}
++.dash-table {
++  width: 100%;
++  border-collapse: collapse;
++  font-size: 14px;
++}
++.dash-table th,
++.dash-table td {
++  padding: 10px 18px;
++  text-align: left;
++  white-space: nowrap;
++  border-top: 1px solid var(--color-border-subtle);
++}
++.dash-table th {
++  font-size: 13px;
++  font-weight: 500;
++  color: var(--color-text-tertiary);
++  cursor: pointer;
++  user-select: none;
++}
++.dash-table tbody tr:not(.dash-empty) {
++  cursor: pointer;
++}
++.dash-table .dash-title {
++  max-width: 360px;
++  overflow: hidden;
++  text-overflow: ellipsis;
++  font-weight: 500;
++}
++.dash-table .dash-id {
++  font-size: 12px;
++  color: var(--color-text-tertiary);
++}
++.dash-table .dash-empty td {
++  padding: 40px 18px;
++  text-align: center;
++  white-space: normal;
++  color: var(--color-text-tertiary);
++}
++.dash-sort {
++  display: inline-block;
++  margin-left: 4px;
++  vertical-align: middle;
++}
++.dash-status {
++  display: inline-block;
++  padding: 2px 10px;
++  border-radius: 99px;
++  font-size: 12px;
++  font-weight: 500;
++}
++.dash-status.bg-accent {
++  background: var(--color-accent-subtle);
++  color: var(--color-accent);
++}
++.dash-status.bg-green {
++  background: var(--color-green-glow);
++  color: var(--color-green);
++}
++.dash-status.bg-red {
++  background: rgba(192, 50, 43, 0.1);
++  color: var(--color-red);
++}
++
++/* Reviews: the tab bar must not share the leftover height */
++.grid:has(> .review-tab-bar) {
++  grid-template-rows: auto minmax(0, 1fr);
++}
++.review-tab-bar {
++  padding: 0 12px;
++}
++.app-layout .review-tab {
++  padding: 12px 14px;
++  font-size: 14px;
++  font-weight: 500;
++  border-radius: 0;
++}
++.review-report {
++  background: var(--color-bg-feed);
++}
++.review-section {
++  padding: 24px;
++}
++.review-section-title {
++  font-size: 18px;
++}
++.review-meta-label {
++  font-size: 12px;
++  font-weight: 400;
++}
++.review-meta-value {
++  font-size: 14px;
++  font-weight: 500;
++}
++.review-action-btn {
++  font-size: 14px;
++  white-space: nowrap;
++}
++.review-action-danger {
++  border-color: rgba(192, 50, 43, 0.3);
++}
++.review-action-danger:hover {
++  background: rgba(192, 50, 43, 0.06);
++}
++.review-feedback-input {
++  font-size: 14px;
++  background: var(--color-bg-depth);
++  border-radius: var(--r);
++}
++.review-empty {
++  font-size: 14px;
++}
++.diff-stat,
++.diff-view,
++.code-view,
++.output-block,
++.msg-code-block,
++.msg-markdown .code-block {
++  background: var(--color-bg-depth);
++  border: 1px solid var(--color-border-subtle);
++  border-radius: var(--r);
++  color: var(--color-text-primary);
++  font-size: 13px;
++  line-height: 1.6;
++}
++.diff-stat {
++  padding: 12px 16px;
++  margin-bottom: 12px;
++  overflow-x: auto;
++}
++.diff-view {
++  padding: 8px 0;
++  overflow-x: auto;
++}
++.diff-line {
++  display: block;
++  width: max-content;
++  min-width: 100%;
++  padding: 0 16px;
++}
++.diff-meta {
++  color: var(--color-text-tertiary);
++}
++.diff-hunk {
++  background: var(--color-accent-subtle);
++  color: var(--color-accent);
++}
++.diff-add {
++  background: #e4f5ea;
++  color: #0d5232;
++}
++.diff-del {
++  background: #fdeaea;
++  color: #8f1f1a;
++}
++
++.review-action-row .review-action-btn {
++  padding: 10px 4px;
++  font-size: 13px;
++}
++.context-panel :is(.diff-stat, .diff-view) {
++  border-width: 0 0 1px;
++  border-radius: 0;
++  margin: 0;
++}
++
++/* Feed */
++.feed-watermark {
++  display: none;
++}
++.message-row:hover,
++.tool-group-summary:hover {
++  background: rgba(21, 24, 30, 0.03);
++}
++.msg-badge,
++.msg-badge.badge-user,
++.msg-badge.badge-user:hover {
++  background: var(--color-bg-surface-active);
++}
++.msg-badge.badge-manager,
++.msg-badge.badge-manager:hover {
++  background: var(--color-accent);
++  color: #fff;
++}
++.msg-badge.badge-agent,
++.msg-badge.badge-agent:hover {
++  background: var(--color-text-primary);
++  color: #fff;
++}
++.msg-badge.badge-edit:hover,
++.msg-badge.badge-bash:hover {
++  background: var(--color-accent-subtle);
++}
++.msg-body code,
++.msg-markdown .code-inline {
++  background: var(--color-bg-surface-hover);
++  border-radius: 4px;
++}
++.msg-markdown .code-block code {
++  background: none;
++}
++.msg-markdown th {
++  background: var(--color-bg-surface-hover);
++}
++.input-label {
++  font-size: 13px;
++  font-weight: 500;
++}
++.input-row {
++  background: var(--color-bg-depth);
++  border-color: var(--color-border-active);
++  border-radius: var(--r);
++  overflow: hidden;
++}
++.input-row:focus-within {
++  border-color: var(--color-accent);
++  animation: none;
++}
++.input-row-field textarea {
++  font-size: 14px;
++}
++.input-row-field textarea::placeholder,
++.input-hint {
++  color: var(--color-text-tertiary);
++}
++.input-hint,
++.input-hint kbd {
++  font-size: 11px;
++}
++.app-layout :is(.btn-submit, .btn-stop, .btn-complete) {
++  font-size: 13px;
++  border-radius: 0;
++}
++.btn-submit,
++.btn-submit:hover,
++.btn-submit:active {
++  background: var(--color-accent);
++  color: #fff;
++}
++
++/* Context panel */
++.metric-card,
++.metric-card:hover,
++.context-footer {
++  background: var(--color-bg-depth);
++}
++.metric-label,
++.ctx-inline-stat-label,
++.ctx-section-label,
++.ctx-progress-label,
++.context-footer-label,
++.stage-progress-label {
++  font-size: 12px;
++  font-weight: 400;
++  color: var(--color-text-tertiary);
++}
++.metric-value {
++  font-weight: 600;
++  overflow-wrap: anywhere;
++}
++.ctx-section-label {
++  font-weight: 600;
++  color: var(--color-text-primary);
++}
++.ctx-inline-stat-value,
++.context-footer-value,
++.stage-rail {
++  font-size: 13px;
++}
++.stage-item {
++  border-bottom-color: var(--color-border-subtle);
++}
++.ctx-progress-bar {
++  border-radius: 99px;
++}
++.overflow-tooltip {
++  background: var(--color-text-primary);
++  border: 0;
++  border-radius: 6px;
++  color: #fff;
++  font-weight: 500;
++}
++
++/* Topology */
++.tree-node-card {
++  background: var(--color-bg-depth);
++  border-radius: var(--r);
++  color: var(--color-text-primary);
++  box-shadow: var(--shadow);
++}
++.tree-node-status,
++.tree-node-detail {
++  opacity: 1;
++  color: var(--color-text-tertiary);
++}
++.tree-zoom-controls button {
++  background: var(--color-bg-depth);
++}
+diff --git a/ui/src/starry-night-theme.css b/ui/src/starry-night-theme.css
+index 4fbf617..2ade492 100644
+--- a/ui/src/starry-night-theme.css
++++ b/ui/src/starry-night-theme.css
+@@ -1,6 +1,6 @@
+-/* Starry Night dark theme — tuned for dark backgrounds */
++/* Starry Night light theme */
+ .pl-c {
+-  color: #6a737d;
++  color: #6e7781;
+   font-style: italic;
+ }
+ 
+@@ -9,25 +9,25 @@
+ .pl-cm,
+ .pl-cp,
+ .pl-cpf {
+-  color: #79b8ff;
++  color: #0550ae;
+ }
+ 
+ .pl-e,
+ .pl-ef,
+ .pl-ent {
+-  color: #b392f0;
++  color: #8250df;
+ }
+ 
+ .pl-en,
+ .pl-fm {
+-  color: #b392f0;
++  color: #8250df;
+ }
+ 
+ .pl-k,
+ .pl-ko,
+ .pl-kv,
+ .pl-ow {
+-  color: #f97583;
++  color: #cf222e;
+ }
+ 
+ .pl-s,
+@@ -41,24 +41,24 @@
+ .pl-si,
+ .pl-sx,
+ .pl-ss {
+-  color: #9ecbff;
++  color: #0a3069;
+ }
+ 
+ .pl-smi,
+ .pl-sm {
+-  color: #e1e4e8;
++  color: #24292f;
+ }
+ 
+ .pl-v,
+ .pl-vm,
+ .pl-vi {
+-  color: #ffab70;
++  color: #953800;
+ }
+ 
+ .pl-kos,
+ .pl-pse,
+ .pl-pde {
+-  color: #e1e4e8;
++  color: #24292f;
+ }
+ 
+ .pl-mh,
+@@ -70,7 +70,7 @@
+ .pl-mn,
+ .pl-mx,
+ .pl-mr {
+-  color: #79b8ff;
++  color: #0550ae;
+ }
+ 
+ .pl-sr {
+@@ -78,7 +78,7 @@
+ }
+ 
+ .pl-bu {
+-  color: #f97583;
++  color: #cf222e;
+ }
+ 
+ .pl-ii {

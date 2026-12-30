@@ -21,14 +21,15 @@ block() {
 mkdir -p "$cache"
 commit=$(block 入れる | awk '$1 == "git" && $2 == "checkout" {print $3}')
 [ -n "$commit" ] || { echo "docs/noodle.md からNoodleのcommitを読めません" >&2; exit 1; }
-src="$cache/noodle-src-$commit"
+block 入れる | sed "s#<software-factory>#$repo#" >"$cache/noodle-build.sh"
+# 手順かpatchが変わったらbuildし直す
+src="$cache/noodle-src-$(cat "$cache/noodle-build.sh" "$repo/noodle/light-ui.patch" | git hash-object --stdin)"
 if [ ! -x "$src/noodle/bin/noodle" ]; then
   echo "== build（log: $src/build.log）"
   # 途中で失敗したcloneを残さない
   rm -rf "$src"
   mkdir -p "$src"
-  block 入れる >"$src/build.sh"
-  (cd "$src" && bash -euo pipefail build.sh) >"$src/build.log" 2>&1 || { tail -20 "$src/build.log" >&2; exit 1; }
+  (cd "$src" && bash -euo pipefail "$cache/noodle-build.sh") >"$src/build.log" 2>&1 || { tail -20 "$src/build.log" >&2; exit 1; }
 fi
 bin="${NOODLE_BIN:-$src/noodle/bin/noodle}"
 

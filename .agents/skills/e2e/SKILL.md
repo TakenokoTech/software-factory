@@ -41,7 +41,7 @@ serverは公式imageではなくsourceのbuild。agentの`gh`と`git`は代用�
 bash .agents/skills/e2e/noodle.sh
 ```
 
-`docs/noodle.md`を変えたとき、Noodleを上げるときに使う。約40秒、初回はbuildで1分ほど増える。Go、Node、pnpm、Playwrightが必要で、Dockerは要らない。
+`docs/noodle.md`か`noodle/light-ui.patch`を変えたとき、Noodleを上げるときに使う。約40秒、初回はbuildで1分ほど増える。Go、Node、pnpm、Playwrightが必要で、Dockerは要らない。
 
 `docs/noodle.md`のbuildとbranchの手順をそのまま抜き出して実行するので、手順が壊れると失敗する。本物のNoodleの画面で、承認前にmergeされない → 承認 → 停止と再開 → 2件目の承認 → 却下 → push、を確認し、screenshot付きの`.cache/e2e/noodle-report.html`を作る。別の版は`NOODLE_BIN=<path>`で試せる（v0.1.5のrelease版は、承認なしでmergeするので失敗する）。
 
