@@ -3,6 +3,8 @@
 常時稼働のMac上で、issueをagentに渡してPRまで作らせる環境です。
 serverは[Multica](https://github.com/multica-ai/multica)、agentはCodex CLI。どちらもcontainerで動きます。
 
+**作業を頼むだけの人は[頼み方](docs/usage.md)を読んでください。** 以下は環境を用意する人向けです。
+
 ## 動かす
 
 `~/software-factory`に置く前提です（cronの例がこの場所を使います）。
