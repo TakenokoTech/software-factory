@@ -15,7 +15,7 @@ git apply <software-factory>/noodle/light-ui.patch   # 画面を日本語、ligh
 pnpm install && pnpm build   # bin/noodle ができる。--versionの表示はv0.1.5のまま
 ```
 
-`light-ui.patch`は画面（`ui/`と、動きに使う`motion`、`@number-flow/react`の追加）と、実行したcommandの記録を画面に渡す読み取り専用のAPI（`server/evidence.go`）を変えます。標準の画面は、承認を連打すると次の作業まで承認してしまうので、切り替わった直後の0.5秒は押せないようにしています。その行を飛ばすとNoodle標準の画面になりますが、承認画面に出るのは差分だけです。Noodleを上げて当たらなくなったら、patchを作り直します。
+`light-ui.patch`は画面（`ui/`と、動きに使う`motion`、`@number-flow/react`の追加）と、実行したcommandの記録を画面に渡す読み取り専用のAPI（`server/evidence.go`）を変えます。標準の画面は、承認を連打すると次の作業まで承認してしまうので、切り替わった直後の0.5秒は押せないようにしています。標準の画面にある「作業を完了にする」（Mark Complete）は、変更をmergeせずに作業を終わらせるので外しました。「全体図」（`/topology`）はメニューから外しただけで、URLを開けば見られます。patchを飛ばすとNoodle標準の画面になりますが、承認画面に出るのは差分だけです。Noodleを上げて当たらなくなったら、patchを作り直します。
 
 次のreleaseに修正が入ったら、そのtagに替えます。承認の関門はNoodleの中だけのもので、最後の関門は人間レビュー向けrepoのPRです。
 
@@ -58,7 +58,7 @@ git add .agents/skills/execute && git commit -m "Leave evidence for review"
 
 - 出力と成否は、agentの報告ではなくNoodleが残した記録です。どのcommandを証拠と呼ぶかはagentが決めるので、2は人が見ます。agentは同じuserで動くので、記録の改ざんまでは防げません
 - 証拠がない、commitより前に実行した、commitしていない変更が残っているときは警告が出ます。警告があっても承認はできます
-- 「修正を依頼」は続きから直す操作ではありません。worktreeとbranchを消し、schedulerが作り直しを決めます。証拠が足りないだけなら、worktreeで自分で動かして確かめる方が早く済みます
+- 承認するときは「承認してmerge」、しないときは「承認しない」を押し、やり直すか破棄するかを選びます。「やり直しを頼む」は続きから直す操作ではありません。worktreeとbranchを消し、schedulerが作り直しを決めます。証拠が足りないだけなら、worktreeで自分で動かして確かめる方が早く済みます
 - 画像は出せません。見た目の変更は、worktreeで動かして確かめます
 
 ## PRにする

@@ -754,10 +754,17 @@ index 304ab71..cf860db 100644
    diff: string;
    stat: string;
 diff --git a/ui/src/components/AgentFeed.tsx b/ui/src/components/AgentFeed.tsx
-index 67b8fc3..875340b 100644
+index 67b8fc3..1b5ed6d 100644
 --- a/ui/src/components/AgentFeed.tsx
 +++ b/ui/src/components/AgentFeed.tsx
-@@ -6,6 +6,7 @@ import { Tooltip } from "./Tooltip";
+@@ -1,11 +1,12 @@
+-import { useCallback, useMemo, useRef, useState } from "react";
++import { useMemo } from "react";
+ import { useSuspenseSnapshot, useSessionEvents, useSendControl, formatCost } from "~/client";
+ import type { Session } from "~/client";
+ import { ReviewBanner } from "./ReviewBanner";
+-import { Tooltip } from "./Tooltip";
++import { FeedInput } from "./FeedInput";
  import { StreamingDelta } from "./StreamingDelta";
  import { groupConsecutiveTools } from "./group-tools";
  import { VirtualizedFeed } from "./VirtualizedFeed";
@@ -765,7 +772,24 @@ index 67b8fc3..875340b 100644
  
  function statusColor(status: string): string {
    if (status === "running") {
-@@ -34,7 +35,7 @@ function AgentHeader({
+@@ -17,15 +18,7 @@ function statusColor(status: string): string {
+   return "var(--color-text-secondary)";
+ }
+ 
+-function AgentHeader({
+-  session,
+-  onStopAll,
+-  isPending,
+-}: {
+-  session: Session;
+-  onStopAll: () => void;
+-  isPending: boolean;
+-}) {
++function AgentHeader({ session }: { session: Session }) {
+   const color = statusColor(session.status);
+   return (
+     <header className="feed-header">
+@@ -34,7 +27,7 @@ function AgentHeader({
          {session.task_key && <span className="feed-badge badge-task">{session.task_key}</span>}
          <span className="feed-badge">{session.model}</span>
          <span className="feed-badge" style={{ color, borderColor: color }}>
@@ -774,16 +798,88 @@ index 67b8fc3..875340b 100644
          </span>
        </div>
        <div className="feed-actions">
-@@ -53,7 +54,7 @@ function AgentHeader({
-           onClick={onStopAll}
-           disabled={isPending}
+@@ -47,14 +40,6 @@ function AgentHeader({
          >
+           {formatCost(session.total_cost_usd)}
+         </span>
+-        <button
+-          type="button"
+-          className="feed-action-btn stop-btn"
+-          onClick={onStopAll}
+-          disabled={isPending}
+-        >
 -          Stop All
-+          すべて停止
-         </button>
+-        </button>
        </div>
      </header>
-@@ -133,7 +134,7 @@ export function AgentFeed({ sessionId }: { sessionId: string }) {
+   );
+@@ -65,64 +50,15 @@ export function AgentFeed({ sessionId }: { sessionId: string }) {
+   const initialEvents = snapshot.events_by_session[sessionId];
+   const { data: events = [] } = useSessionEvents(sessionId, initialEvents);
+   const { mutate: send, isPending: isControlPending } = useSendControl();
+-  const [input, setInput] = useState("");
+-  const textareaRef = useRef<HTMLTextAreaElement>(null);
+-
+-  const resizeTextarea = useCallback(() => {
+-    const el = textareaRef.current;
+-    if (!el) {
+-      return;
+-    }
+-    el.style.height = "auto";
+-    el.style.height = `${el.scrollHeight}px`;
+-  }, []);
+-
+   const session = snapshot.sessions.find((s) => s.id === sessionId);
+   const activeSession = snapshot.active.find((s) => s.id === sessionId && s.status === "running");
++  const isActive = snapshot.active.some((s) => s.id === sessionId);
+   const isSessionThinking =
+     snapshot.loop_state === "running" && Boolean(activeSession?.current_action?.trim());
+   const pendingReview = snapshot.pending_reviews?.find((r) => r.session_id === sessionId);
+ 
+   const items = useMemo(() => groupConsecutiveTools(events), [events]);
+ 
+-  function handleSubmit() {
+-    const prompt = input.trim();
+-    if (!prompt) {
+-      return;
+-    }
+-    send({ action: "steer", target: sessionId, prompt });
+-    setInput("");
+-    if (textareaRef.current) {
+-      textareaRef.current.style.height = "auto";
+-    }
+-  }
+-
+-  function handleKeyDown(e: React.KeyboardEvent) {
+-    if (e.key === "Enter" && !e.shiftKey) {
+-      e.preventDefault();
+-      handleSubmit();
+-    }
+-  }
+-
+-  function handleStopAll() {
+-    send({ action: "stop-all" });
+-  }
+-
+-  function handleStop() {
+-    send({ action: "stop", name: sessionId });
+-  }
+-
+-  // Find the order_id for this session by matching session_id on stages.
+-  const orderForSession = snapshot.orders.find((o) =>
+-    o.stages.some((s) => s.session_id === sessionId),
+-  );
+-
+-  function handleForceComplete() {
+-    if (orderForSession) {
+-      send({ action: "advance", order_id: orderForSession.id });
+-    }
+-  }
+-
+   if (!session) {
+     return (
+       <div className="feed-container" style={{ alignItems: "center", justifyContent: "center" }}>
+@@ -133,7 +69,7 @@ export function AgentFeed({ sessionId }: { sessionId: string }) {
              fontSize: 14,
            }}
          >
@@ -792,76 +888,105 @@ index 67b8fc3..875340b 100644
          </span>
        </div>
      );
-@@ -156,15 +157,15 @@ export function AgentFeed({ sessionId }: { sessionId: string }) {
-         <div className="input-label">
-           {isSessionThinking ? (
-             <>
+@@ -141,7 +77,7 @@ export function AgentFeed({ sessionId }: { sessionId: string }) {
+ 
+   return (
+     <>
+-      <AgentHeader session={session} onStopAll={handleStopAll} isPending={isControlPending} />
++      <AgentHeader session={session} />
+ 
+       <div className="feed-watermark">NOODLE</div>
+ 
+@@ -151,77 +87,18 @@ export function AgentFeed({ sessionId }: { sessionId: string }) {
+       />
+ 
+       {pendingReview && <ReviewBanner review={pendingReview} />}
+-
+-      <div className="input-area">
+-        <div className="input-label">
+-          {isSessionThinking ? (
+-            <>
 -              <span className="thinking-dots" role="status" aria-label="Agent is thinking">
-+              <span className="thinking-dots" role="status" aria-label="agentが考えています">
-                 <span className="thinking-dot" />
-                 <span className="thinking-dot" />
-                 <span className="thinking-dot" />
-               </span>
+-                <span className="thinking-dot" />
+-                <span className="thinking-dot" />
+-                <span className="thinking-dot" />
+-              </span>
 -              Thinking…
-+              考えています…
-             </>
-           ) : (
+-            </>
+-          ) : (
 -            "Steer this agent..."
-+            "このagentに指示する"
-           )}
-         </div>
-         <div className="input-row">
-@@ -177,15 +178,15 @@ export function AgentFeed({ sessionId }: { sessionId: string }) {
-                 resizeTextarea();
-               }}
-               onKeyDown={handleKeyDown}
+-          )}
+-        </div>
+-        <div className="input-row">
+-          <div className="input-row-field">
+-            <textarea
+-              ref={textareaRef}
+-              value={input}
+-              onChange={(e) => {
+-                setInput(e.target.value);
+-                resizeTextarea();
+-              }}
+-              onKeyDown={handleKeyDown}
 -              placeholder="Enter instructions or critique..."
-+              placeholder="指示や指摘を入力…"
-               rows={1}
+-              rows={1}
 -              aria-label="Agent instructions"
-+              aria-label="agentへの指示"
-             />
-             <div className="input-hint">
-               <kbd>Enter</kbd>
+-            />
+-            <div className="input-hint">
+-              <kbd>Enter</kbd>
 -              <span>send</span>
-+              <span>送信</span>
-               <kbd>Shift+Enter</kbd>
+-              <kbd>Shift+Enter</kbd>
 -              <span>newline</span>
-+              <span>改行</span>
-             </div>
-           </div>
-           <div className="input-row-actions">
-@@ -196,18 +197,18 @@ export function AgentFeed({ sessionId }: { sessionId: string }) {
-                 onClick={handleStop}
-                 disabled={isControlPending}
-               >
+-            </div>
+-          </div>
+-          <div className="input-row-actions">
+-            {isSessionThinking && (
+-              <button
+-                type="button"
+-                className="btn-stop"
+-                onClick={handleStop}
+-                disabled={isControlPending}
+-              >
 -                {isControlPending ? "Stopping…" : "Stop"}
-+                {isControlPending ? "停止しています…" : "停止"}
-               </button>
-             )}
-             {orderForSession && (
+-              </button>
+-            )}
+-            {orderForSession && (
 -              <Tooltip content="Marks this order as complete and notifies the scheduler">
-+              <Tooltip content="この作業を完了にして、schedulerに知らせます">
-                 <button
-                   type="button"
-                   className="btn-complete"
-                   onClick={handleForceComplete}
-                   disabled={isControlPending}
-                 >
+-                <button
+-                  type="button"
+-                  className="btn-complete"
+-                  onClick={handleForceComplete}
+-                  disabled={isControlPending}
+-                >
 -                  {isControlPending ? "Completing…" : "Mark Complete"}
-+                  {isControlPending ? "完了にしています…" : "完了にする"}
-                 </button>
-               </Tooltip>
-             )}
-@@ -217,7 +218,7 @@ export function AgentFeed({ sessionId }: { sessionId: string }) {
-               onClick={handleSubmit}
-               disabled={isControlPending || !input.trim()}
-             >
+-                </button>
+-              </Tooltip>
+-            )}
+-            <button
+-              type="button"
+-              className="btn-submit"
+-              onClick={handleSubmit}
+-              disabled={isControlPending || !input.trim()}
+-            >
 -              Send
-+              送信
-             </button>
-           </div>
-         </div>
+-            </button>
+-          </div>
+-        </div>
+-      </div>
++      {!pendingReview && isActive && (
++        <FeedInput
++          label="このagentに指示する"
++          thinking={isSessionThinking}
++          isPending={isControlPending}
++          onSend={(prompt) => send({ action: "steer", target: sessionId, prompt })}
++          onStop={() => send({ action: "stop", name: sessionId })}
++        />
++      )}
++      {!pendingReview && !isActive && (
++        <div className="input-area feed-ended">このagentは終わりました。</div>
++      )}
+     </>
+   );
+ }
 diff --git a/ui/src/components/AppError.tsx b/ui/src/components/AppError.tsx
 index 7bc1039..7431c7a 100644
 --- a/ui/src/components/AppError.tsx
@@ -940,10 +1065,10 @@ index 9fbc946..5361faf 100644
    });
  });
 diff --git a/ui/src/components/ContextPanel.tsx b/ui/src/components/ContextPanel.tsx
-index ba28b37..fe8c77d 100644
+index ba28b37..ed1dafb 100644
 --- a/ui/src/components/ContextPanel.tsx
 +++ b/ui/src/components/ContextPanel.tsx
-@@ -1,14 +1,9 @@
+@@ -1,14 +1,8 @@
 -import {
 -  useActiveChannel,
 -  useSuspenseSnapshot,
@@ -957,12 +1082,11 @@ index ba28b37..fe8c77d 100644
  import { MetricCard } from "./MetricCard";
  import { StageRail } from "./StageRail";
 -import { DiffViewer } from "./DiffViewer";
-+import { ReviewEvidence } from "./ReviewEvidence";
 +import { ja } from "~/ja";
  
  function keyByOccurrence(values: string[]): { key: string; value: string }[] {
    const counts = new Map<string, number>();
-@@ -40,19 +35,19 @@ function SystemFooter({ snapshot }: { snapshot: Snapshot }) {
+@@ -40,19 +34,19 @@ function SystemFooter({ snapshot }: { snapshot: Snapshot }) {
      <div className="context-footer">
        <div className="context-footer-grid">
          <div>
@@ -987,7 +1111,7 @@ index ba28b37..fe8c77d 100644
            <div className="context-footer-value">{formatCost(snapshot.total_cost_usd)}</div>
          </div>
        </div>
-@@ -67,18 +62,18 @@ function SchedulerContext({ snapshot }: { snapshot: Snapshot }) {
+@@ -67,18 +61,18 @@ function SchedulerContext({ snapshot }: { snapshot: Snapshot }) {
  
    return (
      <>
@@ -1012,7 +1136,7 @@ index ba28b37..fe8c77d 100644
            <div className="stage-rail">
              {snapshot.active.map((s) => {
                const isRunning = s.status === "running";
-@@ -95,11 +90,11 @@ function SchedulerContext({ snapshot }: { snapshot: Snapshot }) {
+@@ -95,11 +89,11 @@ function SchedulerContext({ snapshot }: { snapshot: Snapshot }) {
  
        {snapshot.orders.length > 0 && (
          <>
@@ -1026,7 +1150,7 @@ index ba28b37..fe8c77d 100644
                </span>
              </div>
              <div className="ctx-progress-bar">
-@@ -117,7 +112,7 @@ function SchedulerContext({ snapshot }: { snapshot: Snapshot }) {
+@@ -117,7 +111,7 @@ function SchedulerContext({ snapshot }: { snapshot: Snapshot }) {
  
        {warningCount > 0 && (
          <>
@@ -1035,7 +1159,7 @@ index ba28b37..fe8c77d 100644
            <div style={{ padding: "0 16px" }}>
              <div className="file-list">
                {warningsWithKeys.map((warning) => (
-@@ -144,21 +139,21 @@ function AgentContext({ session, snapshot }: { session: Session; snapshot: Snaps
+@@ -144,21 +138,21 @@ function AgentContext({ session, snapshot }: { session: Session; snapshot: Snaps
    const totalStages = order ? order.stages.length : 0;
    const progressPct = totalStages > 0 ? (completedStages / totalStages) * 100 : 0;
    const cwPct = Math.round(session.context_window_usage_pct);
@@ -1063,7 +1187,7 @@ index ba28b37..fe8c77d 100644
          <span className="ctx-inline-stat-value" title={worktreeName}>
            {worktreeName}
          </span>
-@@ -176,14 +171,14 @@ function AgentContext({ session, snapshot }: { session: Session; snapshot: Snaps
+@@ -176,14 +170,14 @@ function AgentContext({ session, snapshot }: { session: Session; snapshot: Snaps
            />
          </div>
          <div className="ctx-progress-label">
@@ -1080,7 +1204,7 @@ index ba28b37..fe8c77d 100644
            <StageRail stages={order.stages} />
  
            {totalStages > 0 && (
-@@ -196,7 +191,7 @@ function AgentContext({ session, snapshot }: { session: Session; snapshot: Snaps
+@@ -196,7 +190,7 @@ function AgentContext({ session, snapshot }: { session: Session; snapshot: Snaps
                </div>
                <div className="ctx-progress-label">
                  <span>
@@ -1089,7 +1213,7 @@ index ba28b37..fe8c77d 100644
                  </span>
                </div>
              </div>
-@@ -207,22 +202,6 @@ function AgentContext({ session, snapshot }: { session: Session; snapshot: Snaps
+@@ -207,22 +201,6 @@ function AgentContext({ session, snapshot }: { session: Session; snapshot: Snaps
    );
  }
  
@@ -1112,8 +1236,15 @@ index ba28b37..fe8c77d 100644
  export function ContextPanel() {
    const { activeChannel } = useActiveChannel();
    const { data: snapshot } = useSuspenseSnapshot();
-@@ -239,7 +218,7 @@ export function ContextPanel() {
+@@ -232,14 +210,9 @@ export function ContextPanel() {
+       ? snapshot.sessions.find((s) => s.id === activeChannel.sessionId)
+       : undefined;
  
+-  const pendingReview =
+-    activeChannel.type === "agent"
+-      ? snapshot.pending_reviews?.find((r) => r.session_id === activeChannel.sessionId)
+-      : undefined;
+-
    let content = (
      <>
 -      <div className="context-header">Agent</div>
@@ -1121,7 +1252,7 @@ index ba28b37..fe8c77d 100644
        <div className="context-body">
          <span
            style={{
-@@ -248,7 +227,7 @@ export function ContextPanel() {
+@@ -248,7 +221,7 @@ export function ContextPanel() {
              color: "var(--color-text-tertiary)",
            }}
          >
@@ -1130,24 +1261,46 @@ index ba28b37..fe8c77d 100644
          </span>
        </div>
      </>
-@@ -257,7 +236,12 @@ export function ContextPanel() {
+@@ -256,8 +229,6 @@ export function ContextPanel() {
+ 
    if (activeChannel.type === "scheduler") {
      content = <SchedulerContext snapshot={snapshot} />;
-   } else if (pendingReview) {
+-  } else if (pendingReview) {
 -    content = <ReviewDiffPanel review={pendingReview} />;
-+    content = (
-+      <>
-+        <div className="context-header">証拠と差分</div>
-+        <ReviewEvidence review={pendingReview} />
-+      </>
-+    );
    } else if (session) {
      content = <AgentContext session={session} snapshot={snapshot} />;
    }
 diff --git a/ui/src/components/Dashboard.test.tsx b/ui/src/components/Dashboard.test.tsx
-index a4ebe48..ca84daa 100644
+index a4ebe48..c736b78 100644
 --- a/ui/src/components/Dashboard.test.tsx
 +++ b/ui/src/components/Dashboard.test.tsx
+@@ -43,7 +43,7 @@ describe("Dashboard", () => {
+     expect(mockNavigate).toHaveBeenCalledWith({ to: "/actor/$id", params: { id: "s1" } });
+   });
+ 
+-  it("clicking a completed session row navigates to review route", async () => {
++  it("clicking a completed session row opens its record", async () => {
+     const user = userEvent.setup();
+     setSnapshot({
+       active: [],
+@@ -54,7 +54,7 @@ describe("Dashboard", () => {
+     render(<Dashboard />);
+     await user.click(screen.getByText("s2"));
+ 
+-    expect(mockNavigate).toHaveBeenCalledWith({ to: "/reviews" });
++    expect(mockNavigate).toHaveBeenCalledWith({ to: "/actor/$id", params: { id: "s2" } });
+   });
+ 
+   it("clicking a pending-review session row navigates to review route", async () => {
+@@ -78,7 +78,7 @@ describe("Dashboard", () => {
+     render(<Dashboard />);
+     await user.click(screen.getByText("s3"));
+ 
+-    expect(mockNavigate).toHaveBeenCalledWith({ to: "/reviews" });
++    expect(mockNavigate).toHaveBeenCalledWith({ to: "/reviews", hash: "order-1" });
+   });
+ 
+   it("renders stats bar with correct totals", () => {
 @@ -149,9 +149,9 @@ describe("Dashboard", () => {
      render(<Dashboard />);
  
@@ -1173,7 +1326,7 @@ index a4ebe48..ca84daa 100644
  
    it("uses display_name as title fallback", () => {
 diff --git a/ui/src/components/Dashboard.tsx b/ui/src/components/Dashboard.tsx
-index ffcf037..7f77e4d 100644
+index ffcf037..99d482e 100644
 --- a/ui/src/components/Dashboard.tsx
 +++ b/ui/src/components/Dashboard.tsx
 @@ -1,13 +1,19 @@
@@ -1282,7 +1435,18 @@ index ffcf037..7f77e4d 100644
  
    const activeCount = snapshot.active.length;
    const recentCount = snapshot.recent.length;
-@@ -111,113 +149,152 @@ export function Dashboard() {
+@@ -103,121 +141,161 @@ export function Dashboard() {
+   }
+ 
+   function handleRowClick(row: SessionRow) {
+-    if (isCompletedStatus(row.status) || needsReview(snapshot, row.id)) {
+-      navigate({ to: "/reviews" });
++    const review = snapshot.pending_reviews?.find((r) => r.session_id === row.id);
++    if (review) {
++      navigate({ to: "/reviews", hash: review.order_id });
+       return;
+     }
+     navigate({ to: "/actor/$id", params: { id: row.id } });
    }
  
    return (
@@ -1618,6 +1782,103 @@ index 58803f3..b981a7d 100644
        </div>
      </div>
    );
+diff --git a/ui/src/components/FeedInput.tsx b/ui/src/components/FeedInput.tsx
+new file mode 100644
+index 0000000..9ac4b99
+--- /dev/null
++++ b/ui/src/components/FeedInput.tsx
+@@ -0,0 +1,91 @@
++import { useRef, useState } from "react";
++
++/** One button at a time: stop while the agent works, send once something is typed. */
++export function FeedInput({
++  label,
++  thinking,
++  isPending,
++  onSend,
++  onStop,
++}: {
++  label: string;
++  thinking: boolean;
++  isPending: boolean;
++  onSend: (prompt: string) => void;
++  onStop: () => void;
++}) {
++  const [input, setInput] = useState("");
++  const ref = useRef<HTMLTextAreaElement>(null);
++  const prompt = input.trim();
++
++  function handleSubmit() {
++    if (!prompt) {
++      return;
++    }
++    onSend(prompt);
++    setInput("");
++    if (ref.current) {
++      ref.current.style.height = "auto";
++    }
++  }
++
++  return (
++    <div className="input-area">
++      <div className="input-label">
++        {thinking && (
++          <span className="thinking-dots" role="status" aria-label="agentが考えています">
++            <span className="thinking-dot" />
++            <span className="thinking-dot" />
++            <span className="thinking-dot" />
++          </span>
++        )}
++        {thinking ? "考えています…" : label}
++      </div>
++      <div className="input-row">
++        <div className="input-row-field">
++          <textarea
++            ref={ref}
++            value={input}
++            onChange={(e) => {
++              setInput(e.target.value);
++              e.target.style.height = "auto";
++              e.target.style.height = `${e.target.scrollHeight}px`;
++            }}
++            onKeyDown={(e) => {
++              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
++                e.preventDefault();
++                handleSubmit();
++              }
++            }}
++            placeholder="指示や指摘を入力…（Shift+Enterで改行）"
++            rows={1}
++            aria-label="agentへの指示"
++          />
++        </div>
++        <div className="input-row-actions">
++          {thinking && !prompt ? (
++            <button
++              key="stop"
++              type="button"
++              className="btn-stop"
++              onClick={onStop}
++              disabled={isPending}
++            >
++              停止
++            </button>
++          ) : (
++            <button
++              key="send"
++              type="button"
++              className="btn-submit"
++              onClick={handleSubmit}
++              disabled={isPending || !prompt}
++            >
++              送信
++            </button>
++          )}
++        </div>
++      </div>
++    </div>
++  );
++}
 diff --git a/ui/src/components/LoopState.tsx b/ui/src/components/LoopState.tsx
 index d47740f..92ec4a0 100644
 --- a/ui/src/components/LoopState.tsx
@@ -1692,82 +1953,114 @@ index ec1c485..34deeff 100644
        </div>
        <BodyContent event={event} />
 diff --git a/ui/src/components/ReviewBanner.tsx b/ui/src/components/ReviewBanner.tsx
-index fb565ca..0cb1c96 100644
+index fb565ca..c67c8e2 100644
 --- a/ui/src/components/ReviewBanner.tsx
 +++ b/ui/src/components/ReviewBanner.tsx
-@@ -1,6 +1,7 @@
- import { useState } from "react";
- import { useSendControl } from "~/client";
+@@ -1,97 +1,14 @@
+-import { useState } from "react";
+-import { useSendControl } from "~/client";
++import { Link } from "@tanstack/react-router";
  import type { PendingReviewItem } from "~/client";
-+import { ja } from "~/ja";
  
++/** Approving happens on the reviews page only, next to the evidence. */
  export function ReviewBanner({ review }: { review: PendingReviewItem }) {
-   const { mutate: send, isPending } = useSendControl();
-@@ -29,20 +30,20 @@ export function ReviewBanner({ review }: { review: PendingReviewItem }) {
-     setFeedback("");
-   }
- 
+-  const { mutate: send, isPending } = useSendControl();
+-  const [showFeedback, setShowFeedback] = useState(false);
+-  const [feedback, setFeedback] = useState("");
+-
+-  function handleMerge() {
+-    send({ action: "merge", order_id: review.order_id });
+-  }
+-
+-  function handleReject() {
+-    send({ action: "reject", order_id: review.order_id });
+-  }
+-
+-  function handleRequestChanges() {
+-    if (!showFeedback) {
+-      setShowFeedback(true);
+-      return;
+-    }
+-    send({
+-      action: "request-changes",
+-      order_id: review.order_id,
+-      prompt: feedback,
+-    });
+-    setShowFeedback(false);
+-    setFeedback("");
+-  }
+-
 -  let requestChangesLabel = "REQUEST CHANGES";
-+  let requestChangesLabel = "修正を依頼";
-   if (isPending) {
+-  if (isPending) {
 -    requestChangesLabel = "SENDING…";
-+    requestChangesLabel = "送信しています…";
-   } else if (showFeedback) {
+-  } else if (showFeedback) {
 -    requestChangesLabel = "SEND";
-+    requestChangesLabel = "送信";
-   }
- 
+-  }
+-
    return (
-     <div className="border-l-2 border-accent p-4 bg-accent/5 mx-4 mb-2">
-       <div className="text-xs font-display font-bold uppercase tracking-wider text-accent mb-1">
+-    <div className="border-l-2 border-accent p-4 bg-accent/5 mx-4 mb-2">
+-      <div className="text-xs font-display font-bold uppercase tracking-wider text-accent mb-1">
 -        Ready for review
-+        承認待ち
-       </div>
-       {review.reason && (
+-      </div>
+-      {review.reason && (
 -        <div className="text-xs font-body text-neutral-400 mb-3">{review.reason}</div>
-+        <div className="text-xs font-body text-text-tertiary mb-3">{ja(review.reason)}</div>
-       )}
- 
-       {showFeedback && (
-@@ -50,7 +51,7 @@ export function ReviewBanner({ review }: { review: PendingReviewItem }) {
-           <input
-             type="text"
-             className="w-full px-2 py-1.5 font-body text-xs border border-border-subtle bg-transparent text-text-primary outline-none focus:border-accent"
+-      )}
+-
+-      {showFeedback && (
+-        <div className="mb-3">
+-          <input
+-            type="text"
+-            className="w-full px-2 py-1.5 font-body text-xs border border-border-subtle bg-transparent text-text-primary outline-none focus:border-accent"
 -            placeholder="What needs to change?"
-+            placeholder="直してほしい点"
-             value={feedback}
-             onChange={(e) => setFeedback(e.target.value)}
-             onKeyDown={(e) => {
-@@ -71,23 +72,24 @@ export function ReviewBanner({ review }: { review: PendingReviewItem }) {
-           type="button"
-           onClick={handleMerge}
-           disabled={isPending}
+-            value={feedback}
+-            onChange={(e) => setFeedback(e.target.value)}
+-            onKeyDown={(e) => {
+-              if (e.key === "Enter") {
+-                handleRequestChanges();
+-              }
+-              if (e.key === "Escape") {
+-                setShowFeedback(false);
+-              }
+-            }}
+-            autoFocus
+-          />
+-        </div>
+-      )}
+-
+-      <div className="flex gap-2">
+-        <button
+-          type="button"
+-          onClick={handleMerge}
+-          disabled={isPending}
 -          className="font-body font-bold uppercase text-[10px] tracking-wider px-3 py-1.5 bg-green text-black"
-+          className="review-action-btn review-action-primary"
-         >
+-        >
 -          {isPending ? "MERGING…" : "MERGE"}
-+          {isPending && <span className="spinner" aria-hidden />}
-+          {isPending ? "mergeしています…" : "承認してmerge"}
-         </button>
-         <button
-           type="button"
-           onClick={handleReject}
-           disabled={isPending}
+-        </button>
+-        <button
+-          type="button"
+-          onClick={handleReject}
+-          disabled={isPending}
 -          className="font-body font-bold uppercase text-[10px] tracking-wider px-3 py-1.5 bg-red text-white"
-+          className="review-action-btn review-action-danger"
-         >
+-        >
 -          {isPending ? "REJECTING…" : "REJECT"}
-+          {isPending ? "却下しています…" : "却下"}
-         </button>
-         <button
-           type="button"
-           onClick={handleRequestChanges}
-           disabled={isPending}
+-        </button>
+-        <button
+-          type="button"
+-          onClick={handleRequestChanges}
+-          disabled={isPending}
 -          className="font-body font-bold uppercase text-[10px] tracking-wider px-3 py-1.5 border border-accent text-accent"
-+          className="review-action-btn review-action-outline"
-         >
-           {requestChangesLabel}
-         </button>
+-        >
+-          {requestChangesLabel}
+-        </button>
+-      </div>
++    <div className="input-area feed-ended">
++      承認待ちです。
++      <Link to="/reviews" hash={review.order_id} className="feed-ended-link">
++        レビューを開く
++      </Link>
+     </div>
+   );
+ }
 diff --git a/ui/src/components/ReviewEvidence.test.tsx b/ui/src/components/ReviewEvidence.test.tsx
 new file mode 100644
 index 0000000..5dbe88d
@@ -1950,10 +2243,26 @@ index 0000000..a59e3ce
 +  );
 +}
 diff --git a/ui/src/components/ReviewList.test.tsx b/ui/src/components/ReviewList.test.tsx
-index 8551784..8423811 100644
+index 8551784..21f3c6e 100644
 --- a/ui/src/components/ReviewList.test.tsx
 +++ b/ui/src/components/ReviewList.test.tsx
-@@ -13,6 +13,7 @@ vi.mock("~/client", async () => {
+@@ -6,6 +6,15 @@ import { buildReview, buildSnapshot } from "~/test-utils";
+ let mockSnapshot = buildSnapshot();
+ const mockMutate = vi.fn();
+ 
++let mockHash = "";
++vi.mock("@tanstack/react-router", () => ({
++  Link: ({ children }: { children: React.ReactNode }) => <a href="/">{children}</a>,
++  useLocation: () => ({ hash: mockHash }),
++  useNavigate: () => (to: { hash: string }) => {
++    mockHash = to.hash;
++  },
++}));
++
+ vi.mock("~/client", async () => {
+   const actual = await vi.importActual("~/client");
+   return {
+@@ -13,12 +22,14 @@ vi.mock("~/client", async () => {
      useSuspenseSnapshot: () => ({ data: mockSnapshot }),
      useSendControl: () => ({ mutate: mockMutate, isPending: false }),
      useReviewDiff: () => ({ data: { diff: "", stat: "" }, isLoading: false, error: undefined }),
@@ -1961,24 +2270,54 @@ index 8551784..8423811 100644
    };
  });
  
-@@ -39,8 +40,8 @@ describe("ReviewList", () => {
+ describe("ReviewList", () => {
+   beforeEach(() => {
+     mockMutate.mockReset();
++    mockHash = "";
+     mockSnapshot = buildSnapshot();
+   });
+ 
+@@ -39,8 +50,29 @@ describe("ReviewList", () => {
      });
      view.rerender(<ReviewList />);
  
 -    expect(screen.getByText("Review Actions")).toBeInTheDocument();
 -    expect(screen.getByText(/Quality Review:/)).toBeInTheDocument();
+-    expect(screen.getByText("o-1")).toBeInTheDocument();
 +    expect(screen.getByText("操作")).toBeInTheDocument();
-+    expect(screen.getByText(/レビュー:/)).toBeInTheDocument();
-     expect(screen.getByText("o-1")).toBeInTheDocument();
++    expect(screen.getByRole("heading", { name: "First" })).toBeInTheDocument();
++  });
++
++  it("asks before discarding, and needs a comment to redo", () => {
++    mockSnapshot = buildSnapshot({
++      pending_reviews: [buildReview({ order_id: "o-1" })],
++      pending_review_count: 1,
++    });
++    render(<ReviewList />);
++    expect(screen.queryByText("やめて破棄する")).not.toBeInTheDocument();
++
++    fireEvent.click(screen.getByText("承認しない"));
++    expect(mockMutate).not.toHaveBeenCalled();
++    expect(screen.queryByText("承認してmerge")).not.toBeInTheDocument();
++    expect(screen.getByText("やり直しを頼む")).toBeDisabled();
++
++    fireEvent.change(screen.getByLabelText("直してほしい点"), { target: { value: "testも" } });
++    fireEvent.click(screen.getByText("やり直しを頼む"));
++    expect(mockMutate).toHaveBeenCalledWith({
++      action: "request-changes",
++      order_id: "o-1",
++      prompt: "testも",
++    });
    });
  });
 diff --git a/ui/src/components/ReviewList.tsx b/ui/src/components/ReviewList.tsx
-index af94f55..7f46f82 100644
+index af94f55..f220b75 100644
 --- a/ui/src/components/ReviewList.tsx
 +++ b/ui/src/components/ReviewList.tsx
-@@ -1,16 +1,16 @@
+@@ -1,17 +1,27 @@
  import { useState } from "react";
 -import { useSuspenseSnapshot, useSendControl, useReviewDiff } from "~/client";
++import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 +import { useSuspenseSnapshot, useSendControl } from "~/client";
  import type { PendingReviewItem } from "~/client";
 -import { DiffViewer } from "./DiffViewer";
@@ -1995,11 +2334,22 @@ index af94f55..7f46f82 100644
        <header className="feed-header">
          <div className="feed-title">
 -          Quality Review:{" "}
+-          <span className="review-session-name">{review.session_id || review.order_id}</span>
 +          レビュー:
-           <span className="review-session-name">{review.session_id || review.order_id}</span>
++          {review.session_id && (
++            <Link
++              to="/actor/$id"
++              params={{ id: review.session_id }}
++              className="review-session-name"
++              title="agentの記録を開く"
++            >
++              {review.session_id}
++            </Link>
++          )}
            {review.task_key && <span className="feed-badge badge-task">{review.task_key}</span>}
          </div>
-@@ -22,19 +22,14 @@ function ReviewReport({ review }: { review: PendingReviewItem }) {
+         {review.reason && (
+@@ -22,19 +32,14 @@ function ReviewReport({ review }: { review: PendingReviewItem }) {
                color: "var(--color-text-tertiary)",
              }}
            >
@@ -2022,18 +2372,43 @@ index af94f55..7f46f82 100644
        </section>
      </main>
    );
-@@ -65,33 +60,33 @@ function ReviewActions({ review }: { review: PendingReviewItem }) {
-     send({ action: "reject", order_id: review.order_id });
-   }
+@@ -42,56 +47,36 @@ function ReviewReport({ review }: { review: PendingReviewItem }) {
  
+ function ReviewActions({ review }: { review: PendingReviewItem }) {
+   const { mutate: send, isPending } = useSendControl();
+-  const [showFeedback, setShowFeedback] = useState(false);
++  const [declining, setDeclining] = useState(false);
+   const [feedback, setFeedback] = useState("");
+ 
+-  function handleMerge() {
+-    send({ action: "merge", order_id: review.order_id });
+-  }
+-
+-  function handleRequestChanges() {
+-    if (!showFeedback) {
+-      setShowFeedback(true);
+-      return;
++  function handleRedo() {
++    const prompt = feedback.trim();
++    if (prompt) {
++      send({ action: "request-changes", order_id: review.order_id, prompt });
+     }
+-    if (feedback.trim()) {
+-      send({ action: "request-changes", order_id: review.order_id, prompt: feedback });
+-      setShowFeedback(false);
+-      setFeedback("");
+-    }
+-  }
+-
+-  function handleReject() {
+-    send({ action: "reject", order_id: review.order_id });
+-  }
+-
 -  let requestChangesLabel = "Request Changes";
-+  let requestChangesLabel = "修正を依頼";
-   if (isPending) {
+-  if (isPending) {
 -    requestChangesLabel = "Sending…";
-+    requestChangesLabel = "送信しています…";
-   } else if (showFeedback) {
+-  } else if (showFeedback) {
 -    requestChangesLabel = "Send";
-+    requestChangesLabel = "送信";
    }
  
    return (
@@ -2063,41 +2438,107 @@ index af94f55..7f46f82 100644
              <span className="review-meta-value">{review.worktree_name}</span>
            </div>
          )}
-@@ -99,12 +94,12 @@ function ReviewActions({ review }: { review: PendingReviewItem }) {
+@@ -99,51 +84,55 @@ function ReviewActions({ review }: { review: PendingReviewItem }) {
  
        <div style={{ flex: 1 }} />
  
 -      <div className="review-action-footer">
-+      <div className="review-action-footer" key={review.order_id}>
-         {showFeedback && (
-           <input
-             type="text"
-             className="review-feedback-input"
+-        {showFeedback && (
+-          <input
+-            type="text"
+-            className="review-feedback-input"
 -            placeholder="What needs to change?"
-+            placeholder="直してほしい点"
-             value={feedback}
-             onChange={(e) => setFeedback(e.target.value)}
-             onKeyDown={(e) => {
-@@ -124,7 +119,8 @@ function ReviewActions({ review }: { review: PendingReviewItem }) {
-           onClick={handleMerge}
-           disabled={isPending}
-         >
+-            value={feedback}
+-            onChange={(e) => setFeedback(e.target.value)}
+-            onKeyDown={(e) => {
+-              if (e.key === "Enter") {
+-                handleRequestChanges();
+-              }
+-              if (e.key === "Escape") {
+-                setShowFeedback(false);
+-              }
+-            }}
+-            autoFocus
+-          />
++      <div className="review-action-footer" key={declining ? "decline" : "approve"}>
++        {declining ? (
++          <>
++            <p>どちらを選んでも、今の変更は消えます。</p>
++            <textarea
++              className="review-feedback-input"
++              aria-label="直してほしい点"
++              placeholder="直してほしい点を書くと、やり直しを頼めます"
++              rows={3}
++              value={feedback}
++              onChange={(e) => setFeedback(e.target.value)}
++              autoFocus
++            />
++            <button
++              type="button"
++              className="review-action-btn review-action-outline"
++              onClick={handleRedo}
++              disabled={isPending || !feedback.trim()}
++            >
++              やり直しを頼む
++            </button>
++            <button
++              type="button"
++              className="review-action-btn review-action-danger"
++              onClick={() => send({ action: "reject", order_id: review.order_id })}
++              disabled={isPending}
++            >
++              やめて破棄する
++            </button>
++            <button type="button" className="review-text-btn" onClick={() => setDeclining(false)}>
++              戻る
++            </button>
++          </>
++        ) : (
++          <>
++            <button
++              type="button"
++              className="review-action-btn review-action-primary"
++              onClick={() => send({ action: "merge", order_id: review.order_id })}
++              disabled={isPending}
++            >
++              {isPending && <span className="spinner" aria-hidden />}
++              {isPending ? "mergeしています…" : "承認してmerge"}
++            </button>
++            <button type="button" className="review-text-btn" onClick={() => setDeclining(true)}>
++              承認しない
++            </button>
++          </>
+         )}
+-        <button
+-          type="button"
+-          className="review-action-btn review-action-primary"
+-          onClick={handleMerge}
+-          disabled={isPending}
+-        >
 -          {isPending ? "Merging…" : "Approve & Merge"}
-+          {isPending && <span className="spinner" aria-hidden />}
-+          {isPending ? "mergeしています…" : "承認してmerge"}
-         </button>
-         <div className="review-action-row">
-           <button
-@@ -141,7 +137,7 @@ function ReviewActions({ review }: { review: PendingReviewItem }) {
-             onClick={handleReject}
-             disabled={isPending}
-           >
+-        </button>
+-        <div className="review-action-row">
+-          <button
+-            type="button"
+-            className="review-action-btn review-action-outline"
+-            onClick={handleRequestChanges}
+-            disabled={isPending}
+-          >
+-            {requestChangesLabel}
+-          </button>
+-          <button
+-            type="button"
+-            className="review-action-btn review-action-danger"
+-            onClick={handleReject}
+-            disabled={isPending}
+-          >
 -            {isPending ? "Dismissing…" : "Dismiss Order"}
-+            {isPending ? "却下しています…" : "却下"}
-           </button>
-         </div>
+-          </button>
+-        </div>
        </div>
-@@ -154,14 +150,14 @@ function EmptyReviews() {
+     </aside>
+   );
+@@ -154,14 +143,14 @@ function EmptyReviews() {
      <>
        <main className="review-report">
          <header className="feed-header">
@@ -2115,27 +2556,36 @@ index af94f55..7f46f82 100644
        </aside>
      </>
    );
-@@ -170,7 +166,16 @@ function EmptyReviews() {
+@@ -170,7 +159,10 @@ function EmptyReviews() {
  export function ReviewList() {
    const { data: snapshot } = useSuspenseSnapshot();
    const reviews = snapshot.pending_reviews ?? [];
 -  const [selectedIdx, setSelectedIdx] = useState(0);
 +  const orderTitle = (r: PendingReviewItem) =>
 +    r.title || snapshot.orders.find((o) => o.id === r.order_id)?.title;
-+  const [selectedIdx, setSelectedIdx] = useState(() =>
-+    Math.max(
-+      reviews.findIndex(
-+        (r) => r.order_id === decodeURIComponent(globalThis.location.hash.slice(1)),
-+      ),
-+      0,
-+    ),
-+  );
++  const { hash } = useLocation();
++  const navigate = useNavigate();
  
    if (reviews.length === 0) {
      return (
-@@ -203,12 +208,13 @@ export function ReviewList() {
+@@ -180,7 +172,10 @@ export function ReviewList() {
+     );
+   }
+ 
+-  const activeIdx = selectedIdx >= 0 && selectedIdx < reviews.length ? selectedIdx : 0;
++  const activeIdx = Math.max(
++    reviews.findIndex((r) => r.order_id === hash || encodeURIComponent(r.order_id) === hash),
++    0,
++  );
+   const review = reviews[activeIdx];
+   if (!review) {
+     return (
+@@ -201,15 +196,16 @@ export function ReviewList() {
+               role="tab"
+               aria-selected={i === activeIdx}
                className={`review-tab ${i === activeIdx ? "active" : ""}`}
-               onClick={() => setSelectedIdx(i)}
+-              onClick={() => setSelectedIdx(i)}
++              onClick={() => navigate({ to: "/reviews", hash: r.order_id, replace: true })}
              >
 -              {r.title || r.task_key || r.order_id}
 +              {orderTitle(r) || r.task_key || r.order_id}
@@ -2145,12 +2595,14 @@ index af94f55..7f46f82 100644
          </div>
        )}
 -      <ReviewReport review={review} />
+-      <ReviewActions review={review} />
 +      <ReviewReport review={review} title={orderTitle(review)} />
-       <ReviewActions review={review} />
++      <ReviewActions key={review.order_id} review={review} />
      </div>
    );
+ }
 diff --git a/ui/src/components/SchedulerFeed.test.tsx b/ui/src/components/SchedulerFeed.test.tsx
-index 4640585..f05321d 100644
+index 4640585..2296fb8 100644
 --- a/ui/src/components/SchedulerFeed.test.tsx
 +++ b/ui/src/components/SchedulerFeed.test.tsx
 @@ -37,14 +37,14 @@ describe("SchedulerFeed", () => {
@@ -2167,7 +2619,7 @@ index 4640585..f05321d 100644
      render(<SchedulerFeed />);
 -    expect(screen.getByPlaceholderText("Enter instructions or critique...")).toBeInTheDocument();
 -    expect(screen.getByText("Send")).toBeInTheDocument();
-+    expect(screen.getByPlaceholderText("指示や指摘を入力…")).toBeInTheDocument();
++    expect(screen.getByPlaceholderText(/指示や指摘を入力/)).toBeInTheDocument();
 +    expect(screen.getByText("送信", { selector: "button" })).toBeInTheDocument();
    });
  
@@ -2200,7 +2652,7 @@ index 4640585..f05321d 100644
      render(<SchedulerFeed />);
      const user = userEvent.setup();
 -    const textarea = screen.getByPlaceholderText("Enter instructions or critique...");
-+    const textarea = screen.getByPlaceholderText("指示や指摘を入力…");
++    const textarea = screen.getByPlaceholderText(/指示や指摘を入力/);
      await user.type(textarea, "deploy to staging");
 -    await user.click(screen.getByText("Send"));
 +    await user.click(screen.getByText("送信", { selector: "button" }));
@@ -2212,7 +2664,7 @@ index 4640585..f05321d 100644
      render(<SchedulerFeed />);
      const user = userEvent.setup();
 -    const textarea = screen.getByPlaceholderText("Enter instructions or critique...");
-+    const textarea = screen.getByPlaceholderText("指示や指摘を入力…");
++    const textarea = screen.getByPlaceholderText(/指示や指摘を入力/);
      await user.type(textarea, "run tests{Enter}");
      expect(mockSend).toHaveBeenCalledWith({
        action: "steer",
@@ -2223,7 +2675,7 @@ index 4640585..f05321d 100644
 -    const textarea = screen.getByPlaceholderText(
 -      "Enter instructions or critique...",
 -    ) as HTMLTextAreaElement;
-+    const textarea = screen.getByPlaceholderText("指示や指摘を入力…") as HTMLTextAreaElement;
++    const textarea = screen.getByPlaceholderText(/指示や指摘を入力/) as HTMLTextAreaElement;
      await user.type(textarea, "do something");
 -    await user.click(screen.getByText("Send"));
 +    await user.click(screen.getByText("送信", { selector: "button" }));
@@ -2249,7 +2701,7 @@ index 4640585..f05321d 100644
    });
  
    it("shows idle prompt when scheduler session is active but has no current action", () => {
-@@ -161,7 +159,7 @@ describe("SchedulerFeed", () => {
+@@ -161,7 +159,27 @@ describe("SchedulerFeed", () => {
      });
  
      render(<SchedulerFeed />);
@@ -2257,13 +2709,39 @@ index 4640585..f05321d 100644
 -    expect(screen.queryByText("Thinking…")).not.toBeInTheDocument();
 +    expect(screen.getByText("schedulerに指示する")).toBeInTheDocument();
 +    expect(screen.queryByText("考えています…")).not.toBeInTheDocument();
++  });
++
++  it("shows one button while thinking: stop, then send once something is typed", async () => {
++    const session = buildSession({
++      id: "sched-1",
++      task_key: "schedule",
++      status: "running",
++      current_action: "reading",
++    });
++    mockSnapshot = buildSnapshot({
++      loop_state: "running",
++      sessions: [session],
++      active: [session],
++    });
++    render(<SchedulerFeed />);
++    expect(screen.getByText("停止")).toBeInTheDocument();
++    expect(screen.queryByText("送信")).not.toBeInTheDocument();
++    await userEvent.setup().type(screen.getByLabelText("agentへの指示"), "x");
++    expect(screen.queryByText("停止")).not.toBeInTheDocument();
++    expect(screen.getByText("送信")).toBeEnabled();
    });
  });
 diff --git a/ui/src/components/SchedulerFeed.tsx b/ui/src/components/SchedulerFeed.tsx
-index 7652fa2..e5afd02 100644
+index 7652fa2..510a61f 100644
 --- a/ui/src/components/SchedulerFeed.tsx
 +++ b/ui/src/components/SchedulerFeed.tsx
-@@ -5,6 +5,7 @@ import type { Session } from "~/client";
+@@ -1,10 +1,12 @@
+-import { useCallback, useMemo, useRef, useState } from "react";
++import { useMemo } from "react";
+ import { Link } from "@tanstack/react-router";
+ import { useSuspenseSnapshot, useSessionEvents, useSendControl, formatCost } from "~/client";
+ import type { Session } from "~/client";
++import { FeedInput } from "./FeedInput";
  import { StreamingDelta } from "./StreamingDelta";
  import { groupConsecutiveTools } from "./group-tools";
  import { VirtualizedFeed } from "./VirtualizedFeed";
@@ -2271,7 +2749,31 @@ index 7652fa2..e5afd02 100644
  
  function findSchedulerSession(sessions: Session[]): Session | undefined {
    return sessions.find((s) => s.task_key?.toLowerCase().trim() === "schedule");
-@@ -61,16 +62,16 @@ export function SchedulerFeed() {
+@@ -24,7 +26,6 @@ function isScheduleOnlyOrder(order: { stages: { task_key?: string }[] }): boolea
+ export function SchedulerFeed() {
+   const { data: snapshot } = useSuspenseSnapshot();
+   const { mutate: send, isPending } = useSendControl();
+-  const [input, setInput] = useState("");
+ 
+   const schedulerSession = findSchedulerSession(snapshot.sessions);
+   const activeSchedulerSession = snapshot.active.find(
+@@ -45,94 +46,41 @@ export function SchedulerFeed() {
+     : undefined;
+   const { data: events = [] } = useSessionEvents(schedulerSession?.id, initialEvents);
+ 
+-  const textareaRef = useRef<HTMLTextAreaElement>(null);
+-
+-  const resizeTextarea = useCallback(() => {
+-    const el = textareaRef.current;
+-    if (!el) {
+-      return;
+-    }
+-    el.style.height = "auto";
+-    el.style.height = `${el.scrollHeight}px`;
+-  }, []);
+-
+   const items = useMemo(() => groupConsecutiveTools(events), [events]);
+ 
    let emptyMessage: React.ReactNode | undefined;
    if (events.length === 0) {
      if (isBootstrappingSchedule || isBootstrappingSchedulePending) {
@@ -2292,30 +2794,59 @@ index 7652fa2..e5afd02 100644
            </Link>
          </>
        );
-@@ -108,7 +109,7 @@ export function SchedulerFeed() {
- 
-   function renderInputLabel() {
-     if (isBootstrappingSchedule || isBootstrappingSchedulePending) {
--      return "Bootstrapping schedule skill...";
-+      return "schedule skillを準備しています…";
      }
-     if (isSchedulerThinking) {
-       return (
-@@ -118,11 +119,11 @@ export function SchedulerFeed() {
-             <span className="thinking-dot" />
-             <span className="thinking-dot" />
-           </span>
--          Thinking…
-+          考えています…
-         </>
-       );
-     }
--    return "Talk to the scheduler...";
-+    return "schedulerに指示する";
    }
  
+-  function handleSubmit() {
+-    const prompt = input.trim();
+-    if (!prompt) {
+-      return;
+-    }
+-    send({ action: "steer", target: "schedule", prompt });
+-    setInput("");
+-    if (textareaRef.current) {
+-      textareaRef.current.style.height = "auto";
+-    }
+-  }
+-
+-  function handleKeyDown(e: React.KeyboardEvent) {
+-    if (e.key === "Enter" && !e.shiftKey) {
+-      e.preventDefault();
+-      handleSubmit();
+-    }
+-  }
+-
+-  function handleStopAll() {
+-    send({ action: "stop-all" });
+-  }
+-
+   function handleStop() {
+     if (schedulerSession) {
+       send({ action: "stop", name: schedulerSession.id });
+     }
+   }
+ 
+-  function renderInputLabel() {
+-    if (isBootstrappingSchedule || isBootstrappingSchedulePending) {
+-      return "Bootstrapping schedule skill...";
+-    }
+-    if (isSchedulerThinking) {
+-      return (
+-        <>
+-          <span className="thinking-dots">
+-            <span className="thinking-dot" />
+-            <span className="thinking-dot" />
+-            <span className="thinking-dot" />
+-          </span>
+-          Thinking…
+-        </>
+-      );
+-    }
+-    return "Talk to the scheduler...";
+-  }
+-
    return (
-@@ -130,9 +131,9 @@ export function SchedulerFeed() {
+     <>
        <header className="feed-header">
          <div className="feed-title">
            Scheduler
@@ -2327,54 +2858,90 @@ index 7652fa2..e5afd02 100644
            )}
            {schedulerSession && <span className="feed-badge">{schedulerSession.model}</span>}
          </div>
-@@ -152,7 +153,7 @@ export function SchedulerFeed() {
-             onClick={handleStopAll}
+@@ -149,10 +97,10 @@ export function SchedulerFeed() {
+           <button
+             type="button"
+             className="feed-action-btn stop-btn"
+-            onClick={handleStopAll}
++            onClick={() => send({ action: "stop-all" })}
              disabled={isPending}
            >
 -            Stop All
-+            すべて停止
++            全agentを停止
            </button>
          </div>
        </header>
-@@ -181,20 +182,20 @@ export function SchedulerFeed() {
-                 resizeTextarea();
-               }}
-               onKeyDown={handleKeyDown}
+@@ -169,45 +117,17 @@ export function SchedulerFeed() {
+         }
+       />
+ 
+-      <div className="input-area">
+-        <div className="input-label">{renderInputLabel()}</div>
+-        <div className="input-row">
+-          <div className="input-row-field">
+-            <textarea
+-              ref={textareaRef}
+-              value={input}
+-              onChange={(e) => {
+-                setInput(e.target.value);
+-                resizeTextarea();
+-              }}
+-              onKeyDown={handleKeyDown}
 -              placeholder="Enter instructions or critique..."
-+              placeholder="指示や指摘を入力…"
-               rows={1}
-             />
-             <div className="input-hint">
-               <kbd>Enter</kbd>
+-              rows={1}
+-            />
+-            <div className="input-hint">
+-              <kbd>Enter</kbd>
 -              <span>send</span>
-+              <span>送信</span>
-               <kbd>Shift+Enter</kbd>
+-              <kbd>Shift+Enter</kbd>
 -              <span>newline</span>
-+              <span>改行</span>
-             </div>
-           </div>
-           <div className="input-row-actions">
-             {isSchedulerThinking && (
-               <button type="button" className="btn-stop" onClick={handleStop} disabled={isPending}>
+-            </div>
+-          </div>
+-          <div className="input-row-actions">
+-            {isSchedulerThinking && (
+-              <button type="button" className="btn-stop" onClick={handleStop} disabled={isPending}>
 -                {isPending ? "Stopping…" : "Stop"}
-+                {isPending ? "停止しています…" : "停止"}
-               </button>
-             )}
-             <button
-@@ -203,7 +204,7 @@ export function SchedulerFeed() {
-               onClick={handleSubmit}
-               disabled={isPending || !input.trim()}
-             >
+-              </button>
+-            )}
+-            <button
+-              type="button"
+-              className="btn-submit"
+-              onClick={handleSubmit}
+-              disabled={isPending || !input.trim()}
+-            >
 -              Send
-+              送信
-             </button>
-           </div>
-         </div>
+-            </button>
+-          </div>
+-        </div>
+-      </div>
++      <FeedInput
++        label={
++          isBootstrappingSchedule || isBootstrappingSchedulePending
++            ? "schedule skillを準備しています…"
++            : "schedulerに指示する"
++        }
++        thinking={isSchedulerThinking}
++        isPending={isPending}
++        onSend={(prompt) => send({ action: "steer", target: "schedule", prompt })}
++        onStop={handleStop}
++      />
+     </>
+   );
+ }
 diff --git a/ui/src/components/Sidebar.test.tsx b/ui/src/components/Sidebar.test.tsx
-index 467c36a..73c2c64 100644
+index 467c36a..227f095 100644
 --- a/ui/src/components/Sidebar.test.tsx
 +++ b/ui/src/components/Sidebar.test.tsx
-@@ -53,9 +53,9 @@ beforeEach(() => {
+@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
+ import { render, screen } from "@testing-library/react";
+ import userEvent from "@testing-library/user-event";
+ import { Sidebar } from "./Sidebar";
+-import { buildSnapshot, buildOrder, buildStage, buildSession } from "../test-utils";
++import { buildSnapshot, buildOrder, buildStage, buildSession, buildReview } from "../test-utils";
+ import type { Snapshot, ChannelId } from "~/client";
+ 
+ const mockSetActiveChannel = vi.fn();
+@@ -53,9 +53,8 @@ beforeEach(() => {
  describe("Sidebar", () => {
    it("renders nav links", () => {
      render(<Sidebar />);
@@ -2382,12 +2949,11 @@ index 467c36a..73c2c64 100644
 -    expect(screen.getByText("Live Feed")).toBeInTheDocument();
 -    expect(screen.getByText("Topology")).toBeInTheDocument();
 +    expect(screen.getByText("ダッシュボード")).toBeInTheDocument();
-+    expect(screen.getByText("ライブフィード")).toBeInTheDocument();
-+    expect(screen.getByText("全体図")).toBeInTheDocument();
++    expect(screen.getByText("レビュー")).toBeInTheDocument();
    });
  
    it("renders scheduler channel item", () => {
-@@ -126,7 +126,7 @@ describe("Sidebar", () => {
+@@ -126,7 +125,7 @@ describe("Sidebar", () => {
      });
  
      render(<Sidebar />);
@@ -2396,7 +2962,7 @@ index 467c36a..73c2c64 100644
    });
  
    it("shows schedule bootstrap order in sidebar while bootstrap is pending", () => {
-@@ -144,7 +144,7 @@ describe("Sidebar", () => {
+@@ -144,7 +143,7 @@ describe("Sidebar", () => {
      });
  
      render(<Sidebar />);
@@ -2405,34 +2971,97 @@ index 467c36a..73c2c64 100644
    });
  
    it("navigates to / when Scheduler clicked", async () => {
-@@ -195,7 +195,7 @@ describe("Sidebar", () => {
+@@ -168,9 +167,7 @@ describe("Sidebar", () => {
+     });
+     render(<Sidebar />);
+     const user = userEvent.setup();
+-    // Click to expand the order first
+     await user.click(screen.getByText("Test order"));
+-    await user.click(screen.getByText("execute 1"));
+     expect(mockNavigate).toHaveBeenCalledWith({ to: "/actor/$id", params: { id: "s1" } });
+   });
+ 
+@@ -195,14 +192,30 @@ describe("Sidebar", () => {
  
      render(<Sidebar />);
      const user = userEvent.setup();
 -    await user.click(screen.getByText("Bootstrapping schedule skill"));
+-    await user.click(screen.getByText("schedule 1"));
 +    await user.click(screen.getByText("schedule skillを準備中"));
-     await user.click(screen.getByText("schedule 1"));
      expect(mockNavigate).toHaveBeenCalledWith({
        to: "/actor/$id",
-@@ -211,7 +211,7 @@ describe("Sidebar", () => {
+       params: { id: "bootstrap-schedule-123" },
+     });
+   });
+ 
++  it("opens the review when the order waits for approval", async () => {
++    mockSnapshot = buildSnapshot({
++      orders: [
++        buildOrder({
++          id: "order-1",
++          title: "Test order",
++          stages: [buildStage({ session_id: "s1" }), buildStage({ session_id: "s2" })],
++        }),
++      ],
++      pending_reviews: [buildReview({ order_id: "order-1" })],
++      pending_review_count: 1,
++    });
++    render(<Sidebar />);
++    await userEvent.setup().click(screen.getByText("Test order"));
++    expect(mockNavigate).toHaveBeenCalledWith({ to: "/reviews", hash: "order-1" });
++  });
++
+   it("displays total cost in footer", () => {
+     mockSnapshot = buildSnapshot({ total_cost_usd: 3.45 });
+     render(<Sidebar />);
+@@ -210,9 +223,9 @@ describe("Sidebar", () => {
+   });
  
    it("highlights active nav link", () => {
++    mockPathname = "/dashboard";
      render(<Sidebar />);
 -    const liveFeed = screen.getByText("Live Feed");
-+    const liveFeed = screen.getByText("ライブフィード");
-     const link = liveFeed.closest("a");
+-    const link = liveFeed.closest("a");
++    const link = screen.getByText("ダッシュボード").closest("a");
      expect(link?.className).toContain("active");
    });
+ 
+@@ -230,9 +243,7 @@ describe("Sidebar", () => {
+     });
+     render(<Sidebar />);
+     const user = userEvent.setup();
+-    // Click to expand the order first
+     await user.click(screen.getByText("Test order"));
+-    await user.click(screen.getByText("execute 1"));
+     expect(mockNavigate).toHaveBeenCalledWith({ to: "/actor/$id", params: { id: "s1" } });
+   });
+ 
 diff --git a/ui/src/components/Sidebar.tsx b/ui/src/components/Sidebar.tsx
-index 08b1031..4b1a8c4 100644
+index 08b1031..10a5945 100644
 --- a/ui/src/components/Sidebar.tsx
 +++ b/ui/src/components/Sidebar.tsx
-@@ -1,3 +1,4 @@
+@@ -1,18 +1,9 @@
 +import { m } from "motion/react";
  import { useState } from "react";
  import { useActiveChannel, useSuspenseSnapshot, useWSStatus, formatCost } from "~/client";
  import type { ChannelId, StageStatus } from "~/client";
-@@ -32,7 +33,13 @@ function ConnectionDot() {
+ import { Link, useLocation, useNavigate } from "@tanstack/react-router";
+-import {
+-  LayoutGrid,
+-  User,
+-  Network,
+-  BadgeCheck,
+-  Play,
+-  Check,
+-  X,
+-  Square,
+-  ChevronRight,
+-} from "lucide-react";
++import { LayoutGrid, BadgeCheck, Play, Check, X, Square, ChevronRight } from "lucide-react";
+ import { OverflowTooltip } from "./OverflowTooltip";
+ 
+ const stageStatusIcon: Record<StageStatus, { icon: React.ReactNode; cls: string }> = {
+@@ -32,7 +23,13 @@ function ConnectionDot() {
    } else if (status === "connecting") {
      cls = "thinking";
    }
@@ -2447,7 +3076,7 @@ index 08b1031..4b1a8c4 100644
  }
  
  function NavLink({
-@@ -52,6 +59,7 @@ function NavLink({
+@@ -52,6 +49,7 @@ function NavLink({
        className={`nav-item ${active ? "active" : ""}`}
        aria-current={active ? "page" : undefined}
      >
@@ -2455,7 +3084,7 @@ index 08b1031..4b1a8c4 100644
        {icon}
        {label}
      </Link>
-@@ -70,12 +78,12 @@ function channelEq(a: ChannelId, b: ChannelId): boolean {
+@@ -70,12 +68,12 @@ function channelEq(a: ChannelId, b: ChannelId): boolean {
  
  function statusLabel(status: ReturnType<typeof useWSStatus>): string {
    if (status === "connected") {
@@ -2471,7 +3100,7 @@ index 08b1031..4b1a8c4 100644
  }
  
  function stageNodeKey(orderID: string, stageIndex: number): string {
-@@ -125,8 +133,8 @@ export function Sidebar() {
+@@ -125,8 +123,8 @@ export function Sidebar() {
    }
  
    const schedulerChannel: ChannelId = { type: "scheduler" };
@@ -2481,7 +3110,7 @@ index 08b1031..4b1a8c4 100644
    const wsStatus = useWSStatus();
    const currentStatusLabel = statusLabel(wsStatus);
    const schedulerRunning = snapshot.sessions.some(
-@@ -154,40 +162,40 @@ export function Sidebar() {
+@@ -154,40 +152,28 @@ export function Sidebar() {
      <aside className="sidebar">
        <div className="sidebar-header">
          <div className="logo-mark" />
@@ -2501,20 +3130,18 @@ index 08b1031..4b1a8c4 100644
            active={pathname === "/dashboard"}
            icon={<LayoutGrid className="nav-icon" size={16} strokeWidth={1.5} />}
          />
-         <NavLink
-           to="/"
+-        <NavLink
+-          to="/"
 -          label="Live Feed"
-+          label="ライブフィード"
-           active={isFeedRoute}
-           icon={<User className="nav-icon" size={16} strokeWidth={1.5} />}
-         />
-         <NavLink
-           to="/topology"
+-          active={isFeedRoute}
+-          icon={<User className="nav-icon" size={16} strokeWidth={1.5} />}
+-        />
+-        <NavLink
+-          to="/topology"
 -          label="Topology"
-+          label="全体図"
-           active={pathname === "/topology"}
-           icon={<Network className="nav-icon" size={16} strokeWidth={1.5} />}
-         />
+-          active={pathname === "/topology"}
+-          icon={<Network className="nav-icon" size={16} strokeWidth={1.5} />}
+-        />
          <NavLink
            to="/reviews"
 -          label={`Reviews${snapshot.pending_review_count ? ` (${snapshot.pending_review_count})` : ""}`}
@@ -2529,7 +3156,7 @@ index 08b1031..4b1a8c4 100644
        <ul className="agent-list">
          <li>
            <button
-@@ -198,9 +206,7 @@ export function Sidebar() {
+@@ -198,9 +184,7 @@ export function Sidebar() {
              <div className="agent-avatar">S</div>
              <div className="agent-info">
                <span className="agent-name">Scheduler</span>
@@ -2540,7 +3167,7 @@ index 08b1031..4b1a8c4 100644
              </div>
              <div className={`status-dot ${wsStatus === "connected" ? "active" : "idle"}`} />
            </button>
-@@ -208,13 +214,13 @@ export function Sidebar() {
+@@ -208,13 +192,13 @@ export function Sidebar() {
        </ul>
  
        <div className="section-label">
@@ -2556,7 +3183,7 @@ index 08b1031..4b1a8c4 100644
            </div>
          )}
          {visibleOrders.map((order) => {
-@@ -225,7 +231,7 @@ export function Sidebar() {
+@@ -225,7 +209,7 @@ export function Sidebar() {
              order.id.toLowerCase().trim() === "schedule" &&
              isScheduleOnlyOrder(order);
            const orderLabel = isBootstrapScheduleOrder
@@ -2565,7 +3192,53 @@ index 08b1031..4b1a8c4 100644
              : order.title || order.id;
            const orderActive = order.stages.some((s) => {
              let sessionID = s.session_id;
-@@ -271,7 +277,7 @@ export function Sidebar() {
+@@ -244,19 +228,40 @@ export function Sidebar() {
+             return channelEq(activeChannel, ch);
+           });
+ 
++          const review = snapshot.pending_reviews?.find((r) => r.order_id === order.id);
++          // One stage needs no second click; a finished one opens where it gets approved.
++          const only = order.stages.length === 1 ? order.stages[0] : undefined;
++          const onlySession =
++            only?.session_id ||
++            (isBootstrapScheduleOrder ? bootstrapScheduleSession?.id : undefined);
++
++          function handleOrderClick() {
++            if (review) {
++              navigate({ to: "/reviews", hash: order.id });
++            } else if (!only) {
++              toggleOrder(order.id);
++            } else if (onlySession) {
++              selectChannel({ type: "agent", sessionId: onlySession });
++            }
++          }
++
+           return (
+             <div key={order.id}>
+               <button
+                 type="button"
+                 className={`tree-order ${orderActive ? "active" : ""} ${hasActiveStage ? "has-active-stage" : ""}`}
+-                onClick={() => toggleOrder(order.id)}
+-                aria-expanded={isExpanded}
++                onClick={handleOrderClick}
++                aria-expanded={only || review ? undefined : isExpanded}
++                disabled={!review && Boolean(only) && !onlySession}
+               >
+-                <ChevronRight className={`tree-chevron ${isExpanded ? "open" : ""}`} size={14} />
++                {!only && !review && (
++                  <ChevronRight className={`tree-chevron ${isExpanded ? "open" : ""}`} size={14} />
++                )}
+                 <OverflowTooltip className="tree-label" text={orderLabel} />
+-                {hasActiveStage && <div className="status-dot active" />}
++                {review && <span className="tree-review">承認待ち</span>}
++                {!review && hasActiveStage && <div className="status-dot active" />}
+               </button>
+-              <div className={`tree-stages ${isExpanded ? "open" : ""}`}>
++              <div className={`tree-stages ${isExpanded && !only && !review ? "open" : ""}`}>
+                 {order.stages.map((stage, i) => {
+                   let stageSessionID = stage.session_id;
+                   if (
+@@ -271,7 +276,7 @@ export function Sidebar() {
                      ? { type: "agent", sessionId: stageSessionID }
                      : null;
                    const info = stageStatusIcon[stage.status] || stageStatusIcon.pending;
@@ -2574,7 +3247,7 @@ index 08b1031..4b1a8c4 100644
                    const stageLabel = `${stageBaseLabel} ${i + 1}`;
  
                    return (
-@@ -300,7 +306,7 @@ export function Sidebar() {
+@@ -300,7 +305,7 @@ export function Sidebar() {
        </div>
  
        <div className="sidebar-footer">
@@ -2770,10 +3443,10 @@ index 0000000..12f8aaa
 +}
 diff --git a/ui/src/light.css b/ui/src/light.css
 new file mode 100644
-index 0000000..869ea15
+index 0000000..54d2b09
 --- /dev/null
 +++ b/ui/src/light.css
-@@ -0,0 +1,776 @@
+@@ -0,0 +1,815 @@
 +/* Light theme. Overrides noodle.css, which is written for a dark terminal look. */
 +
 +.app-layout {
@@ -3405,13 +4078,8 @@ index 0000000..869ea15
 +.input-row-field textarea {
 +  font-size: 14px;
 +}
-+.input-row-field textarea::placeholder,
-+.input-hint {
++.input-row-field textarea::placeholder {
 +  color: var(--color-text-tertiary);
-+}
-+.input-hint,
-+.input-hint kbd {
-+  font-size: 11px;
 +}
 +.app-layout :is(.btn-submit, .btn-stop, .btn-complete) {
 +  font-size: 13px;
@@ -3549,6 +4217,50 @@ index 0000000..869ea15
 +  font-family: var(--font-code);
 +  font-size: 13px;
 +  line-height: 1.6;
++}
++
++/* Plain text, so that only real buttons look like buttons */
++.feed-badge,
++.feed-badge.badge-task {
++  padding: 0;
++  background: none;
++  border: 0;
++  color: var(--color-text-secondary);
++  font-weight: 400;
++}
++.review-text-btn {
++  padding: 8px;
++  color: var(--color-text-secondary);
++}
++.review-text-btn:hover {
++  color: var(--color-text-primary);
++}
++.review-action-footer p {
++  color: var(--color-text-secondary);
++}
++.review-session-name:hover {
++  text-decoration: underline;
++}
++.feed-ended {
++  color: var(--color-text-secondary);
++}
++.feed-ended-link {
++  color: var(--color-accent);
++  font-weight: 600;
++}
++.tree-review {
++  margin-left: auto;
++  color: var(--color-accent);
++  font-size: 12px;
++}
++/* Sending turns the button into Stop; a double click must not hit it */
++.btn-stop {
++  animation: arm 0.5s;
++}
++@layer base {
++  .btn-stop {
++    animation-duration: 0.5s !important;
++  }
 +}
 diff --git a/ui/src/routes/__root.tsx b/ui/src/routes/__root.tsx
 index 1fb57a4..5061c43 100644

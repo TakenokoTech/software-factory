@@ -48,7 +48,7 @@ const stop = async () => {
   };
   // patchを当てない標準の画面は英語
   const APPROVE = /^(承認してmerge|Approve & Merge)$/;
-  const DISMISS = /^(却下|Dismiss Order)$/;
+  const DISMISS = /^(承認しない|Dismiss Order)$/;
   const click = async (id, button) => {
     await page.getByRole('tab').nth(pending().split(',').indexOf(id)).click({ timeout: 2000 }).catch(() => {});
     await page.getByText(`${id}-0-execute`, { exact: true }).waitFor({ timeout: 5000 });
@@ -117,7 +117,10 @@ const stop = async () => {
     check('動きを減らす設定でも、連打で次のmulはmergeされない', merged() === 'add,sub' && pending() === '3');
     await shot();
     await click('3', DISMISS);
-    check('却下したmulはmergeされず、worktreeが消える', (await until(() => pending() === '' && !fs.existsSync(`${repo}/.worktrees/3-0-execute`))) && merged() === 'add,sub');
+    await page.waitForTimeout(700);
+    const kept = pending() === '3';
+    await page.getByRole('button', { name: 'やめて破棄する' }).click();
+    check('「承認しない」だけでは消えず、破棄するとmulはmergeされずworktreeが消える', kept && (await until(() => pending() === '' && !fs.existsSync(`${repo}/.worktrees/3-0-execute`))) && merged() === 'add,sub');
     await shot();
     check('handoffの下書きがcheckoutに残る', fs.readFileSync(`${repo}/.noodle/handoff/mul.md`, 'utf8').startsWith('# mulを作る'));
     check('checkoutに未commitの変更がない', sh('git status --porcelain') === '');
