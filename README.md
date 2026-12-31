@@ -76,6 +76,10 @@ ChatGPT契約で使う場合は`CODEX_AUTH=device make login`。期限切れの�
 
 MulticaのSettings → Codeで**人間レビュー向けrepo**のURLを登録し、Agent Git identityを`Runtime host Git identity`にします（日本語の画面では「ランタイムホストの Git ID を使用」）。既定は`multica[bot]`なので、必ず変えます。
 
+次に、Settings → ワークフローとステータスで、バックログの「自動開始」をオフにします。v0.19で新しく作ったworkspaceはオンになっていて、担当を付けたバックログのissueがすぐに始まります。
+
+![バックログの「自動開始」](docs/images/setting-backlog.png)
+
 ### Macを常時稼働にする
 
 ```bash

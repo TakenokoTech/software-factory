@@ -80,6 +80,13 @@ sequenceDiagram
   participant A as agent
   participant F as AI操作向けfork
   participant R as 人間レビュー向けrepo
+  opt chatで依頼する
+    U->>M: やりたいことを一言で伝える
+    M->>U: agentの質問
+    U->>M: 回答
+    A->>M: backlogのissueを作る
+    U->>M: 内容を読んで未着手にする
+  end
   U->>M: issueをDeveloperに割り当てる
   A->>M: taskを受け取る
   A->>R: 最新のmainを取得
