@@ -44,8 +44,11 @@ issueからPRまで（Multica経由、`hello.txt`を1つ足すだけのissue）:
 | 1 | 16384 | issueの割り当てだけ | PRなし。指示に反して`git push`し、PRができたと思い込んだ。実行は`completed`と表示された。約13分 |
 | 2 | 16384 | commentで手順を指定 | PRなし。contextがあふれて`failed`。約16分 |
 | 3 | 32768 | commentで手順を指定 | **PRを作れた**。頼んでいない`reply.md`が入り、本文に`cat`の出力がない。PRの後にcontextがあふれて`failed`、issueは`todo`のまま。約8分 |
+| 4 | 32768 | 指示（`agents/Developer.md`）を直して、割り当てだけ | **PRを作れた**。`git push`は使わなかった。「本文のfileはrepoに入れない」に反して`pr.md`が入り、本文に「他のfileは変えていない」と事実と違うことを書いた。実行の記録と着手前のcommentはない。実行は`completed`、issueは`todo`のまま。約14分 |
 
-- この構成の`qwen3`は実用に足りないと判断した。32768では読み込みが9.4GB、swapが約8GBになった
+- 4回目で直した指示: issueの手順を先頭にした、実行するcommandと本文のfileの場所を書いた、「repoへの書き込み権限はない」という事実と違う一文を消した。試したのは1回だけ
+
+- 指示の改善でPRまでは届くが、この構成の`qwen3`のPRはそのまま信用できないと判断した。32768では読み込みが9.4GB、swapが約8GBになった
 - 「`git push`を使わない」は指示の文章だけで、強制されていない。agentのtokenでbranchをpushできる
 - contextは16kと32kの別名のmodelを`ollama create`で作って指定した。アプリの設定は変えていない
 - README手順の64000は、この`qwen3`（最大40960）では指定できない
