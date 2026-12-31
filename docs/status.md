@@ -29,7 +29,7 @@
 3. 本物のOpenAIとGitHubでの、issueからPRまでの通し（agentがissueを受け取るところまでは確認済み）
 4. 社内のGitHubでの、fork間のPR作成、ruleset、CIの起動、Multicaからのclone
 5. 実clusterでの`k8s/`
-6. k8sの招待制とSMTPの設定（`docs/k8s.md`の手順は、v0.18.0のsourceとchartを読んで書いた。実物では未実施）
+6. k8sの招待制とSMTPの設定（`docs/k8s.md`の手順は、v0.18.0のsourceとchartを読んで書いた。実物では未実施）。v0.19.2のchartは読み直していない
 
 ## 次にやること
 
