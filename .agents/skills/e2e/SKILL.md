@@ -45,6 +45,17 @@ bash .agents/skills/e2e/noodle.sh
 
 `docs/noodle.md`のbuildとbranchの手順をそのまま抜き出して実行するので、手順が壊れると失敗する。本物のNoodleの画面で、承認前にmergeされない → 承認 → 停止と再開 → 2件目の承認 → 却下 → push、と、承認画面に証拠（条件、command、出力）が出ること、証拠がなければ警告が出ること、承認を連打しても次の作業がmergeされないこと、handoffの下書きが残ることを確認し、screenshot付きの`.cache/e2e/noodle-report.html`を作る。別の版は`NOODLE_BIN=<path>`で試せる（v0.1.5のrelease版は、承認なしでmergeするので失敗する。patchを当てない標準の画面は、証拠の確認で失敗する）。
 
+### ボタンごとのシナリオ
+
+```bash
+bash .agents/skills/e2e/noodle.sh scenarios
+SCENARIO=停止 bash .agents/skills/e2e/noodle.sh scenarios   # 名前に「停止」を含むものだけ
+```
+
+`noodle/light-ui.patch`の画面を変えたときに使う。[noodle-buttons.feature](noodle-buttons.feature)（日本語のGherkin）を、`scenarios.js`がPlaywrightで実行する。cucumberは使わないので、`背景`、`シナリオアウトライン`、表、tagは書けない。約30秒。結果は`.cache/e2e/noodle-scenarios.txt`。
+
+ボタンを足したり動きを変えたりしたら、シナリオも直す。書ける文は`scenarios.js`の`STEPS`にあるものだけで、足りなければ`STEPS`に足す。押した結果は、画面の表示だけでなく、git、worktree、agentの記録などの実物で確かめる文を書く。失敗したら、表示されたdirectoryの`failed.png`と`noodle.log`を見る。最後の「押していないボタン」は漏れを探す手がかりで、合否には使わない。
+
 Codexは代用品で、GitHubは手元のbare repo。LLMによる計画と実装、PRの作成、`INSTALL.md`に沿ったskillの作成は確認しない。
 
 ## これで確認できないこと

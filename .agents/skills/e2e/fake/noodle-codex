@@ -21,6 +21,11 @@ emit('turn.started');
 const task = prompt.match(/TASK:(\w+)/);
 if (task) {
   const name = task[1];
+  // 停止と指示を試すための、終わらない作業
+  if (name === 'slow') {
+    execSync('sleep 60');
+    process.exit(0);
+  }
   const [body, want] = { add: ['a + b', 8], sub: ['a - b', 2], mul: ['a * b', 15] }[name];
   fs.writeFileSync(`${name}.js`, `module.exports = (a, b) => ${body};\n`);
   fs.writeFileSync(`${name}.test.js`, `const got = require('./${name}')(5, 3);\nconsole.log('5, 3 =>', got);\nrequire('node:assert').equal(got, ${want});\n`);

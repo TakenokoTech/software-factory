@@ -1,3 +1,16 @@
+diff --git a/internal/snapshot/snapshot_builder.go b/internal/snapshot/snapshot_builder.go
+index 5c62767..25beab1 100644
+--- a/internal/snapshot/snapshot_builder.go
++++ b/internal/snapshot/snapshot_builder.go
+@@ -109,7 +109,7 @@ func LoadSnapshot(runtimeDir string, now time.Time, state loop.LoopState) (Snaps
+ 				Extra:     cloneRawMap(stage.Extra),
+ 				SessionID: "",
+ 			}
+-			if (stage.Status == string(orderx.StageStatusActive) || stage.Status == string(orderx.StageStatusMerging)) && activeSessionID != "" {
++			if (stage.Status == "running" || stage.Status == string(orderx.StageStatusActive) || stage.Status == string(orderx.StageStatusMerging)) && activeSessionID != "" {
+ 				s.SessionID = activeSessionID
+ 			} else if sid := completedSessionByStage[orderStageKey{order.ID, s.TaskKey}]; sid != "" {
+ 				s.SessionID = sid
 diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
 index 086dfba..e718b0c 100644
 --- a/pnpm-lock.yaml
@@ -3037,7 +3050,7 @@ index 467c36a..227f095 100644
    });
  
 diff --git a/ui/src/components/Sidebar.tsx b/ui/src/components/Sidebar.tsx
-index 08b1031..10a5945 100644
+index 08b1031..df9ea52 100644
 --- a/ui/src/components/Sidebar.tsx
 +++ b/ui/src/components/Sidebar.tsx
 @@ -1,18 +1,9 @@
@@ -3167,7 +3180,7 @@ index 08b1031..10a5945 100644
              </div>
              <div className={`status-dot ${wsStatus === "connected" ? "active" : "idle"}`} />
            </button>
-@@ -208,13 +192,13 @@ export function Sidebar() {
+@@ -208,24 +192,24 @@ export function Sidebar() {
        </ul>
  
        <div className="section-label">
@@ -3183,7 +3196,11 @@ index 08b1031..10a5945 100644
            </div>
          )}
          {visibleOrders.map((order) => {
-@@ -225,7 +209,7 @@ export function Sidebar() {
+           const isExpanded = expandedOrders.has(order.id);
+-          const hasActiveStage = order.stages.some((s) => s.status === "active");
++          const hasActiveStage = order.stages.some((s) => ["active", "running"].includes(s.status));
+           const isBootstrapScheduleOrder =
+             (bootstrapScheduleRunning || bootstrapSchedulePending) &&
              order.id.toLowerCase().trim() === "schedule" &&
              isScheduleOnlyOrder(order);
            const orderLabel = isBootstrapScheduleOrder

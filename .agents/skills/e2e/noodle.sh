@@ -1,5 +1,6 @@
 #!/bin/bash
 # docs/noodle.mdの手順を抜き出して実行し、本物のNoodleの画面で承認と却下をする
+# 引数にscenariosを付けると、noodle-buttons.featureのボタンごとのシナリオを実行する
 # 別の版を試すとき: NOODLE_BIN=<noodleのpath> bash noodle.sh
 set -euo pipefail
 skill=$(cd "$(dirname "$0")" && pwd)
@@ -7,6 +8,13 @@ repo=$(cd "$skill/../../.." && pwd)
 doc="$repo/docs/noodle.md"
 cache="$repo/.cache/e2e"
 port=13747
+script=noodle
+report="$cache/noodle-report.html"
+if [ "${1:-}" = scenarios ]; then
+  script=scenarios
+  port=13800
+  report="$cache/noodle-scenarios.txt"
+fi
 
 for c in git go node pnpm curl; do
   command -v "$c" >/dev/null || { echo "$c が必要です" >&2; exit 1; }
@@ -92,4 +100,4 @@ echo "== noodle start"
 # playwrightがglobalにある環境でも読めるようにする
 NODE_PATH="${NODE_PATH:-$(npm root -g)}" PATH="$work/bin:$PATH" NOODLE_NO_BROWSER=1 \
   env -u HTTP_PROXY -u HTTPS_PROXY -u http_proxy -u https_proxy \
-  node "$skill/noodle.js" "$work" "$bin" "$port" "$cache/noodle-report.html" "$commit"
+  node "$skill/${script}.js" "$work" "$bin" "$port" "$report" "$commit"
