@@ -16,6 +16,7 @@
 | `make issue`（backlog、担当なしでできて、agentが始めないこと） | `ui.sh`（実物のMulticaのserverとcli）。不正な下書きの拒否は`run.sh`。Linuxのみ。`TARGET=k8s`は偽の`kubectl` |
 | `docs/usage.md`の画面 | 本物のMultica v0.19.2で撮影。agentのcommentと状態はDBに直接入れた例。**commentでagentがまた動くことと、agentが質問してPRのURLを書くことは未確認** |
 | `docs/multica-tabs.md` | 本物のMultica v0.19.2でownerとして撮影。各機能は動かしていない。memberで見える項目は未確認 |
+| `docs/usage.md`のchat手順の画面 | 本物のMultica v0.19.2で撮影。返事とissueはDBとCLIで入れた例（1回目の返事は実際のLLMの返事を短くしたもの）。**「Todoに移動して開始」は押していない** |
 | ProjectsのLead Agent（`Developer`）に一言で依頼 | v0.19.2、LLMはClaude Sonnet 5.6（本番はCodex）。指示を足す前は、3回とも実装前に質問し、回答後は2回ともissueを作らずchatでコードを書いた。指示を足した後の1回は、質問の後にbacklogのissueを作り、コードは変えなかった。**Codexと、issueからPRまでは未確認** |
 | バックログの「自動開始」 | v0.19.2の新しいworkspaceはオンで、担当を付けたbacklogのissueが始まる。設定画面でオフにすると実行が作られず、未着手にすると作られる（代用のCodexで確認） |
 | Noodleの画面のボタン（承認、承認しない、やり直し、破棄、停止、指示の送信、全停止、画面の移動） | `noodle.sh scenarios`。`.agents/skills/e2e/noodle-buttons.feature`（日本語のGherkin）を実行。環境は`noodle.sh`と同じ。Noodleは起動直後に終了することがまれにあり（`backlog-sync`がsignalで打ち切られる。原因は未特定）、その場合だけ1回やり直す。`/topology`の拡大と縮小、エラー画面の再試行、使い方の画面のlinkは対象外 |

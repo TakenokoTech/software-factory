@@ -1,6 +1,13 @@
 # 頼み方
 
-Multicaに依頼を書き、agentの質問に答え、GitHubでPRを承認します。agentは`Developer`の1つです。ほかのメニューや機能は使わなくて構いません。ほかの画面の説明は[Multicaのほかの画面](multica-tabs.md)にあります。
+Multicaでagentに依頼し、質問に答え、GitHubでPRを承認します。agentは`Developer`の1つです。頼み方は2つあり、どちらもissueになります。
+
+| 頼み方 | 向いている場合 |
+|---|---|
+| [chatで頼む](#chatで頼む) | 一言しか決まっていない。実装の前に内容を確かめたい |
+| [issueで頼む](#1-依頼を作る) | 内容が決まっている |
+
+ほかの画面の説明は[Multicaのほかの画面](multica-tabs.md)にあります。
 
 ```mermaid
 sequenceDiagram
@@ -17,9 +24,34 @@ sequenceDiagram
   H->>G: 証拠を確認して承認
 ```
 
+## chatで頼む
+
+対象のrepoを持つProjectを開きます。Projectの作成とrepoの登録は、管理者に頼んでください。
+
+1. 「チャット」の「Lead Agent」で`Developer`を選びます。chatは自分だけに見えます。
+
+![Lead AgentにDeveloperを選ぶ画面](images/chat-1-pick.png)
+
+2. やりたいことを一言で送ります。agentが質問を返すので、答えます。
+
+![agentの質問と回答](images/chat-2-answer.png)
+
+3. agentがバックログのissueを作ります。まだ実装は始まりません。
+
+![issueが作られたchat](images/chat-3-issue-created.png)
+
+4. issueを開いて「目的」「受け入れ条件」「対象外」を読み、よければ「Todoに移動して開始」を押します。直したい点はchatに返します。
+
+![Todoに移動して開始するボタン](images/chat-4-start.png)
+
+この後は[2. 待つ](#2-待つ)に進みます。
+
+- agentがchatでコードを書いた場合は、「コードは変えずにissueにしてください」と返します。これは指示であり、仕組みでは止まりません
+- 管理者が[バックログの「自動開始」をオフ](../README.md#画面で行う設定ownerの権限が必要)にしていないと、issueを読む前に実装が始まります
+
 ## 1. 依頼を作る
 
-最初に「Multica Projects」の案内が出たら、「あとで」を押します。このチームではProjectsを使いません。
+最初に「Multica Projects」の案内が出たら、「あとで」を押します。
 
 ![「あとで」ボタン](images/00-intro.png)
 
@@ -73,4 +105,4 @@ GitHubで次を確認します。
 
 ---
 
-画面はMultica v0.19.2のものです。agentのcommentと状態は説明用に作った例で、実際の文面は変わります。
+画面はMultica v0.19.2のものです。agentのchatの返事、comment、作られたissue、状態は説明用に入れた例で、実際の文面は変わります。
