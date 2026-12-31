@@ -31,7 +31,7 @@ if [ "$fork" != "$repo" ]; then
   [ "$(role "$fork")" = write ] || die "$fork での $bot の権限をWriteにしてください（Adminだと、rulesetを変えられます）"
 fi
 
-echo "$(gh api user --jq .login) として $repo の $branch に設定します: code ownerの承認とCI「$check」を必須化"
+echo "$(gh api user --jq .login) として $repo の $branch に設定します: code ownerの承認とCI「${check}」を必須化"
 echo "既存のbranch protectionは置き換わります。"
 [ "$fork" = "$repo" ] || echo "$fork は、ai/ で始まるbranch以外の作成、更新、削除を、admin以外に禁止します。"
 if [ "${YES:-}" != 1 ]; then read -rp "続けますか？ [y/N] " a; [ "$a" = y ] || exit 1; fi

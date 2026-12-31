@@ -7,7 +7,7 @@ if [ "$(uname)" = Darwin ]; then
     ctx=$(docker context show 2>/dev/null || true)
     case "$ctx" in
       ''|default|colima*) ;;
-      *) die "Docker（context: $ctx）を起動してから、もう一度実行してください" ;;
+      *) die "Docker（context: ${ctx}）を起動してから、もう一度実行してください" ;;
     esac
     if ! command -v docker >/dev/null || ! command -v colima >/dev/null; then
       command -v brew >/dev/null || die "Homebrewを先に入れてください: https://brew.sh"

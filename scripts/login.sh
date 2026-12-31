@@ -21,7 +21,7 @@ elif [ "${CODEX_AUTH:-api-key}" = device ]; then
 else
   feed "OpenAI API key" codex login --with-api-key
 fi
-feed "GitHub token（$GH_HOST）" gh auth login --hostname "$GH_HOST" \
+feed "GitHub token（${GH_HOST}）" gh auth login --hostname "$GH_HOST" \
   --git-protocol https --with-token --insecure-storage
 
 run_agent bash -euc '

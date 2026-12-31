@@ -18,7 +18,7 @@ done
 
 mkdir -p "$cache"
 work=$(mktemp -d "$cache/ui.XXXXXX")
-echo "== build（log: $work）"
+echo "== build（log: ${work}）"
 [ -d "$src" ] || git -c advice.detachedHead=false clone -q --depth 1 --branch "v$MULTICA_VERSION" https://github.com/multica-ai/multica.git "$src"
 (cd "$src/server" && go build -o ../../bin/multica-server ./cmd/server && go build -o ../../bin/multica-migrate ./cmd/migrate)
 (cd "$src" && pnpm install --frozen-lockfile && REMOTE_API_URL="http://localhost:$API_PORT" pnpm --filter @multica/web build) >"$work/build.log" 2>&1
