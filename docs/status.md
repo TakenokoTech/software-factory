@@ -15,7 +15,8 @@
 | `docs/noodle.md`の手順（`noodle start`から画面での承認、連打の防止、停止と再開、pushまで。承認画面の証拠と、証拠がないときの警告を含む） | `.agents/skills/e2e/noodle.sh`。Linuxのみ。実物の`noodle`（main 82d2921 + `noodle/light-ui.patch`）と実物の画面。Codexは決まった動作をする代用品、GitHubは手元のbare repo |
 | `make issue`（backlog、担当なしでできて、agentが始めないこと） | `ui.sh`（実物のMulticaのserverとcli）。不正な下書きの拒否は`run.sh`。Linuxのみ。`TARGET=k8s`は偽の`kubectl` |
 | Noodleの画面のボタン（承認、承認しない、やり直し、破棄、停止、指示の送信、全停止、画面の移動） | `noodle.sh scenarios`。`.agents/skills/e2e/noodle-buttons.feature`（日本語のGherkin）を実行。環境は`noodle.sh`と同じ。Noodleは起動直後に終了することがまれにあり（`backlog-sync`がsignalで打ち切られる。原因は未特定）、その場合だけ1回やり直す。`/topology`の拡大と縮小、エラー画面の再試行、使い方の画面のlinkは対象外 |
-| `noodle/skills/evidence.md`の形で実行したcommandを、承認画面が読めること | 実物のCodex 0.180.0が残した記録をtestに使用（APIは手元の代用品）。Claudeの形式は手書きの例だけ。本物のLLMが指示どおりに証拠を残すかは未確認 |
+| `noodle/skills/evidence.md`の形で実行したcommandを、承認画面が読めること | 実物のCodex 0.180.0が残した記録をtestに使用（APIは手元の代用品）。Claudeの形式は下の行で確認。Codexで本物のLLMが指示どおりに証拠を残すかは未確認 |
+| 本物のLLM（Claude Sonnet 5.6）で、小さな作業1件をschedule → 実装 → 証拠 → 画面で承認 → mergeまで通すこと。証拠は指示どおりの形で3条件ぶん残った | 2026-12-31に1回だけ手で実行。Noodleの確認なしのmode（`bypassPermissions`）は使わず、toolとcommandを絞るwrapperを挟んだ。`schedule` skillは今の形式に書き直したもの。schedulerの2回目以降は呼んでいない |
 | `noodle/skills/handoff`の保存先とcommand、下書きが残ること | `noodle.sh`。下書きの中身を書くのは代用品なので、LLMが書く下書きの質は未確認 |
 | `k8s-deploy` | 偽の`docker`、`kubectl`。manifestの生成は実物の`kubectl kustomize` |
 

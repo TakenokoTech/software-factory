@@ -37,6 +37,13 @@ printf '%s\n' .noodle/ .worktrees .noodle.toml todos.md >> .git/info/exclude
 
 続けて[INSTALL.md](https://github.com/poteto/noodle/blob/82d2921c52370f23f29086de81ccfb600939c037/INSTALL.md)の手順3、5、6で`.noodle.toml`、skill、`todos.md`を作り、手順4（`.gitignore`）は飛ばします。skillはcommitしてから`noodle start`で始めます。
 
+`schedule` skillには、次の形式をそのまま書きます。この版の`noodle schema orders`は失敗し（`schema metadata missing`）、agentへの指示に入るschemaも空です。`examples/`のskillは古い形式（`status`、`task_key`）で、そのままではordersが拒否され、作業が始まりません。
+
+```json
+{"orders": [{"id": "1", "title": "項目名", "rationale": "理由",
+  "stages": [{"do": "execute", "with": "claude", "model": "<model>", "runtime": "process", "prompt": "項目の全文"}]}]}
+```
+
 - `mode`は`supervised`のままにし、起動時に開く画面（既定は`http://localhost:3000`）の「レビュー」で証拠を見て承認する（次の節）
 - 使わない間は止める。承認を待つ間もschedulerのagentが起動し続け、tokenを使う。止めても承認待ちは残る
 - `sprites` runtimeはcodeを社外のVMへ送るので使わない
