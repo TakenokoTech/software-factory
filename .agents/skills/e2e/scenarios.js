@@ -111,7 +111,16 @@ const run = async (browser, s, i) => {
   const results = [];
   const queue = scenarios.map((s, i) => [s, i]).filter(([s]) => s.name.includes(process.env.SCENARIO || ''));
   await Promise.all(Array.from({ length: 4 }, async () => {
-    for (let next; (next = queue.shift()); ) results[next[1]] = await run(browser, ...next);
+    for (let next; (next = queue.shift()); ) {
+      const [scenario, i] = next;
+      let r = await run(browser, scenario, i);
+      // Noodleは起動直後にbacklog-syncがsignalで打ち切られて終了することがまれにある（原因は未特定）
+      if (r.error?.startsWith('「起動」') && /backlog\.sync.*signal/.test(read(`${work}/s${i}/noodle.log`))) {
+        console.log(`  Noodleの起動に失敗したのでやり直す: ${scenario.name}`);
+        r = await run(browser, scenario, i + 100);
+      }
+      results[i] = r;
+    }
   }));
   await browser.close();
   const done = results.filter(Boolean);
