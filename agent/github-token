@@ -56,6 +56,11 @@ async function main() {
   for (const [k, v] of Object.entries({ GH_HOST, REPO, FORK_REPO, GITHUB_APP_ID })) {
     if (!v) throw new Error(`${k} がありません`);
   }
+  // AppのURLを表示する。App IDと鍵の確認を兼ねる
+  if (process.argv.includes('--app-url')) {
+    console.log((await call('GET', '/app')).html_url);
+    return;
+  }
   // 古いtokenが残っていると、失敗しても正常に見える
   for (const f of ['write', 'pr']) fs.rmSync(`${dir}/${f}`, { force: true });
   const once = process.argv.includes('--once');

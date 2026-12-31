@@ -8,12 +8,52 @@ command -v gh >/dev/null || die "ghを入れて、自分のアカウントで gh
 
 branch=$(gh api "repos/$repo" --jq .default_branch)
 
+# 足りないファイルを追加するPRを、自分のアカウントで作る。mergeは人が行う
+propose_files() {
+  local me head=software-factory/protect-setup a url ci=
+  me=$(gh api user --jq .login)
+  url=$(gh api "repos/$repo/pulls?state=open&head=${repo%%/*}:$head" --jq '.[0].html_url // empty')
+  [ -z "$url" ] || die "先にこのPRをmergeして、もう一度 make protect を実行してください: $url"
+  gh api "repos/$repo/contents/.github/workflows?ref=$branch" >/dev/null 2>&1 || ci=1
+
+  echo "$repo にCODEOWNERSがありません。次のファイルを追加するPRを作れます。"
+  echo "  .github/CODEOWNERS（承認できる人: @${me}）"
+  [ -z "$ci" ] || echo "  .github/workflows/$check.yml（CIがないので、必ず成功する仮のjob「${check}」）"
+  if [ "${YES:-}" != 1 ]; then read -rp "PRを作りますか？ [y/N] " a; [ "$a" = y ] || exit 1; fi
+
+  gh api -X POST "repos/$repo/git/refs" -f ref="refs/heads/$head" \
+    -f sha="$(gh api "repos/$repo/git/ref/heads/$branch" --jq .object.sha)" >/dev/null \
+    || die "branch $head を作れません。前回の残りがあれば、削除してください"
+  add() {
+    gh api -X PUT "repos/$repo/contents/$1" -f message="Add $1" -f branch="$head" \
+      -f content="$(printf '%s\n' "$2" | base64 | tr -d '\n')" >/dev/null \
+      || die "$1 を追加できません。workflowの追加には gh auth refresh -h $GH_HOST -s workflow が要ります。そのあと branch $head を削除して、やり直してください"
+  }
+  add .github/CODEOWNERS "* @$me"
+  body="make protect の準備です。CODEOWNERSの人だけが承認できるようになります。"
+  if [ -n "$ci" ]; then
+    add ".github/workflows/$check.yml" "name: $check
+on: pull_request
+permissions: {}
+jobs:
+  \"$check\":
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo '仮のCIです。本物のテストに置き換えてください'"
+    body="$body
+**$check.yml は必ず成功する仮のCIです。テストはしていません。本物のテストに置き換えてください。**"
+  fi
+  url=$(gh api -X POST "repos/$repo/pulls" -f title="make protect の準備" -f head="$head" -f base="$branch" -f body="$body" --jq .html_url)
+  echo "作成: $url"
+  die "このPRをmergeしてから、もう一度 make protect を実行してください（今は保護がないので、そのままmergeできます）"
+}
+
 # CODEOWNERSがないと「code ownerの承認を必須」は何も要求しないので、先に確かめる
 found=
 for f in .github/CODEOWNERS CODEOWNERS docs/CODEOWNERS; do
   owners=$(gh api "repos/$repo/contents/$f?ref=$branch" -H 'Accept: application/vnd.github.raw' 2>/dev/null) && { found=$f; break; }
 done
-[ -n "$found" ] || die "$repo の $branch にCODEOWNERSがありません。.github/CODEOWNERS に「* @人のuser名」を足してmergeしてください"
+[ -n "$found" ] || propose_files
 printf '%s\n' "$owners" | awk '
   { sub(/#.*/, ""); gsub(/\r/, "") }
   NF == 0 { next }

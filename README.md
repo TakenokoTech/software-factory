@@ -15,7 +15,7 @@ make login     # tokenとGitHub Appの鍵を登録し、Developer agentを作る
 make protect   # 人の承認とCI通過をmergeの条件にする
 ```
 
-`make protect`の前に、人間レビュー向けrepoのdefault branchに`.github/CODEOWNERS`を置きます。
+`make protect`には、人間レビュー向けrepoのdefault branchの`.github/CODEOWNERS`が必要です。ない場合は、`make protect`が追加するPRを作れるので、mergeしてからもう一度実行します（CIもなければ、仮のCIを一緒に足します）。private repoでbranch protectionを使うには、GitHubの有料プランが必要です。
 
 ```
 * @<人のGitHub user名> @<もう一人>
@@ -65,7 +65,7 @@ agentはGitHub Appとして操作します。**GitHub App**は、人のアカウ
 
 ### GitHub Appを作る
 
-GitHubの画面で行います。
+Macの端末で`make login`すると、ダイアログが順に出て、必要なページを開きます。下は、SSHで行う場合や、手で作る場合の手順です。
 
 1. Settings → Developer settings → GitHub Apps → **New GitHub App**（organizationのrepoなら、organizationのSettingsから）
 2. 名前とHomepage URLを入れ、**Webhook**の「Active」を外す

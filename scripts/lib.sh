@@ -53,10 +53,12 @@ load_app_key() {
     || die "GitHub Appの秘密鍵を読めません。make login で登録してください（SSHで入った場合は security unlock-keychain が要ることがあります）"
   export GITHUB_APP_KEY
 }
-start_token() {
+try_token() {
   load_app_key
-  dc up -d --force-recreate --wait --wait-timeout 60 token || {
-    dc logs --tail 5 token >&2
+  dc up -d --force-recreate --wait --wait-timeout 60 token || { dc logs --tail 5 token >&2; return 1; }
+}
+start_token() {
+  try_token || {
     die "GitHubのtokenを作れません。GITHUB_APP_ID、秘密鍵、Appのinstall先を確認してください"
   }
 }

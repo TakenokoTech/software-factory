@@ -114,6 +114,8 @@ for f in corrupt badsql; do
   [ "$(sql 'select v from e2e')" = current ] || fail "$f のrestoreでDBが変わりました"
   ok "$f.sql.gz を拒否し、DBは変わらない"
 done
+# restoreは失敗したとき、serviceの準備を待たずに終わる
+for _ in $(seq 30); do make -s status >/dev/null 2>&1 && break; sleep 2; done
 make -s status >/dev/null || fail "restoreの失敗後にserviceが戻っていません"
 ok "失敗後もserviceは稼働"
 
@@ -125,6 +127,8 @@ reject() {
   ok "$why は拒否"
 }
 reject "CODEOWNERSがない" E2E_CODEOWNERS=
+[ "$(sed 's|.*/contents/||' setup.files | tr '\n' ' ')" = ".github/CODEOWNERS .github/workflows/test.yml " ] || fail "CODEOWNERSを追加するPRを作りません"
+ok "CODEOWNERSと仮のCIを追加するPRを作り、保護は設定しない"
 reject "Appがowner" 'E2E_CODEOWNERS=* @owner @factory[bot]'
 reject "ownerのない行がある" $'E2E_CODEOWNERS=* @owner\n/src/'
 reject "「*」の行がない" 'E2E_CODEOWNERS=/src/ @owner'

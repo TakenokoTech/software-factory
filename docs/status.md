@@ -64,6 +64,8 @@ issueからPRまで（Multica経由、`hello.txt`を1つ足すだけのissue）:
 | agentがtokenのvolumeに書けず、秘密鍵を持たないこと。GitHubに届かないときに`unhealthy`になること | 実物のComposeで確認 |
 | keychainへの保存と読み出し（2048bitの鍵） | このMacで、試験用の鍵を使って確認 |
 | `run.sh`（start、login、鍵とtoken、network分離、backup、restore、protect、credential helper、`open-pr`、`make issue`） | このMacで`e2e: OK`。tokenの発行、Multica、Codex、`gh`、`git`は代用品 |
+| `make login`のダイアログの順番と、開くURL | `osascript`、`open`、`security`、`docker`を代用品にして確認。**実物のダイアログとGitHubの画面は未確認** |
+| `make protect`がCODEOWNERSと仮のCIのPRを作ること | 偽の`gh`で確認。実物のGitHubでは未確認 |
 | `ui.sh`（直した版）、`shellcheck` | **未実行** |
 | 本物のGitHub AppでのtokenとPR作成、k8s | **未確認** |
 
