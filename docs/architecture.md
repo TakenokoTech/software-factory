@@ -20,6 +20,7 @@ flowchart LR
 
 - `frontend`と`postgres`は`default`、`agent`は`agents`、`backend`は両方のnetworkに参加します。agentはDBに届きません
 - agentの外向き通信は制限していません
+- `OLLAMA_MODEL`を指定すると、LLMはOpenAIの代わりにMac（VMの外）のOllama（`host.docker.internal:11434`）になります
 
 ## k8s（社内オンプレ）
 

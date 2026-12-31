@@ -14,7 +14,9 @@ feed() {
 
 echo "機械アカウント（$(get BOT_EMAIL)）のtokenを入力します。自分のtokenは使わないでください。"
 feed "Multica token (mul_...)" multica --profile container login --token
-if [ "${CODEX_AUTH:-api-key}" = device ]; then
+if [ -n "$(get OLLAMA_MODEL)" ]; then
+  say "Ollama（$(get OLLAMA_MODEL)）を使うので、OpenAIの認証は飛ばします"
+elif [ "${CODEX_AUTH:-api-key}" = device ]; then
   dc run --rm --no-deps agent codex login --device-auth
 else
   feed "OpenAI API key" codex login --with-api-key

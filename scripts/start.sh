@@ -36,6 +36,10 @@ fi
 mail='^[^@, ]+@[^@, ]+$'
 want OWNER_EMAIL "自分のメールアドレス" "$mail"
 want BOT_EMAIL "機械アカウントのメールアドレス" "$mail"
+[ -z "${OLLAMA_MODEL:-}" ] || put OLLAMA_MODEL "$OLLAMA_MODEL"
+m=$(get OLLAMA_MODEL)
+[[ "$m" =~ ^[A-Za-z0-9_./:-]*$ ]] || die "OLLAMA_MODEL の形式が違います: $m"
+[[ "$m" != *cloud* ]] || die "cloudのmodelはコードが外部に送られるので使えません: $m"
 
 if ! docker info >/dev/null 2>&1; then
   command -v colima >/dev/null || die "Dockerが起動していません"
@@ -66,6 +70,7 @@ wait_ready
 
 say "agentのimageを用意します"
 dc build agent
+codex_config
 
 if run_agent bash -c 'test -f ~/.provisioned' </dev/null 2>/dev/null; then
   dc up -d agent

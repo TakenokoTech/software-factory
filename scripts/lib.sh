@@ -56,6 +56,17 @@ in_agent() {
   else dc exec -T agent "$@"; fi
 }
 
+# .envにOLLAMA_MODELがあれば、agentのCodexをMacのOllamaに向ける
+codex_config() {
+  local m; m=$(get OLLAMA_MODEL)
+  [ -n "$m" ] || return 0
+  printf '%s\n' "model = \"$m\"" 'model_provider = "local"' 'web_search = "disabled"' '' \
+    '[model_providers.local]' 'name = "Ollama"' \
+    'base_url = "http://host.docker.internal:11434/v1"' 'wire_api = "responses"' '' \
+    '[analytics]' 'enabled = false' '' '[otel]' 'metrics_exporter = "none"' |
+    run_agent sh -c 'mkdir -p "$HOME/.codex" && cat > "$HOME/.codex/config.toml"'
+}
+
 ready() { curl -fsS -m 5 "http://localhost:$(p=${PORT:-$(get PORT)}; echo "${p:-8080}")/readyz" >/dev/null 2>&1; }
 wait_ready() {
   local i

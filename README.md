@@ -80,6 +80,19 @@ MulticaのSettings → Codeで**人間レビュー向けrepo**のURLを登録し
 
 ![バックログの「自動開始」](docs/images/setting-backlog.png)
 
+### MacのOllamaを使う（OpenAIの料金をかけない）
+
+agentのLLMを、同じMacで動かすOllama（0.13.3以降）に変えます。**Macの構成だけです。** k8sは対応していません。
+
+1. contextを64000以上にします。VRAMが24GiB未満のMacは既定が4000で、agentの指示が入りません。Ollamaのアプリは設定画面、commandで起動する場合は`OLLAMA_CONTEXT_LENGTH=64000 ollama serve`です
+2. `ollama pull <model>`で、tool呼び出しに対応したmodelを取得します
+3. `OLLAMA_MODEL=<model> make start`を実行します。値は`.env`に残ります。初めての場合は続けて`make login`します（OpenAIのkeyは聞かれません）
+
+- containerからは`host.docker.internal:11434`で接続します。届かない場合にOllamaを`0.0.0.0`で待ち受けさせると、同じnetworkの人が認証なしで使えるので、firewallで絞ってください
+- agentはOllamaの管理APIにも届くので、modelの削除などができます
+- cloudのmodelは、コードが外部に送られるので指定できません
+- OpenAIに戻すには、`.env`の`OLLAMA_MODEL`の行を消し、`docker compose -p software-factory exec agent rm /home/agent/.codex/config.toml`を実行して、`make login`します
+
 ### Macを常時稼働にする
 
 ```bash
