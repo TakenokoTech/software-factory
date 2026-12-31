@@ -52,7 +52,7 @@ bash .agents/skills/e2e/noodle.sh scenarios
 SCENARIO=停止 bash .agents/skills/e2e/noodle.sh scenarios   # 名前に「停止」を含むものだけ
 ```
 
-`noodle/light-ui.patch`の画面を変えたときに使う。[noodle-buttons.feature](noodle-buttons.feature)（日本語のGherkin）を、`scenarios.js`がPlaywrightで実行する。cucumberは使わないので、`背景`、`シナリオアウトライン`、表、tagは書けない。約30秒。結果は`.cache/e2e/noodle-scenarios.txt`。
+`noodle/light-ui.patch`の画面を変えたときに使う。[noodle-buttons.feature](noodle-buttons.feature)（日本語のGherkin）を、`scenarios.js`がPlaywrightで実行する（2件ずつ同時）。多く同時に起動すると、起動直後のprocessが打ち切られて失敗することがあった。cucumberは使わないので、`背景`、`シナリオアウトライン`、表、tagは書けない。約40秒。結果は`.cache/e2e/noodle-scenarios.txt`。
 
 ボタンを足したり動きを変えたりしたら、シナリオも直す。書ける文は`scenarios.js`の`STEPS`にあるものだけで、足りなければ`STEPS`に足す。押した結果は、画面の表示だけでなく、git、worktree、agentの記録などの実物で確かめる文を書く。失敗したら、表示されたdirectoryの`failed.png`と`noodle.log`を見る。最後の「押していないボタン」は漏れを探す手がかりで、合否には使わない。
 

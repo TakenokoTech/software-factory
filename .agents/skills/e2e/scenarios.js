@@ -110,7 +110,7 @@ const run = async (browser, s, i) => {
   const browser = await chromium.launch();
   const results = [];
   const queue = scenarios.map((s, i) => [s, i]).filter(([s]) => s.name.includes(process.env.SCENARIO || ''));
-  await Promise.all(Array.from({ length: 4 }, async () => {
+  await Promise.all(Array.from({ length: 2 }, async () => {
     for (let next; (next = queue.shift()); ) {
       const [scenario, i] = next;
       let r = await run(browser, scenario, i);
