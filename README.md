@@ -11,7 +11,7 @@ serverは[Multica](https://github.com/multica-ai/multica)、agentはCodex CLI。
 
 ```bash
 make start     # ツールの導入、VM・server起動、agent imageのbuild
-make login     # 機械アカウントのtokenを登録し、Developer agentを作る
+make login     # 機械アカウントのtokenを登録し、RefinerとDeveloperのagentを作る
 make protect   # 人の承認とCI通過をmergeの条件にする
 ```
 

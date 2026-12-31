@@ -101,6 +101,7 @@ const psql = (sql) => spawnSync('docker', ['exec', 'sf-ui-pg', 'psql', '-tA', '-
       await page.goto(`${web}/e2e/agents`);
       await page.getByText('すべてのエージェント').first().click();
       await see('Developer');
+      await see('Refiner');
       await see('オンライン');
     });
     await step('make issueのissueは、担当を決めるまで始まらない', async () => {
@@ -136,6 +137,32 @@ const psql = (sql) => spawnSync('docker', ['exec', 'sf-ui-pg', 'psql', '-tA', '-
       if (started !== '1') throw new Error('agentがtaskを開始しません');
       await page.goto(`${web}/e2e/issues/E2E-2`);
       await see(title);
+    });
+    await step('Refinerに頼み、ブロック中のissueにcommentで答えると、Refinerがまた動く', async () => {
+      const asked = '一覧にCSV出力ボタンを追加';
+      await page.goto(`${web}/e2e/issues`);
+      await button('新規タスク').click();
+      const dialog = page.getByRole('dialog').last();
+      await dialog.locator('[contenteditable=true]').first().click();
+      await page.keyboard.type(asked);
+      await dialog.getByText('担当者').first().click();
+      await page.getByText('Refiner', { exact: true }).last().click();
+      await dialog.getByRole('button', { name: 'タスクを作成' }).click();
+      const tasks = (extra = '') => Number(psql(`select count(*) from agent_task_queue q join issue i on i.id = q.issue_id where i.title = '${asked}' ${extra}`));
+      const wait = async (f, what) => {
+        for (let i = 0; i < 90; i++) { if (f()) return; await page.waitForTimeout(1000); }
+        throw new Error(what);
+      };
+      // 代用のCodexはすぐ失敗する。実行と再試行が落ち着いてから答える
+      await wait(() => tasks() >= 1 && tasks("and q.status in ('queued','dispatched','running')") === 0, '最初の実行が終わりません');
+      await page.waitForTimeout(5000);
+      // Developerが質問して止まった状態でも、commentで動くことを確かめる
+      psql(`update issue set status = 'blocked' where title = '${asked}'`);
+      await page.goto(`${web}/e2e/issues/E2E-3`);
+      await page.locator('[contenteditable=true]').last().click();
+      await page.keyboard.type('OK');
+      await page.keyboard.press('Control+Enter');
+      await wait(() => tasks('and q.trigger_comment_id is not null') >= 1, 'commentで次の実行が作られません');
     });
   } catch (e) {
     failure = e.message.split('\n')[0];

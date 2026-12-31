@@ -80,6 +80,10 @@ sequenceDiagram
   participant A as agent
   participant F as AI操作向けfork
   participant R as 人間レビュー向けrepo
+  opt 一言の依頼
+    U->>M: issueをRefinerに割り当てる
+    M->>U: Refinerの質問と、まとめた依頼内容
+  end
   U->>M: issueをDeveloperに割り当てる
   A->>M: taskを受け取る
   A->>R: 最新のmainを取得
