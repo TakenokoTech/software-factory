@@ -9,13 +9,13 @@
 | `start`、`login`、agentへの指示の反映、稼働確認、`backup`、agentからDBへ届かないこと | 代用imageと偽のMultica server（`.env`削減とRancher Desktop対応より前） |
 | `.env`削減とRancher Desktop対応後の`start` | 偽の`docker`、`colima` |
 | `protect`（CODEOWNERSの検査を含む） | 偽の`gh`。GitHubがこの設定で承認をどう扱うかは未確認 |
-| UIでのログイン、招待、token作成、issueの割り当て、実物の`login.sh`と`agents.sh` | `.agents/skills/e2e/ui.sh`（v0.18.0をsourceからbuildしたserverとweb、実物の`multica`と`codex`）。Linuxのみ。`gh`と`git`は代用品 |
+| UIでのログイン、招待、token作成、issueの割り当て、実物の`login.sh`と`agents.sh` | `.agents/skills/e2e/ui.sh`（v0.19.2をsourceからbuildしたserverとweb、実物の`multica`と`codex`）。Linuxのみ。`gh`と`git`は代用品 |
 | start、login、agentへの指示の反映、network分離、backup、restore、protect | `.agents/skills/e2e/run.sh`（実物のDockerとPostgres、代用のMultica・Codex・`gh`）。Linuxのみ |
 | `open-pr`（forkへのpushとPR作成） | 実物の`git`と手元のrepo、偽の`gh`。APIの引数はGHES 3.17〜3.19の仕様と照合 |
 | `docs/noodle.md`の手順（`noodle start`から画面での承認、連打の防止、停止と再開、pushまで。承認画面の証拠と、証拠がないときの警告を含む） | `.agents/skills/e2e/noodle.sh`。Linuxのみ。実物の`noodle`（main 82d2921 + `noodle/light-ui.patch`）と実物の画面。Codexは決まった動作をする代用品、GitHubは手元のbare repo |
 | `make issue`（backlog、担当なしでできて、agentが始めないこと） | `ui.sh`（実物のMulticaのserverとcli）。不正な下書きの拒否は`run.sh`。Linuxのみ。`TARGET=k8s`は偽の`kubectl` |
-| `docs/usage.md`の画面 | 本物のMultica v0.18.0で撮影。agentのcommentと状態はDBに直接入れた例。**commentでagentがまた動くことと、agentが質問してPRのURLを書くことは未確認** |
-| `docs/multica-tabs.md` | 本物のMultica v0.18.0でownerとして撮影。各機能は動かしていない。memberで見える項目は未確認 |
+| `docs/usage.md`の画面 | 本物のMultica v0.19.2で撮影。agentのcommentと状態はDBに直接入れた例。**commentでagentがまた動くことと、agentが質問してPRのURLを書くことは未確認** |
+| `docs/multica-tabs.md` | 本物のMultica v0.19.2でownerとして撮影。各機能は動かしていない。memberで見える項目は未確認 |
 | Noodleの画面のボタン（承認、承認しない、やり直し、破棄、停止、指示の送信、全停止、画面の移動） | `noodle.sh scenarios`。`.agents/skills/e2e/noodle-buttons.feature`（日本語のGherkin）を実行。環境は`noodle.sh`と同じ。Noodleは起動直後に終了することがまれにあり（`backlog-sync`がsignalで打ち切られる。原因は未特定）、その場合だけ1回やり直す。`/topology`の拡大と縮小、エラー画面の再試行、使い方の画面のlinkは対象外 |
 | `noodle/skills/evidence.md`の形で実行したcommandを、承認画面が読めること | 実物のCodex 0.180.0が残した記録をtestに使用（APIは手元の代用品）。Claudeの形式は下の行で確認。Codexで本物のLLMが指示どおりに証拠を残すかは未確認 |
 | 本物のLLM（Claude Sonnet 5.6）で、小さな作業1件をschedule → 実装 → 証拠 → 画面で承認 → mergeまで通すこと。証拠は指示どおりの形で3条件ぶん残った | 2026-12-31に1回だけ手で実行。Noodleの確認なしのmode（`bypassPermissions`）は使わず、toolとcommandを絞るwrapperを挟んだ。`schedule` skillは今の形式に書き直したもの。schedulerの2回目以降は呼んでいない |

@@ -19,6 +19,10 @@ sequenceDiagram
 
 ## 1. 依頼を作る
 
+最初に「Multica Projects」の案内が出たら、「あとで」を押します。このチームではProjectsを使いません。
+
+![「あとで」ボタン](images/00-intro.png)
+
 「新規タスク」を押します。
 
 ![「新規タスク」ボタン](images/01-new.png)
@@ -69,4 +73,4 @@ GitHubで次を確認します。
 
 ---
 
-画面はMultica v0.18.0のものです。agentのcommentと状態は説明用に作った例で、実際の文面は変わります。
+画面はMultica v0.19.2のものです。agentのcommentと状態は説明用に作った例で、実際の文面は変わります。
