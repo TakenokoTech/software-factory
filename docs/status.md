@@ -19,7 +19,7 @@
 | `docs/usage.md`のchat手順の画面 | 本物のMultica v0.19.2で撮影。返事とissueはDBとCLIで入れた例（1回目の返事は実際のLLMの返事を短くしたもの）。**「Todoに移動して開始」は押していない** |
 | ProjectsのLead Agent（`Developer`）に一言で依頼 | v0.19.2、LLMはClaude Sonnet 5.6（本番はCodex）。指示を足す前は、3回とも実装前に質問し、回答後は2回ともissueを作らずchatでコードを書いた。指示を足した後の1回は、質問の後にbacklogのissueを作り、コードは変えなかった。**Codexと、issueからPRまでは未確認** |
 | バックログの「自動開始」 | v0.19.2の新しいworkspaceはオンで、担当を付けたbacklogのissueが始まる。設定画面でオフにすると実行が作られず、未着手にすると作られる（代用のCodexで確認） |
-| `OLLAMA_MODEL`でのOllama利用 | Codex 0.180.0が生成した設定で代用のserverの`/v1/responses`を呼ぶことを確認。`namespace`型のtoolをOllamaが扱うことはsourceで確認。**本物のOllamaとmodel、Mac、containerからの接続、Multica経由の実行は未確認** |
+| `OLLAMA_MODEL`でのOllama利用 | Codex 0.180.0が生成した設定で代用のserverの`/v1/responses`を呼ぶことを確認。`namespace`型のtoolをOllamaが扱うことはsourceで確認。Linux上の本物のOllama 0.40.26と`qwen3:4b`（CPUのみ、context 64000）で、Codexがcommandを呼んでfileを1つ作れた（応答2回で4分と9分）。**Mac、containerからの接続、Multica経由の実行は未確認** |
 | Noodleの画面のボタン（承認、承認しない、やり直し、破棄、停止、指示の送信、全停止、画面の移動） | `noodle.sh scenarios`。`.agents/skills/e2e/noodle-buttons.feature`（日本語のGherkin）を実行。環境は`noodle.sh`と同じ。Noodleは起動直後に終了することがまれにあり（`backlog-sync`がsignalで打ち切られる。原因は未特定）、その場合だけ1回やり直す。`/topology`の拡大と縮小、エラー画面の再試行、使い方の画面のlinkは対象外 |
 | `noodle/skills/evidence.md`の形で実行したcommandを、承認画面が読めること | 実物のCodex 0.180.0が残した記録をtestに使用（APIは手元の代用品）。Claudeの形式は下の行で確認。Codexで本物のLLMが指示どおりに証拠を残すかは未確認 |
 | 本物のLLM（Claude Sonnet 5.6）で、小さな作業1件をschedule → 実装 → 証拠 → 画面で承認 → mergeまで通すこと。証拠は指示どおりの形で3条件ぶん残った | 2026-12-31に1回だけ手で実行。Noodleの確認なしのmode（`bypassPermissions`）は使わず、toolとcommandを絞るwrapperを挟んだ。`schedule` skillは今の形式に書き直したもの。schedulerの2回目以降は呼んでいない |
