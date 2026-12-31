@@ -1,21 +1,35 @@
 # 頼み方
 
-Multicaで使う操作は「作る」「答える」「止める」の3つです。ほかのメニューや機能は使わなくて構いません。承認はGitHubで行います。
+Multicaに依頼を書き、agentの質問に答え、GitHubでPRを承認します。agentは`Developer`の1つです。ほかのメニューや機能は使わなくて構いません。
 
 ```mermaid
-flowchart LR
-  A[Multica<br>新規タスク] --> B[担当者にDeveloper] --> C[GitHub<br>PRの証拠を見て承認]
+sequenceDiagram
+  actor H as 依頼者
+  participant M as Multica
+  participant D as Developer
+  participant G as GitHub
+  H->>M: 依頼を作る（担当者はDeveloper）
+  M->>D: 開始
+  D->>M: 決まらない点があれば質問
+  H->>M: commentで回答
+  D->>G: PRを作る
+  D->>M: PRのURLをcomment
+  H->>G: 証拠を確認して承認
 ```
 
-## 1. 頼む
+## 1. 依頼を作る
 
-1. Multicaで「新規タスク」を押す
-2. 下の形で書く
-3. 「担当者」で`Developer`を選び、「タスクを作成」を押す
+「新規タスク」を押します。
+
+![「新規タスク」ボタン](images/01-new.png)
+
+1行目にやりたいことを書き、「担当者」で`Developer`を選んで「タスクを作成」を押します。
+
+![担当者にDeveloperを選んだ作成画面](images/02-create.png)
+
+一言でも頼めますが、次の2つを書くと質問が減り、結果も確認しやすくなります。
 
 ```
-タイトル: 何をするか1行で
-
 ## 目的
 なぜ必要か
 
@@ -23,28 +37,36 @@ flowchart LR
 - 何をすると、どうなれば完了か（実行して確かめられる形で）
 ```
 
-状態が「バックログ」だと、担当者がいても始まりません。「未着手」にすると始まります。
+状態は「未着手」のままにします。「バックログ」にすると始まりません。
 
-## 2. 待つ、答える
+## 2. 待つ
 
-| 状態 | すること |
-|---|---|
-| 進行中 | 待つ。agentは着手前に、変えるfileとtestの方法をcommentする |
-| ブロック中 | agentの質問にcommentで答える |
-| PRのURLがcommentされた | 3へ進む |
+作業中は画面の上に「Developer が作業中」と出ます。着手前に、変えるfileとtestの方法がcommentされます。
 
-担当が`Developer`のissueにcommentすると、agentがまた動きます。
+止めるときは、赤枠の「停止」を押します。
 
-## 3. 承認する
+![作業中の画面と停止ボタン](images/03-running.png)
 
-PRはGitHubで確認します。
+## 3. 質問に答える
+
+決まらない点があると、agentは質問を書いて「ブロック中」にします。下の欄に答えを書いて送ると、作業が再開します。
+
+![質問への回答を書いた画面](images/04-answer.png)
+
+## 4. PRを確認して承認する
+
+PRのURLがcommentされたら、開きます。
+
+![PRのURLがcommentされた画面](images/05-done.png)
+
+GitHubで次を確認します。
 
 1. 受け入れ条件ごとに、実行したcommandと出力があるか。「未確認」の条件はないか
 2. 差分に、頼んでいないfileや、消したり弱めたりしたtestがないか
 3. 承認してmergeする（CODEOWNERSの人だけ）
 
-直してほしい点は、issueのcommentに書きます。
+直してほしい点は、issueのcommentに書きます。担当が`Developer`のissueにcommentすると、agentがまた動きます。
 
-## 止める
+---
 
-issueの画面で、実行中のagentの「停止」（または「実行をキャンセル」）を押します。
+画面はMultica v0.18.0のものです。agentのcommentと状態は説明用に作った例で、実際の文面は変わります。
