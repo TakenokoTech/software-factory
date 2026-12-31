@@ -47,7 +47,7 @@ bash .agents/skills/e2e/noodle.sh # docs/noodle.mdかnoodle/に触れたとき
 - 個人の試行錯誤はNoodle、チームの仕事はMultica: つなぐのはPRと、人が確認して作るissue（`make issue`）。Noodleには渡し先のtokenを置かない。Noodleには複数人の権限とcontainerの隔離がない
 - 承認する人には、差分より先に証拠を見せる: agentの要約ではなく、実行したcommandと出力の記録を出す。差分も残す（testを弱めた変更は、実行結果では分からない）
 - 承認はCODEOWNERSの人に限る: 承認数だけでは、機械アカウントが人のPRを承認できる
-- agentはRefinerとDeveloperの2つ: Refinerは一言の依頼を質問で要件にする。Developerへの引き渡しは人が行う（読まずに実装が始まらないように）。計画とレビューは`agents/optional/`に分けてある
+- agentはDeveloperの1つから: 計画とレビューは`agents/optional/`に分けてある
 - 隔離の境界はcontainer: Multica daemonはLinuxのCodexをsandboxなし（`danger-full-access`）で動かす
 - k8sは社内オンプレ。CIとGitOpsは使わず、`make k8s-deploy`で手元から反映する
 - k8sのログインは招待制のメール確認コード。Multicaに汎用OIDCがなく、会社のmailboxがOktaで守られているため、Googleログインやproxyは足さない
