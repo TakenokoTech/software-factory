@@ -1,6 +1,6 @@
 # 頼み方
 
-Multicaに依頼を書き、agentの質問に答え、GitHubでPRを承認します。agentは`Developer`の1つです。ほかのメニューや機能は使わなくて構いません。
+Multicaに依頼を書き、agentの質問に答え、GitHubでPRを承認します。agentは`Developer`の1つです。ほかのメニューや機能は使わなくて構いません。ほかの画面の説明は[Multicaのほかの画面](multica-tabs.md)にあります。
 
 ```mermaid
 sequenceDiagram
