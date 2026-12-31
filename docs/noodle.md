@@ -56,7 +56,7 @@ git add .agents/skills/execute && git commit -m "Leave evidence for review"
 2. commandが本当にその条件を確かめているか。出力の値は正しいか
 3. 差分の一覧に、頼んでいないfileや、消したり弱めたりしたtestがないか
 
-- 出力と成否は、agentの報告ではなくNoodleが残した記録です。どのcommandを証拠と呼ぶかはagentが決めるので、2は人が見ます
+- 出力と成否は、agentの報告ではなくNoodleが残した記録です。どのcommandを証拠と呼ぶかはagentが決めるので、2は人が見ます。agentは同じuserで動くので、記録の改ざんまでは防げません
 - 証拠がない、commitより前に実行した、commitしていない変更が残っているときは警告が出ます。警告があっても承認はできます
 - 「修正を依頼」は続きから直す操作ではありません。worktreeとbranchを消し、schedulerが作り直しを決めます。証拠が足りないだけなら、worktreeで自分で動かして確かめる方が早く済みます
 - 画像は出せません。見た目の変更は、worktreeで動かして確かめます
