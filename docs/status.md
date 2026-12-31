@@ -1,4 +1,4 @@
-# 検証状況と未決事項（2026-12-31）
+# 検証状況と未決事項（2027-01-01）
 
 ## 確認できたこと
 
@@ -19,26 +19,50 @@
 | `docs/usage.md`のchat手順の画面 | 本物のMultica v0.19.2で撮影。返事とissueはDBとCLIで入れた例（1回目の返事は実際のLLMの返事を短くしたもの）。**「Todoに移動して開始」は押していない** |
 | ProjectsのLead Agent（`Developer`）に一言で依頼 | v0.19.2、LLMはClaude Sonnet 5.6（本番はCodex）。指示を足す前は、3回とも実装前に質問し、回答後は2回ともissueを作らずchatでコードを書いた。指示を足した後の1回は、質問の後にbacklogのissueを作り、コードは変えなかった。**Codexと、issueからPRまでは未確認** |
 | バックログの「自動開始」 | v0.19.2の新しいworkspaceはオンで、担当を付けたbacklogのissueが始まる。設定画面でオフにすると実行が作られず、未着手にすると作られる（代用のCodexで確認） |
-| `OLLAMA_MODEL`でのOllama利用 | Codex 0.180.0が生成した設定で代用のserverの`/v1/responses`を呼ぶことを確認。`namespace`型のtoolをOllamaが扱うことはsourceで確認。Linux上の本物のOllama 0.40.26と`qwen3:4b`（CPUのみ、context 64000）で、Codexがcommandを呼んでfileを1つ作れた（応答2回で4分と9分）。**Mac、containerからの接続、Multica経由の実行は未確認** |
+| `OLLAMA_MODEL`でのOllama利用 | Codex 0.180.0が生成した設定で代用のserverの`/v1/responses`を呼ぶことを確認。`namespace`型のtoolをOllamaが扱うことはsourceで確認。Linux上の本物のOllama 0.40.26と`qwen3:4b`（CPUのみ、context 64000）で、Codexがcommandを呼んでfileを1つ作れた（応答2回で4分と9分）。Macとcontainerからの接続、Multica経由は下の「Mac実機」 |
 | Noodleの画面のボタン（承認、承認しない、やり直し、破棄、停止、指示の送信、全停止、画面の移動） | `noodle.sh scenarios`。`.agents/skills/e2e/noodle-buttons.feature`（日本語のGherkin）を実行。環境は`noodle.sh`と同じ。Noodleは起動直後に終了することがまれにあり（`backlog-sync`がsignalで打ち切られる。原因は未特定）、その場合だけ1回やり直す。`/topology`の拡大と縮小、エラー画面の再試行、使い方の画面のlinkは対象外 |
 | `noodle/skills/evidence.md`の形で実行したcommandを、承認画面が読めること | 実物のCodex 0.180.0が残した記録をtestに使用（APIは手元の代用品）。Claudeの形式は下の行で確認。Codexで本物のLLMが指示どおりに証拠を残すかは未確認 |
 | 本物のLLM（Claude Sonnet 5.6）で、小さな作業1件をschedule → 実装 → 証拠 → 画面で承認 → mergeまで通すこと。証拠は指示どおりの形で3条件ぶん残った | 2026-12-31に1回だけ手で実行。Noodleの確認なしのmode（`bypassPermissions`）は使わず、toolとcommandを絞るwrapperを挟んだ。`schedule` skillは今の形式に書き直したもの。schedulerの2回目以降は呼んでいない |
 | `noodle/skills/handoff`の保存先とcommand、下書きが残ること | `noodle.sh`。下書きの中身を書くのは代用品なので、LLMが書く下書きの質は未確認 |
 | `k8s-deploy` | 偽の`docker`、`kubectl`。manifestの生成は実物の`kubectl kustomize` |
 
+## Mac実機
+
+2026-12-31に実施。M1、memory 16GB、Rancher Desktop（VMは約9GB）、Ollama 0.40.16の`qwen3`（8B）。
+
+| 対象 | 結果 |
+|---|---|
+| `make start` | v0.18.0からv0.19.2への更新とagentのimageのbuildができた。DBの中身は残った（事前に`make backup`） |
+| `make login` | github.comで成功。GitHubのtokenは**機械アカウントではなく本人のfine-grained token**、対象は試験用のprivate repo 1つ |
+| containerからOllama | Ollamaが`127.0.0.1`で待ち受けたまま、`host.docker.internal:11434`に届く |
+| bash 3.2 | 変数の直後の全角文字で`unbound variable`になる不具合を直した。直した後の`run.sh`は流していない |
+
+issueからPRまで（Multica経由、`hello.txt`を1つ足すだけのissue）:
+
+| 回 | context | 依頼 | 結果 |
+|---|---|---|---|
+| 1 | 16384 | issueの割り当てだけ | PRなし。指示に反して`git push`し、PRができたと思い込んだ。実行は`completed`と表示された。約13分 |
+| 2 | 16384 | commentで手順を指定 | PRなし。contextがあふれて`failed`。約16分 |
+| 3 | 32768 | commentで手順を指定 | **PRを作れた**。頼んでいない`reply.md`が入り、本文に`cat`の出力がない。PRの後にcontextがあふれて`failed`、issueは`todo`のまま。約8分 |
+
+- この構成の`qwen3`は実用に足りないと判断した。32768では読み込みが9.4GB、swapが約8GBになった
+- 「`git push`を使わない」は指示の文章だけで、強制されていない。agentのtokenでbranchをpushできる
+- contextは16kと32kの別名のmodelを`ollama create`で作って指定した。アプリの設定は変えていない
+- README手順の64000は、この`qwen3`（最大40960）では指定できない
+
 ## 未確認
 
-1. Mac実機での`make start`
-2. `agent/Dockerfile`のbuild
-3. 本物のOpenAIとGitHubでの、issueからPRまでの通し（agentがissueを受け取るところまでは確認済み）
+1. OpenAIのmodelでの、issueからPRまで
+2. 一言の依頼からPRまで（chatで質問 → issue → PR）
+3. 機械アカウントでの`make login`と、`make protect`のあとの承認
 4. 社内のGitHubでの、fork間のPR作成、ruleset、CIの起動、Multicaからのclone
 5. 実clusterでの`k8s/`
 6. k8sの招待制とSMTPの設定（`docs/k8s.md`の手順は、v0.18.0のsourceとchartを読んで書いた。実物では未実施）。v0.19.2のchartは読み直していない
 
 ## 次にやること
 
-1. Mac実機で`make start`を通す
-2. `make login`、`make protect`のあと、機械アカウントの承認でmergeできないことを確かめ、試験用repoの小さなissueをPRまで通す
+1. OpenAIのmodelで、試験用repoの小さな依頼を一言でPRまで通す
+2. 機械アカウント（またはGitHub App。未対応）に切り替え、`make protect`のあと、そのアカウントの承認でmergeできないことを確かめる
 3. 業務repoをつなぐ前に、agentの外向き通信の扱いを決める
 
 ## 未解決の問題
@@ -46,6 +70,8 @@
 - ログインはOktaを直接通らない（招待制のメール確認コード）。domain外の招待とpasskeyは、運用で守る
 - code ownerが1人だと、その人のPRをmergeできない
 - agentの外向き通信が無制限
+- READMEは2つのrepoに1つのfine-grained tokenを使う前提だが、repoの持ち主が違うと扱えない可能性がある（未確認）
+- 個人アカウントのrepoではcollaboratorがWriteになるので、READMEのRead / Writeの分け方はorganizationが必要
 - DBのchecksumとreplicaがない。backupの失敗は通知されない
 - 他人の`ai/<user名>/`にもpushできる。分けるにはrulesetを人ごとに作る
 
