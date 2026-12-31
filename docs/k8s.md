@@ -13,8 +13,11 @@ commandはrepoのrootで実行します。構成は[architecture.md](architectur
 ```bash
 kubectl create namespace multica-agents
 kubectl -n multica-agents create secret generic agent-dev \
-  --from-file=multica=k8s/multica.token --from-file=openai=k8s/openai.token --from-file=github=k8s/github.token
+  --from-file=multica=k8s/multica.token --from-file=openai=k8s/openai.token \
+  --from-file=github-app-key=k8s/github-app.pem
 ```
+
+GitHubは[READMEの手順](../README.md#github-appを作る)でAppを作ります。秘密鍵はSecretに入れ、podの中の`token` containerにだけ渡します。keychainは使いません。Secretを作ったら、`k8s/github-app.pem`は削除して構いません。
 
 deploy:
 
@@ -22,7 +25,7 @@ deploy:
 make k8s-deploy
 ```
 
-初回はGitHubのIPも聞かれます（例: `10.1.2.3/32`）。agentはprivate IPへの通信を止めてあるので、ここで指定したIPの443だけを許可します。IPが変わったら`.env`の`GH_CIDR`を直してdeployし直します。
+初回はApp IDとGitHubのIPも聞かれます（例: `10.1.2.3/32`）。agentはprivate IPへの通信を止めてあるので、ここで指定したIPの443だけを許可します。IPが変わったら`.env`の`GH_CIDR`を直してdeployし直します。
 
 差分を表示して確認したあと、imageをbuildしてpushし（tagはcommit ID）、適用して`agents/*.md`を反映します。戻すときは、前のcommitをcheckoutして同じcommandを実行します。nodeがarm64なら`PLATFORM=linux/arm64`を付けます。
 

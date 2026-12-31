@@ -30,8 +30,8 @@ jq="$repo/.cache/e2e/jq-$arch"
 [ -x "$jq" ] || { curl -fsSL -o "$jq" "https://github.com/jqlang/jq/releases/download/jq-1.8.1/jq-linux-$arch"; chmod +x "$jq"; }
 
 cp "$jq" agent/jq
-cp "$skill"/fake/multica "$skill"/fake/codex "$skill"/fake/git agent/
-cp "$skill/fake/gh" agent/gh
+mkdir -p .cache && cp agent/github-token .cache/e2e-real-github-token
+cp "$skill"/fake/multica "$skill"/fake/codex "$skill"/fake/git "$skill"/fake/github-token agent/
 cp "$skill/fake/Dockerfile" agent/Dockerfile
 sed -i.bak 's/^CODEX_VERSION=.*/CODEX_VERSION=e2e/' versions.env
 docker build -q -t sf-e2e-server:"v$(sed -n 's/^MULTICA_VERSION=//p' versions.env)" -f "$skill/fake/server.Dockerfile" "$skill/fake" >/dev/null
@@ -58,6 +58,7 @@ trap cleanup EXIT
 step "準備"; ok "代用のimageと .cache/e2e/ の作業用copyを用意"
 
 export OWNER_EMAIL=owner@example.com BOT_EMAIL=bot@example.com WORKSPACE=e2e GH_HOST=ghe.example.com REPO=e2e/target FORK_REPO=e2e/target-ai
+export GITHUB_APP_ID=1 GITHUB_APP_KEY='e2e dummy PRIVATE KEY'
 
 step start;  ./scripts/start.sh </dev/null
 grep -qE '^JWT_SECRET=[0-9a-f]{64}$' .env || fail "JWT_SECRETが生成されていません"
@@ -67,8 +68,8 @@ ok "POSTGRES_PASSWORDを生成（hex 48桁）"
 case $(ls -l .env) in -rw-------*) ;; *) fail ".envを他のuserが読めます" ;; esac
 ok ".envは本人だけが読める"
 secrets=$(grep -E '^(JWT_SECRET|POSTGRES_PASSWORD)=' .env)
-step login;  printf 'mul_e2e\nsk-e2e\nghp_e2e\n' | ./scripts/login.sh
-ok "偽のtoken 3つを標準入力で登録"
+step login;  printf 'mul_e2e\nsk-e2e\n' | ./scripts/login.sh
+ok "偽のtoken 2つを標準入力で登録し、GitHubのtokenを作るcontainerを起動"
 step restart; make -s stop && ./scripts/start.sh </dev/null
 [ "$(grep -E '^(JWT_SECRET|POSTGRES_PASSWORD)=' .env)" = "$secrets" ] || fail "再startでsecretが変わりました"
 ok "再startしてもsecretは同じ"
@@ -76,6 +77,17 @@ step status; make -s status
 ok "serverとagentが稼働"
 dc exec -T agent cat /home/agent/agents/Developer | cmp - agents/Developer.md || fail "agentへの指示が反映されていません"
 ok "agentへの指示が agents/Developer.md と一致"
+
+step "GitHub Appの鍵とtoken"
+[ "$(dc exec -T agent cat /var/lib/github-token/pr)" = fake-pr ] || fail "agentがtokenを読めません"
+ok "agentはtokenを読める"
+if dc exec -T agent sh -c 'echo x > /var/lib/github-token/pr' 2>/dev/null; then fail "agentがtokenを書き換えられます"; fi
+ok "agentはtokenを書き換えられない"
+if dc exec -T agent sh -c 'test -e /run/secrets/github_app_key || env | grep -q "PRIVATE KEY"'; then fail "agentに秘密鍵が渡っています"; fi
+ok "agentに秘密鍵は渡らない"
+docker run --rm -v "$work:/src:ro" node:24-trixie-slim node /src/.agents/skills/e2e/fake/github-api-test.js /src/.cache/e2e-real-github-token \
+  || fail "github-tokenが想定どおりに動きません"
+ok "実物の github-token が、鍵で署名してrepoごとに権限を分けたtokenを要求する（GitHub APIは代用品）"
 
 step "network分離"
 dc exec -T agent getent hosts backend >/dev/null || fail "agentからbackendを引けません"
@@ -106,7 +118,6 @@ make -s status >/dev/null || fail "restoreの失敗後にserviceが戻ってい�
 ok "失敗後もserviceは稼働"
 
 step protect
-export BOT_GITHUB=factory-bot
 reject() {
   local why=$1; shift
   if env "$@" YES=1 ./scripts/protect.sh >/dev/null 2>&1; then fail "$why でも保護を設定しました"; fi
@@ -114,12 +125,10 @@ reject() {
   ok "$why は拒否"
 }
 reject "CODEOWNERSがない" E2E_CODEOWNERS=
-reject "機械アカウントがowner" 'E2E_CODEOWNERS=* @owner @Factory-Bot'
+reject "Appがowner" 'E2E_CODEOWNERS=* @owner @factory[bot]'
 reject "ownerのない行がある" $'E2E_CODEOWNERS=* @owner\n/src/'
 reject "「*」の行がない" 'E2E_CODEOWNERS=/src/ @owner'
 reject "teamがowner" 'E2E_CODEOWNERS=* @org/team'
-reject "機械アカウントがレビュー向けにWrite" 'E2E_CODEOWNERS=* @owner' E2E_ROLE_REPO=write
-reject "機械アカウントがforkのAdmin" 'E2E_CODEOWNERS=* @owner' E2E_ROLE_FORK=admin
 reject "GitHubがerrorを返す" 'E2E_CODEOWNERS=* @owner' E2E_CODEOWNERS_ERRORS=1
 E2E_CODEOWNERS='* @owner  # 人' YES=1 ./scripts/protect.sh
 for want in '"contexts": \["test"\]' '"required_approving_review_count": 1' '"require_code_owner_reviews": true' \
@@ -135,6 +144,19 @@ ok "forkは ai/ 以外のbranchを禁止"
 E2E_CODEOWNERS='* @owner' YES=1 ./scripts/protect.sh >/dev/null
 [ -e ruleset.updated ] || fail "2回目でrulesetが重複します"
 ok "再実行はrulesetを更新する"
+
+step credential-helper
+(
+  export HOME="$work/crhome" TOKEN_DIR="$work/tokens"
+  mkdir -p "$HOME" "$TOKEN_DIR"; echo W > "$TOKEN_DIR/write"; echo R > "$TOKEN_DIR/pr"
+  git config --global factory.host ghe.example.com; git config --global factory.fork e2e/target-ai
+  git config --global credential.https://ghe.example.com.helper "$work/agent/git-credential-factory"
+  git config --global credential.https://ghe.example.com.useHttpPath true
+  pw() { printf 'protocol=https\nhost=ghe.example.com\npath=%s\n\n' "$1" | GIT_TERMINAL_PROMPT=0 git credential fill 2>/dev/null | sed -n 's/^password=//p'; }
+  [ "$(pw e2e/Target-AI.git)" = W ] || fail "forkにpush用のtokenを返しません"
+  [ "$(pw e2e/target.git)" = R ] || fail "レビュー向けrepoに読み取り用のtoken以外を返します"
+)
+ok "forkにはpush用、レビュー向けrepoには読み取り用のtokenを返す"
 
 step open-pr
 (

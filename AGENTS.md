@@ -41,12 +41,13 @@ bash .agents/skills/e2e/noodle.sh # docs/noodle.mdかnoodle/に触れたとき
 ## 決めたことと理由
 
 - Multica: チームへ広げるときに、役割とagentごとの実行権限がある。Symphonyは評価用prototype、Fabroは権限の区別がない
-- 機械アカウントで認証: agentは自分のtokenを読める。また、agentが作ったPRを同じアカウントでは承認できない
+- GitHubはGitHub Appで認証: PRの作者がbotになり、人が承認できる。秘密鍵は`token` container（k8sはsidecar）だけに渡し、agentには1時間で切れるtokenを渡す
+- Multicaは機械アカウントで認証: agentは自分のtokenを読める
 - mergeの関門はGitHubのbranch protection: Multicaの工程はagentの判断で進められ、強制にならない
 - agentはAI操作向けforkにだけ書ける: 人間レビュー向けrepoはReadなので、PRを通さない経路がない。branchは`ai/issue/<ID>`、pushとPRは`agent/open-pr`に任せる
 - 個人の試行錯誤はNoodle、チームの仕事はMultica: つなぐのはPRと、人が確認して作るissue（`make issue`）。Noodleには渡し先のtokenを置かない。Noodleには複数人の権限とcontainerの隔離がない
 - 承認する人には、差分より先に証拠を見せる: agentの要約ではなく、実行したcommandと出力の記録を出す。差分も残す（testを弱めた変更は、実行結果では分からない）
-- 承認はCODEOWNERSの人に限る: 承認数だけでは、機械アカウントが人のPRを承認できる
+- 承認はCODEOWNERSの人に限る: 承認数だけでは、botが人のPRを承認できる
 - agentはDeveloperの1つから: 計画とレビューは`agents/optional/`に分けてある
 - 隔離の境界はcontainer: Multica daemonはLinuxのCodexをsandboxなし（`danger-full-access`）で動かす
 - k8sは社内オンプレ。CIとGitOpsは使わず、`make k8s-deploy`で手元から反映する

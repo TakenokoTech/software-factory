@@ -37,6 +37,28 @@ want_github() {
   want FORK_REPO "AI操作向けfork（OWNER/REPO。分けないならREPOと同じ値）" '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$'
   GH_HOST=$(get GH_HOST) REPO=$(get REPO) FORK_REPO=$(get FORK_REPO)
   export GH_HOST
+  # 1つのtokenが扱えるのは、同じownerのrepoだけ
+  [ "$(printf %s "${REPO%%/*}" | tr '[:upper:]' '[:lower:]')" = "$(printf %s "${FORK_REPO%%/*}" | tr '[:upper:]' '[:lower:]')" ] \
+    || die "REPO と FORK_REPO は同じownerにしてください"
+}
+
+# GitHub Appの秘密鍵。Macのkeychainに保管し、tokenを作るcontainerにだけ渡す
+KEY_SERVICE=software-factory-github-app
+KEY_ACCOUNT=${COMPOSE_PROJECT_NAME:-software-factory}
+load_app_key() {
+  if [ -z "${GITHUB_APP_KEY:-}" ] && command -v security >/dev/null; then
+    GITHUB_APP_KEY=$(security find-generic-password -s "$KEY_SERVICE" -a "$KEY_ACCOUNT" -w 2>/dev/null | base64 -d) || GITHUB_APP_KEY=
+  fi
+  [[ "${GITHUB_APP_KEY:-}" == *"PRIVATE KEY"* ]] \
+    || die "GitHub Appの秘密鍵を読めません。make login で登録してください（SSHで入った場合は security unlock-keychain が要ることがあります）"
+  export GITHUB_APP_KEY
+}
+start_token() {
+  load_app_key
+  dc up -d --force-recreate --wait --wait-timeout 60 token || {
+    dc logs --tail 5 token >&2
+    die "GitHubのtokenを作れません。GITHUB_APP_ID、秘密鍵、Appのinstall先を確認してください"
+  }
 }
 
 # TARGET=k8s のとき、cluster側のDBとagentを扱う

@@ -11,7 +11,7 @@ serverは[Multica](https://github.com/multica-ai/multica)、agentはCodex CLI。
 
 ```bash
 make start     # ツールの導入、VM・server起動、agent imageのbuild
-make login     # 機械アカウントのtokenを登録し、Developer agentを作る
+make login     # tokenとGitHub Appの鍵を登録し、Developer agentを作る
 make protect   # 人の承認とCI通過をmergeの条件にする
 ```
 
@@ -21,7 +21,7 @@ make protect   # 人の承認とCI通過をmergeの条件にする
 * @<人のGitHub user名> @<もう一人>
 ```
 
-承認できるのはここに書いた人だけになり、機械アカウントの承認は数えません。自分のPRは自分で承認できないので、**ownerが1人だと、その人が作ったPRはmergeできません。**
+承認できるのはここに書いた人だけになります。agentのPRの作者は`<App名>[bot]`なので、ownerが承認できます。自分のPRは自分で承認できないので、**ownerが1人だと、その人が作ったPRはmergeできません。**
 
 `make start`は何度実行しても構いません。Macの再起動後もこれだけで全体が戻ります。
 他のコマンドは`make`で一覧できます。
@@ -29,7 +29,8 @@ make protect   # 人の承認とCI通過をmergeの条件にする
 ### 用意するもの
 
 - Apple siliconのMac、macOS 26以降、Homebrew
-- 自分とは別のGitHub機械アカウント（自分のtokenでPRを作ると、自分では承認できません）
+- GitHub App（下の「GitHub Appを作る」）
+- Multicaの機械アカウントにするメールアドレス（自分とは別のもの）
 - 壊れてもよい試験用repoと、そのAI操作向けfork（CIでテストが走るもの）
 
 ### Rancher Desktopを使う場合
@@ -44,12 +45,14 @@ make protect   # 人の承認とCI通過をmergeの条件にする
 
 社内のGitHub Enterprise Serverを前提にします（3.17〜3.19のAPI仕様で確認）。agentはAI操作向けforkにpushし、人間レビュー向けrepoへPRを出します。
 
-| repo | `.env` | 機械アカウントのrole |
-|---|---|---|
-| 人間レビュー向け | `REPO` | **Read** |
-| AI操作向けfork | `FORK_REPO` | Write |
+agentはGitHub Appとして操作します。**GitHub App**は、人のアカウントとは別のtool用の身分です。**秘密鍵**は、Appのtokenを何度でも作れるファイルです。秘密鍵は`token` containerだけが持ち、agentには1時間で切れるtokenだけを渡します（30分ごとに作り直します）。
 
-tokenの権限は2つのrepoに同じものが付くので、差はroleで付けます。`make protect`はroleを確かめたうえで、`REPO`にbranch protectionを、`FORK_REPO`に「`ai/`で始まるbranch以外は変更禁止（adminを除く）」のrulesetを設定します。**forkで他のbranchを使っている人は、pushできなくなります。**
+| repo | `.env` | agentが受け取るtokenの権限 |
+|---|---|---|
+| 人間レビュー向け | `REPO` | Contentsは**読み取りだけ**、Pull requestsは読み書き |
+| AI操作向けfork | `FORK_REPO` | 上に加えて、push用のtoken（Contentsの読み書き） |
+
+2つのrepoは、同じownerに置きます。`make protect`は`REPO`にbranch protectionを、`FORK_REPO`に「`ai/`で始まるbranch以外は変更禁止（adminを除く）」のrulesetを設定します。**forkで他のbranchを使っている人は、pushできなくなります。**
 
 | branch | 使う人 |
 |---|---|
@@ -58,17 +61,31 @@ tokenの権限は2つのrepoに同じものが付くので、差はroleで付け
 
 - 必須にするCIが、forkからのPRで動くことを確かめる。動かないとmergeできない。`pull_request_target`は、agentのcodeをsecretが見える状態で動かしうるので使わない
 - 社内CAの証明書が要る場合は、`agent/ca/`に`.crt`を置いてcommitする
-- forkを分けない場合は、`FORK_REPO`に`REPO`と同じ値を入れ、機械アカウントをWriteにする
+- forkを分けない場合は、`FORK_REPO`に`REPO`と同じ値を入れる。agentはそのrepoに書けるので、`make protect`が必須
+
+### GitHub Appを作る
+
+GitHubの画面で行います。
+
+1. Settings → Developer settings → GitHub Apps → **New GitHub App**（organizationのrepoなら、organizationのSettingsから）
+2. 名前とHomepage URLを入れ、**Webhook**の「Active」を外す
+3. Repository permissionsで、**Contents**と**Pull requests**を「Read and write」にする。ほかは付けない
+4. 「Only on this account」で作り、表示された**App ID**を控える
+5. **Generate a private key**で、秘密鍵（`.pem`）をdownloadする
+6. **Install App**で、「Only select repositories」を選び、`REPO`と`FORK_REPO`だけに入れる
 
 ### make loginで聞かれるもの
 
-| token | 作る場所 | 権限 |
+| 聞かれるもの | 作る場所 | 権限 |
 |---|---|---|
-| Multica | 機械アカウントでログイン → Settings → Developer access → API tokens | role `member` |
+| Multicaのtoken | 機械アカウントでログイン → Settings → Developer access → API tokens | role `member` |
 | OpenAI API key | OpenAIのdashboard | 利用上限を設定しておく |
-| GitHub | 機械アカウントのtoken | 下の2つのrepoのみ。Contents・Pull requestsのRead and write（fine-grained tokenが使えないserverでは`repo`と`read:org`） |
+| GitHub AppのApp ID | Appの設定画面 | 上の「GitHub Appを作る」 |
+| 秘密鍵（`.pem`）のpath | 同上 | Macのkeychainに保存します。保存後、ファイルは削除して構いません |
 
 Multicaのtokenの有効期限は既定で90日です。切れるとagentが止まるので、期限前に作り直して`make login`します。
+
+秘密鍵はkeychainから読み、`make start`と`make login`のときに`token` containerへ渡します。container内（DockerのVM）には、containerを消すまで残ります。SSHで入ったMacでkeychainを読めない場合は、`security unlock-keychain`を実行してください。
 
 ChatGPT契約で使う場合は`CODEX_AUTH=device make login`。期限切れのときも`make login`をやり直します。
 
@@ -115,7 +132,7 @@ sudo pmset -a sleep 0 disksleep 0 autorestart 1
 ## 守りの範囲
 
 - agentは非rootのcontainerで動き、backendとだけ通信できます。DBには届かず、Dockerのsocketも渡しません。
-- agentは登録したtokenを読めます。tokenの権限が、そのままagentの権限です。
+- agentはMulticaとOpenAIのtokenを読めます。GitHubは、1時間で切れるtokenだけを読めます。秘密鍵は読めません。
 - **外部への通信は制限していません。** 業務repoをつなぐ前に扱いを決めてください。
 - mergeの関門はGitHubのbranch protectionで強制します。計画の承認などMultica上の工程は、強制ではありません。
 

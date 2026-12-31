@@ -18,9 +18,11 @@ RUN npm install -g "@openai/codex@${CODEX_VERSION}"
 RUN curl -fsSL "https://github.com/multica-ai/multica/releases/download/v${MULTICA_VERSION}/multica_linux_${TARGETARCH}.tar.gz" \
   | tar -xz -C /usr/local/bin multica
 
-COPY --chmod=755 open-pr /usr/local/bin/
+COPY --chmod=755 open-pr github-token git-credential-factory /usr/local/bin/
+COPY --chmod=755 gh-wrapper /usr/local/bin/gh
 
-RUN useradd --create-home --uid 10001 agent
+RUN useradd --create-home --uid 10001 agent \
+ && install -d -o agent -g agent -m 700 /var/lib/github-token
 USER agent
 WORKDIR /home/agent
 CMD ["multica", "--profile", "container", "daemon", "start", "--foreground", "--no-auto-update"]

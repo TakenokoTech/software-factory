@@ -1,0 +1,76 @@
+#!/usr/bin/env node
+// GitHub Appの秘密鍵から、1時間で切れるtokenを作り直し続ける。鍵はこのcontainerだけが持つ
+//   write: pushに使う（FORK_REPOのContents: write）
+//   pr:    cloneとPRに使う（REPOとFORK_REPOのContents: read、Pull requests: write）
+// REPOとFORK_REPOが同じ場合は、両方とも同じ権限のtokenになる
+'use strict';
+const crypto = require('crypto');
+const fs = require('fs');
+
+const { GH_HOST, REPO, FORK_REPO, GITHUB_APP_ID } = process.env;
+const keyFile = process.env.KEY_FILE || '/run/secrets/github_app_key';
+const dir = process.env.TOKEN_DIR || '/var/lib/github-token';
+const api = process.env.GITHUB_API_URL ||
+  (GH_HOST === 'github.com' ? 'https://api.github.com' : `https://${GH_HOST}/api/v3`);
+
+const b64 = (v) => Buffer.from(JSON.stringify(v)).toString('base64url');
+function jwt() {
+  const now = Math.floor(Date.now() / 1000);
+  const data = `${b64({ alg: 'RS256', typ: 'JWT' })}.${b64({ iat: now - 60, exp: now + 540, iss: GITHUB_APP_ID })}`;
+  return `${data}.${crypto.sign('RSA-SHA256', Buffer.from(data), fs.readFileSync(keyFile)).toString('base64url')}`;
+}
+
+async function call(method, path, body) {
+  const res = await fetch(api + path, {
+    method,
+    headers: { authorization: `Bearer ${jwt()}`, accept: 'application/vnd.github+json', 'user-agent': 'software-factory' },
+    body: body && JSON.stringify(body),
+    signal: AbortSignal.timeout(30000),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`${method} ${path}: ${res.status} ${json.message || ''}`);
+  return json;
+}
+
+async function refresh() {
+  const { id } = await call('GET', `/repos/${FORK_REPO}/installation`);
+  const name = (r) => r.split('/')[1];
+  const same = REPO.toLowerCase() === FORK_REPO.toLowerCase();
+  const both = { contents: 'write', pull_requests: 'write' };
+  const kinds = {
+    write: { repositories: [name(FORK_REPO)], permissions: same ? both : { contents: 'write' } },
+    pr: {
+      repositories: same ? [name(REPO)] : [name(REPO), name(FORK_REPO)],
+      permissions: same ? both : { contents: 'read', pull_requests: 'write' },
+    },
+  };
+  for (const [kind, body] of Object.entries(kinds)) {
+    const { token } = await call('POST', `/app/installations/${id}/access_tokens`, body);
+    fs.writeFileSync(`${dir}/${kind}.tmp`, token, { mode: 0o600 });
+    fs.renameSync(`${dir}/${kind}.tmp`, `${dir}/${kind}`);
+  }
+  console.log(`${new Date().toISOString()} tokenを更新しました`);
+}
+
+async function main() {
+  for (const [k, v] of Object.entries({ GH_HOST, REPO, FORK_REPO, GITHUB_APP_ID })) {
+    if (!v) throw new Error(`${k} がありません`);
+  }
+  // 古いtokenが残っていると、失敗しても正常に見える
+  for (const f of ['write', 'pr']) fs.rmSync(`${dir}/${f}`, { force: true });
+  const once = process.argv.includes('--once');
+  for (;;) {
+    let wait = 30 * 60;
+    try {
+      await refresh();
+    } catch (e) {
+      if (once) throw e;
+      console.error(`${new Date().toISOString()} tokenを作れません: ${e.message}`);
+      wait = 60;
+    }
+    if (once) return;
+    await new Promise((r) => setTimeout(r, wait * 1000));
+  }
+}
+
+main().catch((e) => { console.error(e.message); process.exit(1); });

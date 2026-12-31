@@ -7,6 +7,7 @@ want K8S_IMAGE "agentのimageの送り先（例: registry.example.com/team/facto
 want WORKSPACE "workspaceのslug" '^[a-z0-9-]+$'
 want BOT_EMAIL "機械アカウントのメールアドレス" '^[^@, ]+@[^@, ]+$'
 want_github
+want GITHUB_APP_ID "GitHub AppのApp ID（Client IDでも可）" '^[A-Za-z0-9.]+$'
 want GH_CIDR "GitHubのIP（CIDR。例: 10.1.2.3/32）" '^[0-9.]+/[0-9]+$'
 ctx=$(get K8S_CONTEXT) image=$(get K8S_IMAGE)
 k() { kubectl --context "$ctx" "$@"; }
@@ -22,7 +23,7 @@ images:
 configMapGenerator:
   - name: factory
     namespace: multica-agents
-    literals: ["workspace=$(get WORKSPACE)", "bot-email=$(get BOT_EMAIL)", "gh-host=$GH_HOST", "repo=$REPO", "fork=$FORK_REPO"]
+    literals: ["workspace=$(get WORKSPACE)", "bot-email=$(get BOT_EMAIL)", "gh-host=$GH_HOST", "repo=$REPO", "fork=$FORK_REPO", "github-app-id=$(get GITHUB_APP_ID)"]
 YAML
 # k8s/agent.yaml はprivate IPへの通信を止めるので、社内のGitHubだけ足す
 cat > .cache/k8s/github.yaml <<YAML

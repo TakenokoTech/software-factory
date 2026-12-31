@@ -17,9 +17,9 @@ Dockerが動いている環境で実行する。最後に`e2e: OK`と出れば�
 
 | 実物 | 代用品（`fake/`） |
 |---|---|
-| `scripts/`、`compose.yml`、公式Compose定義、network分離、Postgres | Multicaのserverとcli、Codex、`gh`、`git` |
+| `scripts/`、`compose.yml`、公式Compose定義、network分離、Postgres | Multicaのserverとcli、Codex、`gh`、`git`、GitHubのtoken発行 |
 
-順に、start（secretの生成） → login → 再start → status → agentからDBへ届かないこと → backup（`env.latest`） → restore → 壊れたdumpの拒否 → protect（不正なCODEOWNERSとroleの拒否、forkのruleset、必須CI、承認の条件、`enforce_admins`） → `open-pr`（forkへのpushとPR作成） → `make issue`（不正な下書きの拒否、確認、内容の一致） → 停止の検知。
+順に、start（secretの生成） → login → 再start → status → agentがtokenを読めて、秘密鍵は持たないこと → `github-token`が要求する権限（代用のGitHub API） → agentからDBへ届かないこと → backup（`env.latest`） → restore → 壊れたdumpの拒否 → protect（不正なCODEOWNERSの拒否、forkのruleset、必須CI、承認の条件、`enforce_admins`） → credential helper（repoごとのtokenの使い分け） → `open-pr`（forkへのpushとPR作成） → `make issue`（不正な下書きの拒否、確認、内容の一致） → 停止の検知。
 
 実環境を壊さないように、repoを`.cache/e2e/`へ写し、project名`sf-e2e`と別のportで動かす。
 

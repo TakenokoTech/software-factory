@@ -2,3 +2,4 @@
 .cache/
 backups/
 k8s/*.token
+*.pem

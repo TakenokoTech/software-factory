@@ -24,6 +24,7 @@ services:
       MULTICA_DAEMON_MAX_CONCURRENT_TASKS: ${AGENT_CONCURRENCY:-1}
     volumes:
       - agent_home:/home/agent
+      - github_token:/var/lib/github-token:ro
     networks: [agents]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
@@ -31,8 +32,38 @@ services:
     mem_limit: ${AGENT_MEMORY:-5g}
     restart: unless-stopped
 
+  # GitHub Appの秘密鍵を持ち、1時間で切れるtokenを作ってagentに渡す
+  token:
+    image: factory-agent:${MULTICA_VERSION}-${CODEX_VERSION}
+    pull_policy: never
+    command: ["github-token"]
+    init: true
+    environment:
+      GH_HOST: ${GH_HOST:-}
+      REPO: ${REPO:-}
+      FORK_REPO: ${FORK_REPO:-}
+      GITHUB_APP_ID: ${GITHUB_APP_ID:-}
+      NODE_EXTRA_CA_CERTS: /etc/ssl/certs/ca-certificates.crt
+    secrets: [github_app_key]
+    volumes:
+      - github_token:/var/lib/github-token
+    networks: [github]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "test -n \"$$(find /var/lib/github-token/pr -mmin -55)\""]
+      interval: 5s
+
 networks:
   agents:
+  github:
 
 volumes:
   agent_home:
+  github_token:
+
+secrets:
+  github_app_key:
+    environment: GITHUB_APP_KEY

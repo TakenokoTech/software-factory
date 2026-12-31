@@ -8,7 +8,7 @@ help:    ## コマンド一覧
 start:   ## 全体を起動する（初回は準備とbuildも行う）
 	@./scripts/start.sh
 
-login:   ## 機械アカウントのtokenを登録し、agentを動かす
+login:   ## tokenとGitHub Appの鍵を登録し、agentを動かす
 	@./scripts/login.sh
 
 protect: ## 人の承認とCI通過をmergeの条件にする
@@ -18,7 +18,7 @@ stop:    ## 止める（データは残る）
 	@source scripts/lib.sh; dc stop
 
 status:  ## containerの状態を見る（serverかagentが止まっていれば失敗する）
-	@source scripts/lib.sh; dc ps; ready && [ -n "$$(dc ps -q --status running agent)" ]
+	@source scripts/lib.sh; dc ps; ready && [ -n "$$(dc ps -q --status running agent)" ] && [ "$$(dc ps token --format '{{.Health}}')" = healthy ]
 
 logs:    ## logを流し続ける
 	@source scripts/lib.sh; dc logs -f --tail 100

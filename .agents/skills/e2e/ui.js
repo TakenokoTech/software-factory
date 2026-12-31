@@ -92,7 +92,7 @@ const psql = (sql) => spawnSync('docker', ['exec', 'sf-ui-pg', 'psql', '-tA', '-
     page = owner;
     await step('make loginでDeveloperを作成', async () => {
       const r = spawnSync('bash', [`${copy}/scripts/login.sh`], {
-        input: `${token}\nsk-not-a-real-key\nghp_e2e\n`,
+        input: `${token}\nsk-not-a-real-key\n`,
         encoding: 'utf8',
         env: { ...process.env, PORT: process.env.API_PORT, COMPOSE_PROJECT_NAME: 'sf-ui' },
       });
@@ -158,7 +158,7 @@ h1{font-size:28px;margin:0}h2{font-size:17px;margin:36px 0 8px}
 img{display:block;width:100%;height:auto;border:1px solid #8886}.ok{color:var(--ok)}.ng{color:var(--ng)}
 </style></head><body>
 <h1>UIの確認: <span class="${failure ? 'ng' : 'ok'}">${result}</span></h1>
-<p>${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC。Multicaは実物（sourceからbuild、containerではない）。agentのghとgitは代用品。issueからPRまでは確認していない。</p>
+<p>${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC。Multicaは実物（sourceからbuild、containerではない）。agentのGitHub tokenとgitは代用品。issueからPRまでは確認していない。</p>
 ${body}
 </body></html>`);
   console.log(`report: ${out}`);

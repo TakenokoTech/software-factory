@@ -3,8 +3,7 @@ source "$(dirname "$0")/lib.sh"
 want_github
 CI_CHECK=${CI_CHECK:-$(get CI_CHECK)} CI_CHECK=${CI_CHECK:-test}
 want CI_CHECK "必須にするCIのjob名" '^[^"\\]+$'
-want BOT_GITHUB "機械アカウントのGitHubのuser名" '^[A-Za-z0-9-]+$'
-repo=$REPO fork=$FORK_REPO check=$(get CI_CHECK) bot=$(get BOT_GITHUB)
+repo=$REPO fork=$FORK_REPO check=$(get CI_CHECK)
 command -v gh >/dev/null || die "ghを入れて、自分のアカウントで gh auth login --hostname $GH_HOST してください"
 
 branch=$(gh api "repos/$repo" --jq .default_branch)
@@ -15,21 +14,16 @@ for f in .github/CODEOWNERS CODEOWNERS docs/CODEOWNERS; do
   owners=$(gh api "repos/$repo/contents/$f?ref=$branch" -H 'Accept: application/vnd.github.raw' 2>/dev/null) && { found=$f; break; }
 done
 [ -n "$found" ] || die "$repo の $branch にCODEOWNERSがありません。.github/CODEOWNERS に「* @人のuser名」を足してmergeしてください"
-printf '%s\n' "$owners" | awk -v bot="@$bot" '
+printf '%s\n' "$owners" | awk '
   { sub(/#.*/, ""); gsub(/\r/, "") }
   NF == 0 { next }
   NF == 1 { bad = 1 }
   $1 == "*" { all = 1 }
-  { for (i = 2; i <= NF; i++) if ($i !~ /^@[A-Za-z0-9-]+$/ || tolower($i) == tolower(bot)) bad = 1 }
+  { for (i = 2; i <= NF; i++) if ($i !~ /^@[A-Za-z0-9-]+$/) bad = 1 }
   END { exit !(all && !bad) }
-' || die "$found は、「*」の行があり、すべての行のownerが人の@user名（teamとemailは不可、$bot は不可）である必要があります"
+' || die "$found は、「*」の行があり、すべての行のownerが人の@user名（teamとemailは不可）である必要があります"
 [ "$(gh api "repos/$repo/codeowners/errors?ref=$branch" --jq '.errors | length')" = 0 ] \
   || die "$found にGitHubが認識できない行があります（ownerにwrite権限がない場合を含む）"
-if [ "$fork" != "$repo" ]; then
-  role() { gh api "repos/$1/collaborators/$bot/permission" --jq .permission; }
-  [ "$(role "$repo")" = read ] || die "$repo での $bot の権限をReadにしてください（Writeだと、レビューを通さない経路ができます）"
-  [ "$(role "$fork")" = write ] || die "$fork での $bot の権限をWriteにしてください（Adminだと、rulesetを変えられます）"
-fi
 
 echo "$(gh api user --jq .login) として $repo の $branch に設定します: code ownerの承認とCI「${check}」を必須化"
 echo "既存のbranch protectionは置き換わります。"

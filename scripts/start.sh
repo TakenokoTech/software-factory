@@ -73,6 +73,9 @@ dc build agent
 codex_config
 
 if run_agent bash -c 'test -f ~/.provisioned' </dev/null 2>/dev/null; then
+  [ -n "$(get GITHUB_APP_ID)" ] || die "GitHub Appの登録がまだです。make login を実行してください"
+  want_github
+  start_token
   dc up -d agent
   ./scripts/agents.sh
   say "起動しました: http://localhost:3000"

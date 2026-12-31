@@ -55,11 +55,11 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  subgraph AI[AI操作向けfork: 機械アカウントはWrite]
+  subgraph AI[AI操作向けfork: agentはpushできる]
     D[ai/issue/ID]
     N[ai/user名/topic]
   end
-  subgraph HU[人間レビュー向けrepo: 機械アカウントはRead]
+  subgraph HU[人間レビュー向けrepo: agentはPRだけ]
     PR[PR] --> CI[CI] --> H[code ownerの承認] --> M[main]
   end
   A[Multicaのagent] -->|open-pr| D
@@ -102,7 +102,7 @@ sequenceDiagram
   end
 ```
 
-agentの手順は`agents/Developer.md`の指示で、強制ではありません。強制されるのは、GitHubのroleとbranch protection（CIの通過と、CODEOWNERSに書いた人の承認）です。
+agentの手順は`agents/Developer.md`の指示で、強制ではありません。強制されるのは、agentに渡すtokenの権限とbranch protection（CIの通過と、CODEOWNERSに書いた人の承認）です。
 
 ## セットアップ
 
@@ -115,8 +115,9 @@ sequenceDiagram
   participant G as GitHub
   U->>S: make start
   S->>M: serverを起動
-  U->>S: make login（機械アカウントのtoken）
+  U->>S: make login（tokenとGitHub Appの秘密鍵）
   S->>A: tokenを標準入力で渡す
+  Note over S,A: 秘密鍵はtoken containerに渡し、agentには1時間で切れるtokenだけが届く
   A->>M: agents/*.mdを反映
   U->>S: make protect
   S->>G: branch protectionとforkのrulesetを設定

@@ -53,11 +53,27 @@ issueからPRまで（Multica経由、`hello.txt`を1つ足すだけのissue）:
 - contextは16kと32kの別名のmodelを`ollama create`で作って指定した。アプリの設定は変えていない
 - README手順の64000は、この`qwen3`（最大40960）では指定できない
 
+## GitHub App方式
+
+2027-01-01にtokenの方式をGitHub Appに変えた。秘密鍵はMacのkeychainに保管し、`token` containerだけに渡す。
+
+| 対象 | 結果 |
+|---|---|
+| `github-token`の署名と、repoごとの権限の指定 | 実物のimageと代用のGitHub APIで確認 |
+| credential helper（forkにはpush用、他のrepoには読み取り用、別のhostには返さない） | 実物のimageと`git`で確認 |
+| agentがtokenのvolumeに書けず、秘密鍵を持たないこと。GitHubに届かないときに`unhealthy`になること | 実物のComposeで確認 |
+| keychainへの保存と読み出し（2048bitの鍵） | このMacで、試験用の鍵を使って確認 |
+| `run.sh`（start、login、鍵とtoken、network分離、backup、restore、protect、credential helper、`open-pr`、`make issue`） | このMacで`e2e: OK`。tokenの発行、Multica、Codex、`gh`、`git`は代用品 |
+| `ui.sh`（直した版）、`shellcheck` | **未実行** |
+| 本物のGitHub AppでのtokenとPR作成、k8s | **未確認** |
+
+上の「Mac実機」は、以前のtoken方式で確認した結果。
+
 ## 未確認
 
 1. OpenAIのmodelでの、issueからPRまで
 2. 一言の依頼からPRまで（chatで質問 → issue → PR）
-3. 機械アカウントでの`make login`と、`make protect`のあとの承認
+3. GitHub Appでの`make login`、PR作成、`make protect`のあとの承認
 4. 社内のGitHubでの、fork間のPR作成、ruleset、CIの起動、Multicaからのclone
 5. 実clusterでの`k8s/`
 6. k8sの招待制とSMTPの設定（`docs/k8s.md`の手順は、v0.18.0のsourceとchartを読んで書いた。実物では未実施）。v0.19.2のchartは読み直していない
@@ -65,7 +81,7 @@ issueからPRまで（Multica経由、`hello.txt`を1つ足すだけのissue）:
 ## 次にやること
 
 1. OpenAIのmodelで、試験用repoの小さな依頼を一言でPRまで通す
-2. 機械アカウント（またはGitHub App。未対応）に切り替え、`make protect`のあと、そのアカウントの承認でmergeできないことを確かめる
+2. GitHub Appを作って`make login`し、`make protect`のあと、botのPRを人が承認してからだけmergeできることを確かめる
 3. 業務repoをつなぐ前に、agentの外向き通信の扱いを決める
 
 ## 未解決の問題
@@ -73,8 +89,8 @@ issueからPRまで（Multica経由、`hello.txt`を1つ足すだけのissue）:
 - ログインはOktaを直接通らない（招待制のメール確認コード）。domain外の招待とpasskeyは、運用で守る
 - code ownerが1人だと、その人のPRをmergeできない
 - agentの外向き通信が無制限
-- READMEは2つのrepoに1つのfine-grained tokenを使う前提だが、repoの持ち主が違うと扱えない可能性がある（未確認）
-- 個人アカウントのrepoではcollaboratorがWriteになるので、READMEのRead / Writeの分け方はorganizationが必要
+- `REPO`と`FORK_REPO`は同じownerが必要（1つのtokenが扱えるのは、1つのownerのrepo）
+- 秘密鍵は期限がない。漏れた場合は、GitHubのAppの画面で鍵を消す
 - DBのchecksumとreplicaがない。backupの失敗は通知されない
 - 他人の`ai/<user名>/`にもpushできる。分けるにはrulesetを人ごとに作る
 

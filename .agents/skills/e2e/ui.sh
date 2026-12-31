@@ -23,7 +23,7 @@ echo "== build（log: ${work}）"
 (cd "$src/server" && go build -o ../../bin/multica-server ./cmd/server && go build -o ../../bin/multica-migrate ./cmd/migrate)
 (cd "$src" && pnpm install --frozen-lockfile && REMOTE_API_URL="http://localhost:$API_PORT" pnpm --filter @multica/web build) >"$work/build.log" 2>&1
 
-# agentのcontainer: 実物のmulticaとcodex、代用のghとgit
+# agentのcontainer: 実物のmulticaとcodex、代用のtokenとgit
 case $(docker info --format '{{.Architecture}}') in aarch64|arm64) arch=arm64 cpu=arm64 ;; *) arch=amd64 cpu=x64 ;; esac
 copy="$work/repo"
 mkdir -p "$copy"
@@ -33,7 +33,7 @@ jq="$cache/jq-$arch"
 cp "$jq" "$copy/agent/jq"
 curl -fsSL "https://github.com/multica-ai/multica/releases/download/v$MULTICA_VERSION/multica_linux_$arch.tar.gz" | tar -xz -C "$copy/agent" multica
 npm install --silent --prefix "$copy/agent/codex" --os=linux --cpu="$cpu" "@openai/codex@$CODEX_VERSION"
-cp "$skill/fake/gh" "$skill/fake/git" "$copy/agent/"
+cp "$skill/fake/git" "$skill/fake/github-token" "$copy/agent/"
 cp "$skill/fake/ui-agent.Dockerfile" "$copy/agent/Dockerfile"
 
 if [ "$(uname)" = Linux ]; then net='network_mode: host' server=localhost; else net='networks: [default]' server=host.docker.internal; fi
@@ -50,13 +50,24 @@ services:
     environment:
       MULTICA_SERVER_URL: http://$server:$API_PORT
       MULTICA_DAEMON_DEVICE_NAME: ui-check-agent
-    volumes: [agent_home:/home/agent]
+    volumes: [agent_home:/home/agent, 'github_token:/var/lib/github-token:ro']
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+  token:
+    image: sf-ui-agent
+    pull_policy: never
+    command: ["github-token"]
+    init: true
+    volumes: [github_token:/var/lib/github-token]
+    healthcheck:
+      test: ["CMD", "test", "-s", "/var/lib/github-token/pr"]
+      interval: 2s
 volumes:
   agent_home:
+  github_token:
 YAML
-printf 'WORKSPACE=e2e\nGH_HOST=ghe.example.com\nREPO=e2e/target\nFORK_REPO=e2e/target-ai\nBOT_EMAIL=bot@example.com\n' >"$copy/.env"
+printf 'WORKSPACE=e2e\nGH_HOST=ghe.example.com\nREPO=e2e/target\nFORK_REPO=e2e/target-ai\nBOT_EMAIL=bot@example.com\nGITHUB_APP_ID=1\n' >"$copy/.env"
+export GITHUB_APP_KEY='e2e dummy PRIVATE KEY'
 
 server_pid='' web_pid=''
 cleanup() {
