@@ -62,7 +62,7 @@ flowchart LR
     PR[PR] --> CI[CI] --> H[code ownerの承認] --> M[main]
   end
   A[Multicaのagent] -->|open-pr| D
-  P[個人のNoodle] -->|人がpush| N
+  P[個人のNoodle] -->|"証拠を見て承認し、人がpush"| N
   D --> PR
   N --> PR
   P -->|"下書きを人が確認し make issue"| I[Multicaのissue] --> A

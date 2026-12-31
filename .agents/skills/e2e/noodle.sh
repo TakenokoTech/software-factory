@@ -63,6 +63,7 @@ if grep '<' setup.sh; then echo "docs/noodle.md に置き換えられない箇�
 bash -euo pipefail setup.sh >setup.log 2>&1 || { cat setup.log >&2; exit 1; }
 
 cd work
+block 証拠を見て承認する | sed "s#<software-factory>#$repo#" | bash -euo pipefail >/dev/null
 block チームの仕事にする | sed "s#<software-factory>#$repo#" | bash -euo pipefail >/dev/null
 printf '# Todos\n\n1. [ ] add\n2. [ ] sub\n3. [ ] mul\n4. [ ] handoff: mul\n' >todos.md
 mkdir -p .noodle/adapters

@@ -15,7 +15,7 @@ git apply <software-factory>/noodle/light-ui.patch   # 画面を日本語、ligh
 pnpm install && pnpm build   # bin/noodle ができる。--versionの表示はv0.1.5のまま
 ```
 
-`light-ui.patch`は画面（`ui/`と、動きに使う`motion`、`@number-flow/react`の追加）だけを変えます。標準の画面は、承認を連打すると次の作業まで承認してしまうので、切り替わった直後の0.5秒は押せないようにしています。Noodle標準の画面でよければ、その行を飛ばします。Noodleを上げて当たらなくなったら、patchを作り直します。
+`light-ui.patch`は画面（`ui/`と、動きに使う`motion`、`@number-flow/react`の追加）と、実行したcommandの記録を画面に渡す読み取り専用のAPI（`server/evidence.go`）を変えます。標準の画面は、承認を連打すると次の作業まで承認してしまうので、切り替わった直後の0.5秒は押せないようにしています。その行を飛ばすとNoodle標準の画面になりますが、承認画面に出るのは差分だけです。Noodleを上げて当たらなくなったら、patchを作り直します。
 
 次のreleaseに修正が入ったら、そのtagに替えます。承認の関門はNoodleの中だけのもので、最後の関門は人間レビュー向けrepoのPRです。
 
@@ -37,9 +37,29 @@ printf '%s\n' .noodle/ .worktrees .noodle.toml todos.md >> .git/info/exclude
 
 続けて[INSTALL.md](https://github.com/poteto/noodle/blob/82d2921c52370f23f29086de81ccfb600939c037/INSTALL.md)の手順3、5、6で`.noodle.toml`、skill、`todos.md`を作り、手順4（`.gitignore`）は飛ばします。skillはcommitしてから`noodle start`で始めます。
 
-- `mode`は`supervised`のままにし、起動時に開く画面（既定は`http://localhost:3000`）の「レビュー」で差分を見て承認する
+- `mode`は`supervised`のままにし、起動時に開く画面（既定は`http://localhost:3000`）の「レビュー」で証拠を見て承認する（次の節）
 - 使わない間は止める。承認を待つ間もschedulerのagentが起動し続け、tokenを使う。止めても承認待ちは残る
 - `sprites` runtimeはcodeを社外のVMへ送るので使わない
+
+## 証拠を見て承認する
+
+差分だけでは、動いたかどうか分かりません。agentに受け入れ条件ごとの確認を実行させ、その記録を見て承認します。`noodle start`の前に、`execute` skillへ指示を足します。
+
+```bash
+cat <software-factory>/noodle/skills/evidence.md >> .agents/skills/execute/SKILL.md
+git add .agents/skills/execute && git commit -m "Leave evidence for review"
+```
+
+「レビュー」には、頼んだこと、証拠（command、出力、成否）、折りたたんだ差分の順に出ます。
+
+1. 頼んだことの条件に、証拠が1つずつあるか
+2. commandが本当にその条件を確かめているか。出力の値は正しいか
+3. 差分の一覧に、頼んでいないfileや、消したり弱めたりしたtestがないか
+
+- 出力と成否は、agentの報告ではなくNoodleが残した記録です。どのcommandを証拠と呼ぶかはagentが決めるので、2は人が見ます
+- 証拠がない、commitより前に実行した、commitしていない変更が残っているときは警告が出ます。警告があっても承認はできます
+- 「修正を依頼」は続きから直す操作ではありません。worktreeとbranchを消し、schedulerが作り直しを決めます。証拠が足りないだけなら、worktreeで自分で動かして確かめる方が早く済みます
+- 画像は出せません。見た目の変更は、worktreeで動かして確かめます
 
 ## PRにする
 
@@ -47,7 +67,7 @@ printf '%s\n' .noodle/ .worktrees .noodle.toml todos.md >> .git/info/exclude
 git push origin HEAD
 ```
 
-画面で、人間レビュー向けrepoへのPRを作ります。merge後はbranchを消し、次のtopicは最新のmainから作り直します。
+画面で、人間レビュー向けrepoへのPRを作ります。本文には、受け入れ条件ごとの証拠を貼ります。承認する前に「証拠をcopy」を押すとMarkdownで取れます。複数の作業をまとめたときは、merge後のtopicで確認し直した結果を貼ります。merge後はbranchを消し、次のtopicは最新のmainから作り直します。
 
 ## チームの仕事にする
 

@@ -40,8 +40,9 @@ const stop = async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1280, height: 760 }, deviceScaleFactor: 2 });
   const graph = () => sh('git log --graph --oneline --decorate --all && git worktree list && git status --short').replaceAll(`${work}/`, '');
-  const shot = async () => {
-    await page.goto(`http://localhost:${port}/reviews`);
+  const shot = async (id = '') => {
+    await page.goto('about:blank');
+    await page.goto(`http://localhost:${port}/reviews#${id}`);
     await page.waitForTimeout(1000);
     Object.assign(steps.at(-1), { graph: graph(), png: (await page.screenshot()).toString('base64') });
   };
@@ -90,6 +91,17 @@ const stop = async () => {
     await sleep(2000);
     check('3件とも、承認するまでmergeされない', pending() === '1,2,3' && merged() === '');
     await shot();
+    const seen = async (id, texts) => {
+      await page.getByRole('tab').nth(pending().split(',').indexOf(id)).click();
+      await page.getByText(`${id}-0-execute`, { exact: true }).waitFor({ timeout: 5000 });
+      const text = await until(async () => { const t = await page.locator('.review-report').innerText(); return texts.every((x) => t.includes(x)); }, 5000);
+      return text && !(await page.getByText('commitしていない変更があります').count());
+    };
+    check('承認画面に、addの証拠（条件、command、出力）が出て、差分は閉じている',
+      await seen('1', ['頼んだこと', 'add(5, 3)が8になる', '$ node add.test.js', '5, 3 => 8']) && !(await page.locator('.diff-view').isVisible()));
+    check('証拠のないmulには警告が出て、差分が開く', await seen('3', ['証拠がありません', 'module.exports = (a, b) => a * b']));
+    await shot('3');
+    await page.getByRole('tab').first().click();
     await approveTwice('1', '2');
     check('承認したaddがmergeされる', merged().startsWith('add') && !pending().includes('1'));
     check('承認を連打しても、次のsubはmergeされない', merged() === 'add' && pending() === '2,3');

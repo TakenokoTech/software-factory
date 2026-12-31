@@ -23,9 +23,14 @@ if (task) {
   const name = task[1];
   const [body, want] = { add: ['a + b', 8], sub: ['a - b', 2], mul: ['a * b', 15] }[name];
   fs.writeFileSync(`${name}.js`, `module.exports = (a, b) => ${body};\n`);
-  fs.writeFileSync(`${name}.test.js`, `require('node:assert').equal(require('./${name}')(5, 3), ${want});\n`);
+  fs.writeFileSync(`${name}.test.js`, `const got = require('./${name}')(5, 3);\nconsole.log('5, 3 =>', got);\nrequire('node:assert').equal(got, ${want});\n`);
   run(`node ${name}.test.js`);
   run(`git add ${name}.js ${name}.test.js && git commit -qm "feat: add ${name}"`);
+  // mulだけ証拠を残さず、画面の警告を確かめる
+  if (name !== 'mul') {
+    const form = fs.readFileSync('.agents/skills/execute/SKILL.md', 'utf8').match(/```bash\n(# 証拠:[\s\S]*?)```/)[1];
+    run(form.replace('<受け入れ条件>', `${name}(5, 3)が${want}になる`).replace('<動作を確かめるcommand>', `node ${name}.test.js`).trim());
+  }
   say(`${name}を実装してcommitしました`);
 } else if (prompt.includes('WRITE_HANDOFF')) {
   // skillに書いてあるcommandをそのまま使う

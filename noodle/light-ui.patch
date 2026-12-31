@@ -180,6 +180,335 @@ index 086dfba..e718b0c 100644
    obug@2.1.1: {}
  
    onetime@7.0.0:
+diff --git a/server/evidence.go b/server/evidence.go
+new file mode 100644
+index 0000000..1d8ca4d
+--- /dev/null
++++ b/server/evidence.go
+@@ -0,0 +1,204 @@
++package server
++
++import (
++	"bytes"
++	"encoding/json"
++	"errors"
++	"net/http"
++	"os"
++	"os/exec"
++	"path/filepath"
++	"regexp"
++	"strings"
++	"time"
++	"unicode/utf8"
++
++	"github.com/poteto/noodle/loop"
++)
++
++const maxEvidenceOutput = 20000
++
++var (
++	evidenceMark = regexp.MustCompile(`^\s*#\s*証拠[:：]\s*([^\n]+)\n`)
++	shellWrapper = regexp.MustCompile(`(?s)^(?:\S*/)?(?:ba|z)?sh -l?c (.*)$`)
++)
++
++// evidenceCommand is one command as the provider logged it, not as the agent
++// describes it. Claim is set when the agent marked it as evidence.
++type evidenceCommand struct {
++	At        time.Time `json:"at"`
++	Claim     string    `json:"claim,omitempty"`
++	Command   string    `json:"command"`
++	Output    string    `json:"output"`
++	Truncated bool      `json:"truncated,omitempty"`
++	Failed    bool      `json:"failed"`
++	// Stale means it ran before the last commit, so it does not cover the diff.
++	Stale bool `json:"stale"`
++}
++
++type evidenceResponse struct {
++	Commands []evidenceCommand `json:"commands"`
++	// Dirty means the worktree has changes that the diff and the merge leave out.
++	Dirty bool `json:"dirty"`
++}
++
++func (s *Server) handleReviewEvidence(w http.ResponseWriter, r *http.Request) {
++	items, err := loop.ReadPendingReview(s.runtimeDir)
++	if err != nil {
++		http.Error(w, err.Error(), http.StatusInternalServerError)
++		return
++	}
++	for _, item := range items {
++		if item.OrderID != r.PathValue("id") {
++			continue
++		}
++		resp, err := readEvidence(s.runtimeDir, item)
++		if err != nil {
++			http.Error(w, err.Error(), http.StatusInternalServerError)
++			return
++		}
++		writeJSON(w, http.StatusOK, resp)
++		return
++	}
++	http.Error(w, "review not found", http.StatusNotFound)
++}
++
++func readEvidence(runtimeDir string, item loop.PendingReviewItem) (evidenceResponse, error) {
++	resp := evidenceResponse{Commands: []evidenceCommand{}}
++	if item.SessionID == "" || filepath.Base(item.SessionID) != item.SessionID {
++		return resp, nil
++	}
++	raw, err := os.ReadFile(filepath.Join(runtimeDir, "sessions", item.SessionID, "raw.ndjson"))
++	if err != nil && !errors.Is(err, os.ErrNotExist) {
++		return resp, err
++	}
++	resp.Commands = parseEvidence(raw)
++
++	out, err := exec.Command("git", "-C", item.WorktreePath, "log", "-1", "--format=%cI").Output()
++	if err != nil {
++		return resp, err
++	}
++	head, err := time.Parse(time.RFC3339, strings.TrimSpace(string(out)))
++	if err != nil {
++		return resp, err
++	}
++	for i := range resp.Commands {
++		resp.Commands[i].Stale = resp.Commands[i].At.Before(head)
++	}
++	status, err := exec.Command("git", "-C", item.WorktreePath, "status", "--porcelain").Output()
++	resp.Dirty = len(status) > 0
++	return resp, err
++}
++
++type evidenceLine struct {
++	At   time.Time `json:"_ts"`
++	Type string    `json:"type"`
++	Item struct {  // Codex
++		Type     string `json:"type"`
++		Command  string `json:"command"`
++		Output   string `json:"aggregated_output"`
++		ExitCode *int   `json:"exit_code"`
++	} `json:"item"`
++	Message struct { // Claude
++		Content json.RawMessage `json:"content"`
++	} `json:"message"`
++}
++
++type claudeBlock struct {
++	Type      string `json:"type"`
++	ID        string `json:"id"`
++	Name      string `json:"name"`
++	ToolUseID string `json:"tool_use_id"`
++	IsError   bool   `json:"is_error"`
++	Input     struct {
++		Command string `json:"command"`
++	} `json:"input"`
++	Content json.RawMessage `json:"content"`
++}
++
++func parseEvidence(raw []byte) []evidenceCommand {
++	commands := []evidenceCommand{}
++	add := func(at time.Time, command, output string, failed bool) {
++		c := evidenceCommand{At: at, Command: strings.TrimSpace(command), Failed: failed}
++		if m := evidenceMark.FindStringSubmatch(command); m != nil {
++			c.Claim = strings.TrimSpace(m[1])
++			c.Command = strings.TrimSpace(command[len(m[0]):])
++		}
++		output = strings.TrimSpace(output)
++		if len(output) > maxEvidenceOutput {
++			output = output[len(output)-maxEvidenceOutput:]
++			for !utf8.RuneStart(output[0]) {
++				output = output[1:]
++			}
++			c.Truncated = true
++		}
++		c.Output = output
++		commands = append(commands, c)
++	}
++	claude := map[string]string{}
++	for _, line := range bytes.Split(raw, []byte("\n")) {
++		var l evidenceLine
++		if json.Unmarshal(line, &l) != nil {
++			continue
++		}
++		if l.Type == "item.completed" && l.Item.Type == "command_execution" {
++			// A command without an exit code did not finish.
++			add(l.At, unwrapShell(l.Item.Command), l.Item.Output, l.Item.ExitCode == nil || *l.Item.ExitCode != 0)
++			continue
++		}
++		var blocks []claudeBlock
++		if json.Unmarshal(l.Message.Content, &blocks) != nil {
++			continue
++		}
++		for _, b := range blocks {
++			if l.Type == "assistant" && b.Type == "tool_use" && b.Name == "Bash" {
++				claude[b.ID] = b.Input.Command
++			}
++			if command, ok := claude[b.ToolUseID]; ok && l.Type == "user" && b.Type == "tool_result" {
++				add(l.At, command, claudeText(b.Content), b.IsError)
++			}
++		}
++	}
++	return commands
++}
++
++func claudeText(raw json.RawMessage) string {
++	var text string
++	if json.Unmarshal(raw, &text) == nil {
++		return text
++	}
++	var parts []struct {
++		Text string `json:"text"`
++	}
++	_ = json.Unmarshal(raw, &parts)
++	texts := make([]string, len(parts))
++	for i, p := range parts {
++		texts[i] = p.Text
++	}
++	return strings.Join(texts, "\n")
++}
++
++// unwrapShell turns Codex's `bash -lc '<quoted script>'` back into the script.
++func unwrapShell(command string) string {
++	m := shellWrapper.FindStringSubmatch(command)
++	if m == nil {
++		return command
++	}
++	var b strings.Builder
++	var quote byte
++	for i := 0; i < len(m[1]); i++ {
++		c := m[1][i]
++		switch {
++		case quote == 0 && (c == '\'' || c == '"'):
++			quote = c
++		case quote != 0 && c == quote:
++			quote = 0
++		case c == '\\' && quote != '\'' && i+1 < len(m[1]) && (quote == 0 || strings.IndexByte("\\\"$`", m[1][i+1]) >= 0):
++			i++
++			b.WriteByte(m[1][i])
++		default:
++			b.WriteByte(c)
++		}
++	}
++	return b.String()
++}
+diff --git a/server/evidence_test.go b/server/evidence_test.go
+new file mode 100644
+index 0000000..9bf61b5
+--- /dev/null
++++ b/server/evidence_test.go
+@@ -0,0 +1,101 @@
++package server
++
++import (
++	"fmt"
++	"os"
++	"os/exec"
++	"path/filepath"
++	"strings"
++	"testing"
++
++	"github.com/poteto/noodle/loop"
++)
++
++func TestParseEvidenceCodex(t *testing.T) {
++	raw := `not json
++{"_ts":"2026-01-01T00:00:01Z","type":"item.started","item":{"type":"command_execution","command":"ls"}}
++{"_ts":"2026-01-01T00:00:02Z","type":"item.completed","item":{"type":"command_execution","command":"/bin/bash -lc ls","aggregated_output":"a\n","exit_code":0}}
++{"_ts":"2026-01-01T00:00:03Z","type":"item.completed","item":{"type":"command_execution","command":"bash -lc '# 証拠: it'\"'\"'s 8\nnode \"a.js\"'","aggregated_output":"8\n","exit_code":0}}
++{"_ts":"2026-01-01T00:00:04Z","type":"item.completed","item":{"type":"command_execution","command":"bash -lc \"# 証拠：price\necho \\\"\\$x\\\"\"","aggregated_output":"","exit_code":1}}
++{"_ts":"2026-01-01T00:00:05Z","type":"item.completed","item":{"type":"command_execution","command":"sleep 9","aggregated_output":""}}`
++	got := parseEvidence([]byte(raw))
++	want := []string{"|ls|a|false", "it's 8|node \"a.js\"|8|false", "price|echo \"$x\"||true", "|sleep 9||true"}
++	if len(got) != len(want) {
++		t.Fatalf("got %d commands: %+v", len(got), got)
++	}
++	for i, c := range got {
++		if s := fmt.Sprintf("%s|%s|%s|%v", c.Claim, c.Command, c.Output, c.Failed); s != want[i] {
++			t.Errorf("command %d: got %q, want %q", i, s, want[i])
++		}
++	}
++}
++
++// Recorded with codex-cli 0.180.0, which mixes quote styles in one command.
++func TestParseEvidenceRecordedCodex(t *testing.T) {
++	raw := `{"type":"item.started","item":{"id":"item_1","type":"command_execution","command":"/bin/bash -lc \"# 証拠: 5+3が8になる（it's \\\"ok\\\"）\nnode a.js && echo \\\"\"'$HOME\" | wc -l'","aggregated_output":"","exit_code":null,"status":"in_progress"}}
++{"type":"item.completed","item":{"id":"item_1","type":"command_execution","command":"/bin/bash -lc \"# 証拠: 5+3が8になる（it's \\\"ok\\\"）\nnode a.js && echo \\\"\"'$HOME\" | wc -l'","aggregated_output":"it is 8\n1\n","exit_code":0,"status":"completed"}}
++{"type":"item.started","item":{"id":"item_2","type":"command_execution","command":"/bin/bash -lc \"# 証拠: 失敗する条件\nnode -e 'process.exit(3)'\"","aggregated_output":"","exit_code":null,"status":"in_progress"}}
++{"type":"item.completed","item":{"id":"item_2","type":"command_execution","command":"/bin/bash -lc \"# 証拠: 失敗する条件\nnode -e 'process.exit(3)'\"","aggregated_output":"","exit_code":3,"status":"failed"}}
++{"type":"item.started","item":{"id":"item_3","type":"command_execution","command":"/bin/bash -lc ls","aggregated_output":"","exit_code":null,"status":"in_progress"}}
++{"type":"item.completed","item":{"id":"item_3","type":"command_execution","command":"/bin/bash -lc ls","aggregated_output":"a.js\n","exit_code":0,"status":"completed"}}`
++	got := parseEvidence([]byte(raw))
++	if len(got) != 3 {
++		t.Fatalf("got %d commands: %+v", len(got), got)
++	}
++	if got[0].Claim != `5+3が8になる（it's "ok"）` || got[0].Command != `node a.js && echo "$HOME" | wc -l` || got[0].Output != "it is 8\n1" || got[0].Failed {
++		t.Errorf("got %+v", got[0])
++	}
++	if got[1].Claim != "失敗する条件" || got[1].Command != "node -e 'process.exit(3)'" || !got[1].Failed {
++		t.Errorf("got %+v", got[1])
++	}
++}
++
++func TestParseEvidenceClaude(t *testing.T) {
++	raw := `{"_ts":"2026-01-01T00:00:01Z","type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"Bash","input":{"command":"# 証拠: ok\ngo test"}},{"type":"tool_use","id":"t2","name":"Read","input":{}}]}}
++{"_ts":"2026-01-01T00:00:02Z","type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t2","content":"file"},{"type":"tool_result","tool_use_id":"t1","is_error":true,"content":[{"type":"text","text":"Exit code 1"}]}]}}`
++	got := parseEvidence([]byte(raw))
++	if len(got) != 1 || got[0].Claim != "ok" || got[0].Command != "go test" || got[0].Output != "Exit code 1" || !got[0].Failed {
++		t.Fatalf("got %+v", got)
++	}
++}
++
++func TestParseEvidenceKeepsEndOfLongOutput(t *testing.T) {
++	raw := fmt.Sprintf(`{"type":"item.completed","item":{"type":"command_execution","command":"x","aggregated_output":"%sEND","exit_code":0}}`, strings.Repeat("あ", maxEvidenceOutput))
++	got := parseEvidence([]byte(raw))[0]
++	if !got.Truncated || !strings.HasSuffix(got.Output, "あEND") || len(got.Output) > maxEvidenceOutput || !strings.HasPrefix(got.Output, "あ") {
++		t.Fatalf("truncated=%v len=%d", got.Truncated, len(got.Output))
++	}
++}
++
++func TestReadEvidenceStaleAndDirty(t *testing.T) {
++	dir, wt := t.TempDir(), t.TempDir()
++	git := func(args ...string) {
++		cmd := exec.Command("git", append([]string{"-C", wt, "-c", "user.name=t", "-c", "user.email=t@example.com"}, args...)...)
++		cmd.Env = append(os.Environ(), "GIT_COMMITTER_DATE=2026-01-01T00:00:10Z")
++		if out, err := cmd.CombinedOutput(); err != nil {
++			t.Fatalf("git %v: %s", args, out)
++		}
++	}
++	git("init", "-q")
++	git("commit", "-q", "--allow-empty", "-m", "x")
++	session := filepath.Join(dir, "sessions", "s1")
++	if err := os.MkdirAll(session, 0o755); err != nil {
++		t.Fatal(err)
++	}
++	line := `{"_ts":"2026-01-01T00:00:%sZ","type":"item.completed","item":{"type":"command_execution","command":"x","exit_code":0}}` + "\n"
++	raw := fmt.Sprintf(line, "09.9") + fmt.Sprintf(line, "10.1")
++	if err := os.WriteFile(filepath.Join(session, "raw.ndjson"), []byte(raw), 0o644); err != nil {
++		t.Fatal(err)
++	}
++	item := loop.PendingReviewItem{SessionID: "s1", WorktreePath: wt}
++	got, err := readEvidence(dir, item)
++	if err != nil || got.Dirty || !got.Commands[0].Stale || got.Commands[1].Stale {
++		t.Fatalf("got %+v, %v", got, err)
++	}
++	if err := os.WriteFile(filepath.Join(wt, "forgotten.js"), nil, 0o644); err != nil {
++		t.Fatal(err)
++	}
++	if got, err = readEvidence(dir, item); err != nil || !got.Dirty {
++		t.Fatalf("untracked file not reported: %+v, %v", got, err)
++	}
++}
+diff --git a/server/server.go b/server/server.go
+index 55d6644..dce2094 100644
+--- a/server/server.go
++++ b/server/server.go
+@@ -95,6 +95,7 @@ func New(opts Options) *Server {
+ 	mux.HandleFunc("POST /api/control", s.handleControl)
+ 	mux.HandleFunc("GET /api/config", s.handleConfig)
+ 	mux.HandleFunc("GET /api/reviews/{id}/diff", s.handleReviewDiff)
++	mux.HandleFunc("GET /api/reviews/{id}/evidence", s.handleReviewEvidence)
+ 	mux.Handle("GET /", uiOrPlaceholder(opts.UI))
+ 
+ 	s.httpServer = &http.Server{
 diff --git a/ui/index.html b/ui/index.html
 index 26e5f7d..a16bd25 100644
 --- a/ui/index.html
@@ -270,6 +599,160 @@ index c6e1df7..3e158c8 100644
  
    --animate-pulse-dot: pulse-dot 1.5s ease-in-out infinite;
    --animate-skeleton: skeleton-pulse 1.2s ease-in-out infinite;
+diff --git a/ui/src/client/api.ts b/ui/src/client/api.ts
+index 2dcd6d1..0bc60ba 100644
+--- a/ui/src/client/api.ts
++++ b/ui/src/client/api.ts
+@@ -5,6 +5,7 @@ import type {
+   ControlAck,
+   ConfigDefaults,
+   DiffResponse,
++  EvidenceResponse,
+ } from "./types";
+ 
+ // Typed wrapper around res.json(). The Go API server is same-origin and
+@@ -90,6 +91,15 @@ export async function fetchConfig(): Promise<ConfigDefaults> {
+   return jsonBody<ConfigDefaults>(res);
+ }
+ 
++export async function fetchReviewEvidence(reviewId: string): Promise<EvidenceResponse> {
++  const res = await fetch(`/api/reviews/${encodeURIComponent(reviewId)}/evidence`);
++  if (!res.ok) {
++    const body = await res.text().catch(() => "");
++    throw new Error(`fetchReviewEvidence: ${res.status}${body ? ` — ${body.trim()}` : ""}`);
++  }
++  return jsonBody<EvidenceResponse>(res);
++}
++
+ export async function fetchReviewDiff(reviewId: string): Promise<DiffResponse> {
+   const res = await fetch(`/api/reviews/${encodeURIComponent(reviewId)}/diff`);
+   if (!res.ok) {
+diff --git a/ui/src/client/hooks.tsx b/ui/src/client/hooks.tsx
+index e1aa532..36d9054 100644
+--- a/ui/src/client/hooks.tsx
++++ b/ui/src/client/hooks.tsx
+@@ -9,7 +9,13 @@ import {
+   getWSStatus,
+ } from "./ws";
+ import type { WSStatus } from "./ws";
+-import { fetchSnapshot, fetchSessionEvents, sendControl, fetchReviewDiff } from "./api";
++import {
++  fetchSnapshot,
++  fetchSessionEvents,
++  sendControl,
++  fetchReviewDiff,
++  fetchReviewEvidence,
++} from "./api";
+ import { chooseNewerSnapshot } from "./snapshot-freshness";
+ import type {
+   Snapshot,
+@@ -17,6 +23,7 @@ import type {
+   ControlCommand,
+   ControlAck,
+   DiffResponse,
++  EvidenceResponse,
+   ChannelId,
+ } from "./types";
+ 
+@@ -83,9 +90,18 @@ export function useWSStatus(): WSStatus {
+   return useSyncExternalStore(subscribeWSStatus, getWSStatus);
+ }
+ 
+-export function useReviewDiff(itemId: string) {
++// The same order comes back with a new session after changes are requested.
++export function useReviewEvidence(itemId: string, sessionId?: string) {
++  return useQuery<EvidenceResponse>({
++    queryKey: ["review-evidence", itemId, sessionId],
++    queryFn: () => fetchReviewEvidence(itemId),
++    staleTime: Infinity,
++  });
++}
++
++export function useReviewDiff(itemId: string, sessionId?: string) {
+   return useQuery<DiffResponse>({
+-    queryKey: ["review-diff", itemId],
++    queryKey: ["review-diff", itemId, sessionId],
+     queryFn: () => fetchReviewDiff(itemId),
+     staleTime: Infinity,
+   });
+diff --git a/ui/src/client/index.ts b/ui/src/client/index.ts
+index 55ca41e..376835e 100644
+--- a/ui/src/client/index.ts
++++ b/ui/src/client/index.ts
+@@ -13,6 +13,7 @@ export type {
+   ControlAck,
+   ConfigDefaults,
+   DiffResponse,
++  EvidenceCommand,
+   ChannelId,
+   TraceFilter,
+   LoopState,
+@@ -40,6 +41,7 @@ export {
+   useSuspenseSnapshot,
+   useSessionEvents,
+   useReviewDiff,
++  useReviewEvidence,
+   useSendControl,
+   useWSStatus,
+ } from "./hooks";
+diff --git a/ui/src/client/review-cache.test.tsx b/ui/src/client/review-cache.test.tsx
+new file mode 100644
+index 0000000..c82a0e1
+--- /dev/null
++++ b/ui/src/client/review-cache.test.tsx
+@@ -0,0 +1,26 @@
++import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
++import { renderHook, waitFor } from "@testing-library/react";
++import { expect, it, vi } from "vitest";
++import { useReviewDiff, useReviewEvidence } from "./hooks";
++
++it("reloads the diff and the evidence when the order is redone in a new session", async () => {
++  const fetchMock = vi.fn(() => Promise.resolve(Response.json({})));
++  vi.stubGlobal("fetch", fetchMock);
++  const client = new QueryClient();
++  const { rerender } = renderHook(
++    ({ session }) => {
++      useReviewDiff("o-1", session);
++      useReviewEvidence("o-1", session);
++    },
++    {
++      initialProps: { session: "s-1" },
++      wrapper: ({ children }) => (
++        <QueryClientProvider client={client}>{children}</QueryClientProvider>
++      ),
++    },
++  );
++  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
++  rerender({ session: "s-2" });
++  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
++  vi.unstubAllGlobals();
++});
+diff --git a/ui/src/client/types.ts b/ui/src/client/types.ts
+index 304ab71..cf860db 100644
+--- a/ui/src/client/types.ts
++++ b/ui/src/client/types.ts
+@@ -46,6 +46,21 @@ export interface Order extends Omit<RawOrder, "status" | "stages"> {
+   status: OrderStatus;
+ }
+ 
++export interface EvidenceCommand {
++  at: string;
++  claim?: string;
++  command: string;
++  output: string;
++  truncated?: boolean;
++  failed: boolean;
++  stale: boolean;
++}
++
++export interface EvidenceResponse {
++  commands: EvidenceCommand[];
++  dirty: boolean;
++}
++
+ export interface DiffResponse {
+   diff: string;
+   stat: string;
 diff --git a/ui/src/components/AgentFeed.tsx b/ui/src/components/AgentFeed.tsx
 index 67b8fc3..875340b 100644
 --- a/ui/src/components/AgentFeed.tsx
@@ -457,18 +940,29 @@ index 9fbc946..5361faf 100644
    });
  });
 diff --git a/ui/src/components/ContextPanel.tsx b/ui/src/components/ContextPanel.tsx
-index ba28b37..5811360 100644
+index ba28b37..fe8c77d 100644
 --- a/ui/src/components/ContextPanel.tsx
 +++ b/ui/src/components/ContextPanel.tsx
-@@ -9,6 +9,7 @@ import type { Snapshot, Session, Order, PendingReviewItem } from "~/client";
+@@ -1,14 +1,9 @@
+-import {
+-  useActiveChannel,
+-  useSuspenseSnapshot,
+-  useReviewDiff,
+-  formatCost,
+-  formatDuration,
+-} from "~/client";
+-import type { Snapshot, Session, Order, PendingReviewItem } from "~/client";
++import { useActiveChannel, useSuspenseSnapshot, formatCost, formatDuration } from "~/client";
++import type { Snapshot, Session, Order } from "~/client";
  import { MetricCard } from "./MetricCard";
  import { StageRail } from "./StageRail";
- import { DiffViewer } from "./DiffViewer";
+-import { DiffViewer } from "./DiffViewer";
++import { ReviewEvidence } from "./ReviewEvidence";
 +import { ja } from "~/ja";
  
  function keyByOccurrence(values: string[]): { key: string; value: string }[] {
    const counts = new Map<string, number>();
-@@ -40,19 +41,19 @@ function SystemFooter({ snapshot }: { snapshot: Snapshot }) {
+@@ -40,19 +35,19 @@ function SystemFooter({ snapshot }: { snapshot: Snapshot }) {
      <div className="context-footer">
        <div className="context-footer-grid">
          <div>
@@ -493,7 +987,7 @@ index ba28b37..5811360 100644
            <div className="context-footer-value">{formatCost(snapshot.total_cost_usd)}</div>
          </div>
        </div>
-@@ -67,18 +68,18 @@ function SchedulerContext({ snapshot }: { snapshot: Snapshot }) {
+@@ -67,18 +62,18 @@ function SchedulerContext({ snapshot }: { snapshot: Snapshot }) {
  
    return (
      <>
@@ -518,7 +1012,7 @@ index ba28b37..5811360 100644
            <div className="stage-rail">
              {snapshot.active.map((s) => {
                const isRunning = s.status === "running";
-@@ -95,11 +96,11 @@ function SchedulerContext({ snapshot }: { snapshot: Snapshot }) {
+@@ -95,11 +90,11 @@ function SchedulerContext({ snapshot }: { snapshot: Snapshot }) {
  
        {snapshot.orders.length > 0 && (
          <>
@@ -532,7 +1026,7 @@ index ba28b37..5811360 100644
                </span>
              </div>
              <div className="ctx-progress-bar">
-@@ -117,7 +118,7 @@ function SchedulerContext({ snapshot }: { snapshot: Snapshot }) {
+@@ -117,7 +112,7 @@ function SchedulerContext({ snapshot }: { snapshot: Snapshot }) {
  
        {warningCount > 0 && (
          <>
@@ -541,7 +1035,7 @@ index ba28b37..5811360 100644
            <div style={{ padding: "0 16px" }}>
              <div className="file-list">
                {warningsWithKeys.map((warning) => (
-@@ -144,21 +145,21 @@ function AgentContext({ session, snapshot }: { session: Session; snapshot: Snaps
+@@ -144,21 +139,21 @@ function AgentContext({ session, snapshot }: { session: Session; snapshot: Snaps
    const totalStages = order ? order.stages.length : 0;
    const progressPct = totalStages > 0 ? (completedStages / totalStages) * 100 : 0;
    const cwPct = Math.round(session.context_window_usage_pct);
@@ -569,7 +1063,7 @@ index ba28b37..5811360 100644
          <span className="ctx-inline-stat-value" title={worktreeName}>
            {worktreeName}
          </span>
-@@ -176,14 +177,14 @@ function AgentContext({ session, snapshot }: { session: Session; snapshot: Snaps
+@@ -176,14 +171,14 @@ function AgentContext({ session, snapshot }: { session: Session; snapshot: Snaps
            />
          </div>
          <div className="ctx-progress-label">
@@ -586,7 +1080,7 @@ index ba28b37..5811360 100644
            <StageRail stages={order.stages} />
  
            {totalStages > 0 && (
-@@ -196,7 +197,7 @@ function AgentContext({ session, snapshot }: { session: Session; snapshot: Snaps
+@@ -196,7 +191,7 @@ function AgentContext({ session, snapshot }: { session: Session; snapshot: Snaps
                </div>
                <div className="ctx-progress-label">
                  <span>
@@ -595,16 +1089,30 @@ index ba28b37..5811360 100644
                  </span>
                </div>
              </div>
-@@ -212,7 +213,7 @@ function ReviewDiffPanel({ review }: { review: PendingReviewItem }) {
+@@ -207,22 +202,6 @@ function AgentContext({ session, snapshot }: { session: Session; snapshot: Snaps
+   );
+ }
  
-   return (
-     <>
+-function ReviewDiffPanel({ review }: { review: PendingReviewItem }) {
+-  const { data, isLoading, error } = useReviewDiff(review.order_id);
+-
+-  return (
+-    <>
 -      <div className="context-header">Review Diff</div>
-+      <div className="context-header">差分</div>
-       <DiffViewer
-         diff={data?.diff ?? ""}
-         stat={data?.stat ?? ""}
-@@ -239,7 +240,7 @@ export function ContextPanel() {
+-      <DiffViewer
+-        diff={data?.diff ?? ""}
+-        stat={data?.stat ?? ""}
+-        isLoading={isLoading}
+-        error={error?.message}
+-      />
+-    </>
+-  );
+-}
+-
+ export function ContextPanel() {
+   const { activeChannel } = useActiveChannel();
+   const { data: snapshot } = useSuspenseSnapshot();
+@@ -239,7 +218,7 @@ export function ContextPanel() {
  
    let content = (
      <>
@@ -613,7 +1121,7 @@ index ba28b37..5811360 100644
        <div className="context-body">
          <span
            style={{
-@@ -248,7 +249,7 @@ export function ContextPanel() {
+@@ -248,7 +227,7 @@ export function ContextPanel() {
              color: "var(--color-text-tertiary)",
            }}
          >
@@ -622,6 +1130,20 @@ index ba28b37..5811360 100644
          </span>
        </div>
      </>
+@@ -257,7 +236,12 @@ export function ContextPanel() {
+   if (activeChannel.type === "scheduler") {
+     content = <SchedulerContext snapshot={snapshot} />;
+   } else if (pendingReview) {
+-    content = <ReviewDiffPanel review={pendingReview} />;
++    content = (
++      <>
++        <div className="context-header">証拠と差分</div>
++        <ReviewEvidence review={pendingReview} />
++      </>
++    );
+   } else if (session) {
+     content = <AgentContext session={session} snapshot={snapshot} />;
+   }
 diff --git a/ui/src/components/Dashboard.test.tsx b/ui/src/components/Dashboard.test.tsx
 index a4ebe48..ca84daa 100644
 --- a/ui/src/components/Dashboard.test.tsx
@@ -1246,11 +1768,200 @@ index fb565ca..0cb1c96 100644
          >
            {requestChangesLabel}
          </button>
+diff --git a/ui/src/components/ReviewEvidence.test.tsx b/ui/src/components/ReviewEvidence.test.tsx
+new file mode 100644
+index 0000000..5dbe88d
+--- /dev/null
++++ b/ui/src/components/ReviewEvidence.test.tsx
+@@ -0,0 +1,47 @@
++import { render, screen } from "@testing-library/react";
++import { expect, it, vi } from "vitest";
++import type { EvidenceCommand } from "~/client";
++import { buildReview } from "~/test-utils";
++import { ReviewEvidence } from "./ReviewEvidence";
++
++let evidence: { commands: EvidenceCommand[]; dirty: boolean };
++vi.mock("~/client", async () => ({
++  ...((await vi.importActual("~/client")) as Record<string, unknown>),
++  useReviewEvidence: () => ({ data: evidence, isLoading: false, error: null }),
++  useReviewDiff: () => ({ data: { diff: "+new code", stat: "1 file changed" }, isLoading: false }),
++}));
++const command = (over: Partial<EvidenceCommand>): EvidenceCommand => ({
++  at: "2026-01-01T00:00:00Z",
++  command: "npm test",
++  output: "8",
++  failed: false,
++  stale: false,
++  ...over,
++});
++
++it("shows the marked commands and folds the rest and the diff", () => {
++  evidence = {
++    commands: [command({ claim: "5+3 is 8" }), command({ command: "ls" })],
++    dirty: false,
++  };
++  render(<ReviewEvidence review={buildReview({ order_id: "o-1" })} />);
++  expect(screen.getByText("5+3 is 8")).toBeVisible();
++  expect(screen.getByText("$ ls")).not.toBeVisible();
++  expect(screen.getByText("+new code")).not.toBeVisible();
++  expect(screen.queryByText(/証拠がありません/)).toBeNull();
++});
++
++it("warns and opens the diff when nothing is marked", () => {
++  evidence = { commands: [command({})], dirty: false };
++  render(<ReviewEvidence review={buildReview({ order_id: "o-1" })} />);
++  expect(screen.getByText(/証拠がありません/)).toBeVisible();
++  expect(screen.getByText("+new code")).toBeVisible();
++});
++
++it("flags failed, stale and uncommitted results", () => {
++  evidence = { commands: [command({ claim: "x", failed: true, stale: true })], dirty: true };
++  render(<ReviewEvidence review={buildReview({ order_id: "o-1" })} />);
++  expect(screen.getByText("失敗")).toBeVisible();
++  expect(screen.getByText("最後のcommitより前の実行")).toBeVisible();
++  expect(screen.getByText(/commitしていない変更/)).toBeVisible();
++});
+diff --git a/ui/src/components/ReviewEvidence.tsx b/ui/src/components/ReviewEvidence.tsx
+new file mode 100644
+index 0000000..a59e3ce
+--- /dev/null
++++ b/ui/src/components/ReviewEvidence.tsx
+@@ -0,0 +1,122 @@
++import { useState } from "react";
++import { useReviewDiff, useReviewEvidence } from "~/client";
++import type { EvidenceCommand, PendingReviewItem } from "~/client";
++import { DiffViewer } from "./DiffViewer";
++
++function toMarkdown(items: EvidenceCommand[]): string {
++  return items
++    .map((c) => {
++      // Longer than any run of backticks inside, so the block cannot be closed early.
++      const runs = `${c.command}\n${c.output}`.match(/`+/g) ?? [];
++      const fence = "`".repeat(Math.max(3, ...runs.map((r) => r.length + 1)));
++      const notes = [c.failed && "失敗", c.stale && "最後のcommitより前の実行"].filter(Boolean);
++      return `### ${c.claim}${notes.length > 0 ? `（${notes.join("、")}）` : ""}\n\n${fence}\n$ ${c.command}\n${c.output}\n${fence}\n`;
++    })
++    .join("\n");
++}
++
++function CopyButton({ items }: { items: EvidenceCommand[] }) {
++  const [label, setLabel] = useState("証拠をcopy");
++  return (
++    <button
++      type="button"
++      className="evidence-copy"
++      onClick={async () => {
++        try {
++          await navigator.clipboard.writeText(toMarkdown(items));
++          setLabel("copyしました");
++        } catch {
++          setLabel("copyできません");
++        }
++      }}
++    >
++      {label}
++    </button>
++  );
++}
++
++function Command({ item }: { item: EvidenceCommand }) {
++  return (
++    <li className="evidence-item">
++      <div className="evidence-claim">
++        <span className={item.failed ? "evidence-ng" : "evidence-ok"}>
++          {item.failed ? "失敗" : "成功"}
++        </span>
++        {item.claim && <strong>{item.claim}</strong>}
++        {item.stale && item.claim && <span className="evidence-ng">最後のcommitより前の実行</span>}
++      </div>
++      <pre className="evidence-log">
++        <b>$ {item.command}</b>
++        {"\n"}
++        {item.truncated && "（前半を省略）\n"}
++        {item.output || "（出力なし）"}
++      </pre>
++    </li>
++  );
++}
++
++/** What the agent ran and what came out, first; the diff is one click away. */
++export function ReviewEvidence({ review }: { review: PendingReviewItem }) {
++  const evidence = useReviewEvidence(review.order_id, review.session_id);
++  const diff = useReviewDiff(review.order_id, review.session_id);
++  const commands = evidence.data?.commands ?? [];
++  const claimed = commands.filter((c) => c.claim);
++  const others = commands.filter((c) => !c.claim);
++  const missing = evidence.data !== undefined && claimed.length === 0;
++  const changed = diff.data?.stat.split("\n").at(-1)?.trim();
++
++  return (
++    <div className="evidence">
++      {review.prompt && (
++        <section>
++          <h3>頼んだこと</h3>
++          <p className="evidence-prompt">{review.prompt}</p>
++        </section>
++      )}
++      <section>
++        <h3>
++          証拠
++          {claimed.length > 0 && <CopyButton key={review.session_id} items={claimed} />}
++        </h3>
++        {evidence.isLoading && <p>証拠を読み込んでいます…</p>}
++        {evidence.error && (
++          <p className="evidence-warning">証拠を読めません: {evidence.error.message}</p>
++        )}
++        {missing && (
++          <p className="evidence-warning">
++            証拠がありません。差分だけでは、動いたかどうか分かりません。
++          </p>
++        )}
++        {evidence.data?.dirty && (
++          <p className="evidence-warning">
++            commitしていない変更があります。mergeされる内容は、証拠を取った状態と違うかもしれません。
++          </p>
++        )}
++        <ul>
++          {claimed.map((c) => (
++            <Command key={`${c.at}${c.command}`} item={c} />
++          ))}
++        </ul>
++        {others.length > 0 && (
++          <details>
++            <summary>ほかに実行したcommand（{others.length}件）</summary>
++            <ul>
++              {others.map((c) => (
++                <Command key={`${c.at}${c.command}`} item={c} />
++              ))}
++            </ul>
++          </details>
++        )}
++      </section>
++      <details key={`${review.session_id}${missing}`} open={missing || undefined}>
++        <summary>差分{changed && `（${changed}）`}</summary>
++        <DiffViewer
++          diff={diff.data?.diff ?? ""}
++          stat={diff.data?.stat ?? ""}
++          isLoading={diff.isLoading}
++          error={diff.error?.message}
++        />
++      </details>
++    </div>
++  );
++}
 diff --git a/ui/src/components/ReviewList.test.tsx b/ui/src/components/ReviewList.test.tsx
-index 8551784..6f95e67 100644
+index 8551784..8423811 100644
 --- a/ui/src/components/ReviewList.test.tsx
 +++ b/ui/src/components/ReviewList.test.tsx
-@@ -39,8 +39,8 @@ describe("ReviewList", () => {
+@@ -13,6 +13,7 @@ vi.mock("~/client", async () => {
+     useSuspenseSnapshot: () => ({ data: mockSnapshot }),
+     useSendControl: () => ({ mutate: mockMutate, isPending: false }),
+     useReviewDiff: () => ({ data: { diff: "", stat: "" }, isLoading: false, error: undefined }),
++    useReviewEvidence: () => ({ data: { commands: [], dirty: false }, isLoading: false }),
+   };
+ });
+ 
+@@ -39,8 +40,8 @@ describe("ReviewList", () => {
      });
      view.rerender(<ReviewList />);
  
@@ -1262,20 +1973,23 @@ index 8551784..6f95e67 100644
    });
  });
 diff --git a/ui/src/components/ReviewList.tsx b/ui/src/components/ReviewList.tsx
-index af94f55..c864917 100644
+index af94f55..7f46f82 100644
 --- a/ui/src/components/ReviewList.tsx
 +++ b/ui/src/components/ReviewList.tsx
-@@ -2,15 +2,17 @@ import { useState } from "react";
- import { useSuspenseSnapshot, useSendControl, useReviewDiff } from "~/client";
+@@ -1,16 +1,16 @@
+ import { useState } from "react";
+-import { useSuspenseSnapshot, useSendControl, useReviewDiff } from "~/client";
++import { useSuspenseSnapshot, useSendControl } from "~/client";
  import type { PendingReviewItem } from "~/client";
- import { DiffViewer } from "./DiffViewer";
+-import { DiffViewer } from "./DiffViewer";
+-
+-function ReviewReport({ review }: { review: PendingReviewItem }) {
+-  const { data, isLoading, error } = useReviewDiff(review.order_id);
++import { ReviewEvidence } from "./ReviewEvidence";
 +import { m } from "motion/react";
 +import { ja } from "~/ja";
  
--function ReviewReport({ review }: { review: PendingReviewItem }) {
 +function ReviewReport({ review, title }: { review: PendingReviewItem; title?: string }) {
-   const { data, isLoading, error } = useReviewDiff(review.order_id);
- 
    return (
      <main className="review-report">
        <header className="feed-header">
@@ -1285,7 +1999,7 @@ index af94f55..c864917 100644
            <span className="review-session-name">{review.session_id || review.order_id}</span>
            {review.task_key && <span className="feed-badge badge-task">{review.task_key}</span>}
          </div>
-@@ -22,13 +24,13 @@ function ReviewReport({ review }: { review: PendingReviewItem }) {
+@@ -22,19 +22,14 @@ function ReviewReport({ review }: { review: PendingReviewItem }) {
                color: "var(--color-text-tertiary)",
              }}
            >
@@ -1297,11 +2011,18 @@ index af94f55..c864917 100644
  
        <section className="review-section">
 -        <h2 className="review-section-title">Generated Diff</h2>
-+        <h2 className="review-section-title">{title || "差分"}</h2>
-         <DiffViewer
-           diff={data?.diff ?? ""}
-           stat={data?.stat ?? ""}
-@@ -65,33 +67,33 @@ function ReviewActions({ review }: { review: PendingReviewItem }) {
+-        <DiffViewer
+-          diff={data?.diff ?? ""}
+-          stat={data?.stat ?? ""}
+-          isLoading={isLoading}
+-          error={error?.message}
+-        />
++        <h2 className="review-section-title">{title || review.order_id}</h2>
++        <ReviewEvidence review={review} />
+       </section>
+     </main>
+   );
+@@ -65,33 +60,33 @@ function ReviewActions({ review }: { review: PendingReviewItem }) {
      send({ action: "reject", order_id: review.order_id });
    }
  
@@ -1342,7 +2063,7 @@ index af94f55..c864917 100644
              <span className="review-meta-value">{review.worktree_name}</span>
            </div>
          )}
-@@ -99,12 +101,12 @@ function ReviewActions({ review }: { review: PendingReviewItem }) {
+@@ -99,12 +94,12 @@ function ReviewActions({ review }: { review: PendingReviewItem }) {
  
        <div style={{ flex: 1 }} />
  
@@ -1357,7 +2078,7 @@ index af94f55..c864917 100644
              value={feedback}
              onChange={(e) => setFeedback(e.target.value)}
              onKeyDown={(e) => {
-@@ -124,7 +126,8 @@ function ReviewActions({ review }: { review: PendingReviewItem }) {
+@@ -124,7 +119,8 @@ function ReviewActions({ review }: { review: PendingReviewItem }) {
            onClick={handleMerge}
            disabled={isPending}
          >
@@ -1367,7 +2088,7 @@ index af94f55..c864917 100644
          </button>
          <div className="review-action-row">
            <button
-@@ -141,7 +144,7 @@ function ReviewActions({ review }: { review: PendingReviewItem }) {
+@@ -141,7 +137,7 @@ function ReviewActions({ review }: { review: PendingReviewItem }) {
              onClick={handleReject}
              disabled={isPending}
            >
@@ -1376,7 +2097,7 @@ index af94f55..c864917 100644
            </button>
          </div>
        </div>
-@@ -154,14 +157,14 @@ function EmptyReviews() {
+@@ -154,14 +150,14 @@ function EmptyReviews() {
      <>
        <main className="review-report">
          <header className="feed-header">
@@ -1394,7 +2115,7 @@ index af94f55..c864917 100644
        </aside>
      </>
    );
-@@ -170,7 +173,16 @@ function EmptyReviews() {
+@@ -170,7 +166,16 @@ function EmptyReviews() {
  export function ReviewList() {
    const { data: snapshot } = useSuspenseSnapshot();
    const reviews = snapshot.pending_reviews ?? [];
@@ -1412,7 +2133,7 @@ index af94f55..c864917 100644
  
    if (reviews.length === 0) {
      return (
-@@ -203,12 +215,13 @@ export function ReviewList() {
+@@ -203,12 +208,13 @@ export function ReviewList() {
                className={`review-tab ${i === activeIdx ? "active" : ""}`}
                onClick={() => setSelectedIdx(i)}
              >
@@ -2049,10 +2770,10 @@ index 0000000..12f8aaa
 +}
 diff --git a/ui/src/light.css b/ui/src/light.css
 new file mode 100644
-index 0000000..d3063b5
+index 0000000..869ea15
 --- /dev/null
 +++ b/ui/src/light.css
-@@ -0,0 +1,708 @@
+@@ -0,0 +1,776 @@
 +/* Light theme. Overrides noodle.css, which is written for a dark terminal look. */
 +
 +.app-layout {
@@ -2760,6 +3481,74 @@ index 0000000..d3063b5
 +}
 +.tree-zoom-controls button {
 +  background: var(--color-bg-depth);
++}
++
++.evidence {
++  display: grid;
++  gap: 20px;
++  font-size: 14px;
++}
++.context-panel .evidence {
++  padding: 16px;
++}
++.evidence > *,
++.evidence li {
++  min-width: 0;
++}
++.evidence h3 {
++  display: flex;
++  align-items: center;
++  justify-content: space-between;
++  margin-bottom: 8px;
++  font-weight: 600;
++}
++.evidence ul {
++  display: grid;
++  gap: 12px;
++}
++.evidence summary {
++  cursor: pointer;
++  padding: 6px 0;
++  color: var(--color-text-secondary);
++}
++.evidence-prompt {
++  white-space: pre-wrap;
++}
++.evidence-copy {
++  font-size: 13px;
++  font-weight: 500;
++  color: var(--color-accent);
++}
++.evidence-item {
++  overflow: hidden;
++  background: var(--color-bg-depth);
++  border: 1px solid var(--color-border-subtle);
++  border-radius: 8px;
++}
++.evidence-claim {
++  display: flex;
++  flex-wrap: wrap;
++  gap: 10px;
++  padding: 10px 14px;
++}
++.evidence-ok {
++  color: var(--color-green);
++}
++.evidence-ng,
++.evidence-warning {
++  color: var(--color-red);
++}
++.evidence-warning {
++  margin-bottom: 8px;
++}
++.evidence-log {
++  max-height: 320px;
++  overflow: auto;
++  padding: 10px 14px;
++  border-top: 1px solid var(--color-border-subtle);
++  font-family: var(--font-code);
++  font-size: 13px;
++  line-height: 1.6;
 +}
 diff --git a/ui/src/routes/__root.tsx b/ui/src/routes/__root.tsx
 index 1fb57a4..5061c43 100644
