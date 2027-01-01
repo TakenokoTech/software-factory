@@ -7,4 +7,10 @@ dir=$(multica repo checkout "https://$(cfg host)/$(cfg repo)" | tail -n 1)
 git -C "$dir" rev-parse --git-dir >/dev/null 2>&1 || { echo "task-start: repoを取得できませんでした" >&2; exit 1; }
 echo "$dir" > .task-repo
 [ -z "${1:-}" ] || multica issue status "$1" in_progress >/dev/null
-printf 'このfolderのファイルを変更してください: %s\n新しいファイルは必ずこの中に作ります（例: echo 内容 > %s/ファイル名）\n終わったら: task-finish <issue ID> "<タイトル>"\n' "$dir" "$dir"
+printf 'このfolderのファイルを変更してください: %s\n' "$dir"
+printf '\nファイルの一覧:\n'
+git -C "$dir" ls-files | head -n 50 || true
+printf '\nコマンドは必ず cd %s && で始めます。\n読む: cd %s && cat ファイル\n' "$dir" "$dir"
+printf "書き換える（全体を書き直す）: cd %s && cat > ファイル <<'EOF'\n" "$dir"
+[ ! -f "$dir/.factory/check" ] || printf 'testする: cd %s && bash .factory/check\n' "$dir"
+printf '\n終わったら: task-finish <issue ID> "<タイトル>"\n'

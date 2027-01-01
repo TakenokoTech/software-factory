@@ -2,7 +2,7 @@
 # task-startで取得したrepoの変更をcommitし、差分とtestの結果を本文にしてPRを作り、issueに報告する
 # 使い方: task-finish <issue ID> <title>
 set -euo pipefail
-die() { echo "task-finish: $1" >&2; exit 2; }
+die() { echo "task-finish: PRはまだできていません。$1" >&2; exit 2; }
 [ $# = 2 ] && [[ "$1" =~ ^[A-Za-z0-9-]+$ ]] || die '使い方: task-finish <issue ID> "<タイトル>"'
 id=$1 title=$2
 
@@ -46,14 +46,18 @@ if [ -n "$fixed" ]; then
   git diff --cached --quiet || git commit -q -m "$title"
 fi
 
-# 追記のつもりで元の行を壊すことがあるので、行が減るときは一度止めて差分を見せる。同じ差分で再実行すれば進む
-changed=$(git diff --ignore-space-at-eol --numstat "$base" HEAD | awk -F'\t' '$2 > 0 { print $3 }')
+# ファイルを丸ごと上書きして壊すことがあるので、元の行が半分より多く消えるときは一度止めて差分を見せる。同じ差分で再実行すれば進む
+changed=$(git diff --ignore-space-at-eol --numstat "$base" HEAD | while IFS=$'\t' read -r _ removed f; do
+  [ "$removed" != - ] && [ "$removed" -gt 0 ] || continue
+  total=$(git cat-file blob "$base:$f" 2>/dev/null | awk 'END { print NR }')
+  [ $((removed * 2)) -le "$total" ] || echo "$f"
+done)
 if [ -n "$changed" ]; then
   now=$(git diff "$base" HEAD | git hash-object --stdin)
   if [ "$(cat "$d/.task-confirmed" 2>/dev/null)" != "$now" ]; then
     echo "$now" > "$d/.task-confirmed"
     {
-      printf 'task-finish: もとからある行が消えるか変わっています。PRはまだ作っていません。\n'
+      printf 'task-finish: もとからある行の半分より多くが消えています。PRはまだ作っていません。\n'
       git diff "$base" HEAD | head -n 40 || true
       printf '\n間違いなら直してから、task-finishをもう一度実行してください。追記で行がつながった場合の直し方:\n'
       printf '  cd %s && git checkout %s -- <ファイル> && printf '"'"'\\n%%s\\n'"'"' '"'"'追記する行'"'"' >> <ファイル>\n' "$PWD" "${base:0:12}"
@@ -87,6 +91,14 @@ if [ -f .factory/check ]; then
   fi
 fi
 
+# testのあるrepoでコードだけを変えたときは、一度止めてtestを足させる。同じコマンドをもう一度実行すれば進む
+if [ -f .factory/check ] && [ ! -f "$d/.task-asked-test" ] &&
+  git diff --name-only "$base" HEAD | grep -qv '\.md$' &&
+  ! git diff --name-only "$base" HEAD | grep -qi test; then
+  : > "$d/.task-asked-test"
+  die "testが足されていません。$PWD のtestのファイルに、今回の変更を確かめるtestを足してから、task-finishをもう一度実行してください（testが要らない変更なら、そのまま同じコマンドを実行してください）"
+fi
+
 # headで打ち切るとgitがSIGPIPEで終わるので、|| true
 {
   printf 'test: %s\n\nこの本文はtask-finishが作成した。\n\n## 変更したファイル\n~~~~\n' "$result"
@@ -103,7 +115,7 @@ fi
   fi
 } > "$body"
 
-out=$(open-pr "$id" "$title" "$body")
+out=$(open-pr "$id" "$title" "$body") || die "PRの作成に失敗しました。同じtask-finishをもう一度実行してください。2回続けて失敗したら、issueに書いてBlockedにしてください"
 printf '%s\n' "$out"
 printf '%s\ntest: %s\n' "$out" "$result" | multica issue comment add "$id" --content-stdin >/dev/null
 multica issue status "$id" in_review >/dev/null

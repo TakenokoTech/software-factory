@@ -222,6 +222,8 @@ STUB
     out=$(task-finish E2E-2 "題名" 2>&1 || true)
     [[ "$out" == *"testが失敗しました"* ]] && [ ! -e "$E2E_PR" ] || fail "testが失敗しても差し戻しません"
   done
+  out=$(task-finish E2E-2 "題名" 2>&1 || true)
+  [[ "$out" == *"testが足されていません"* ]] && [ ! -e "$E2E_PR" ] || fail "testがない変更を一度止めていません"
   task-finish E2E-2 "題名" >/dev/null
   [ -f target/hello.txt ] || fail "repoの外のファイルを移していません"
   for want in "test: 失敗（終了code 1）" "+hello" checked; do
