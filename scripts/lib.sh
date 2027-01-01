@@ -84,7 +84,9 @@ in_agent() {
 codex_config() {
   local m; m=$(get OLLAMA_MODEL)
   [ -n "$m" ] || return 0
-  printf '%s\n' "model = \"$m\"" 'model_provider = "local"' 'web_search = "disabled"' '' \
+  # 指定しないとCodexは約26万tokenと見なし、会話を縮めずにOllama側があふれる
+  local ctx; ctx=$(get OLLAMA_CONTEXT); ctx=${ctx:-32768}
+  printf '%s\n' "model = \"$m\"" "model_context_window = $ctx" 'model_provider = "local"' 'web_search = "disabled"' 'approval_policy = "never"' '' \
     '[model_providers.local]' 'name = "Ollama"' \
     'base_url = "http://host.docker.internal:11434/v1"' 'wire_api = "responses"' '' \
     '[analytics]' 'enabled = false' '' '[otel]' 'metrics_exporter = "none"' |

@@ -8,6 +8,8 @@ services:
       ALLOWED_EMAILS: ${OWNER_EMAIL:-},${BOT_EMAIL:-}
       DO_NOT_TRACK: "1"
       MULTICA_VCS_INTEGRATION_ENABLED: "false"
+      # agentごとに指示を最小限にできるようにする（実際に使うかはagentのruntime_config）
+      FF_MINIMAL_RUNTIME_BRIEF: "true"
 
   # 既定はこのMacからだけ。.envのWEB_BIND=0.0.0.0で同じnetworkに公開する（通信は暗号化されない）
   frontend:

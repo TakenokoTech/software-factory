@@ -1,0 +1,10 @@
+#!/bin/bash
+# 対象repoを取得し、変更するfolderを表示する。場所は ./.task-repo に控え、task-finishが使う
+# 使い方: task-start <issue ID>（IDを渡すとissueを進行中にする）
+set -euo pipefail
+cfg() { git config --global "factory.$1"; }
+dir=$(multica repo checkout "https://$(cfg host)/$(cfg repo)" | tail -n 1)
+git -C "$dir" rev-parse --git-dir >/dev/null 2>&1 || { echo "task-start: repoを取得できませんでした" >&2; exit 1; }
+echo "$dir" > .task-repo
+[ -z "${1:-}" ] || multica issue status "$1" in_progress >/dev/null
+printf 'このfolderのファイルを変更してください: %s\n新しいファイルは必ずこの中に作ります（例: echo 内容 > %s/ファイル名）\n終わったら: task-finish <issue ID> "<タイトル>"\n' "$dir" "$dir"

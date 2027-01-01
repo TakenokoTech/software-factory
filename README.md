@@ -101,9 +101,9 @@ MulticaのSettings → Codeで**人間レビュー向けrepo**のURLを登録し
 
 agentのLLMを、同じMacで動かすOllama（0.13.3以降）に変えます。**Macの構成だけです。** k8sは対応していません。
 
-1. contextを64000以上にします。VRAMが24GiB未満のMacは既定が4000で、agentの指示が入りません。Ollamaのアプリは設定画面、commandで起動する場合は`OLLAMA_CONTEXT_LENGTH=64000 ollama serve`です
+1. contextを64000以上にします（16GBのMacでは32768で動かしています）。VRAMが24GiB未満のMacは既定が4000で、agentの指示が入りません。Ollamaのアプリは設定画面、commandで起動する場合は`OLLAMA_CONTEXT_LENGTH=64000 ollama serve`です
 2. `ollama pull <model>`で、tool呼び出しに対応したmodelを取得します
-3. `OLLAMA_MODEL=<model> make start`を実行します。値は`.env`に残ります。初めての場合は続けて`make login`します（OpenAIのkeyは聞かれません）
+3. `OLLAMA_MODEL=<model> make start`を実行します。値は`.env`に残ります。CodexにはOllama側と同じcontextを`OLLAMA_CONTEXT=<数>`で伝えます（省略時は32768）。初めての場合は続けて`make login`します（OpenAIのkeyは聞かれません）
 
 - containerからは`host.docker.internal:11434`で接続します。届かない場合にOllamaを`0.0.0.0`で待ち受けさせると、同じnetworkの人が認証なしで使えるので、firewallで絞ってください
 - agentはOllamaの管理APIにも届くので、modelの削除などができます

@@ -37,6 +37,9 @@ mail='^[^@, ]+@[^@, ]+$'
 want OWNER_EMAIL "自分のメールアドレス" "$mail"
 want BOT_EMAIL "機械アカウントのメールアドレス" "$mail"
 [ -z "${OLLAMA_MODEL:-}" ] || put OLLAMA_MODEL "$OLLAMA_MODEL"
+[ -z "${OLLAMA_CONTEXT:-}" ] || put OLLAMA_CONTEXT "$OLLAMA_CONTEXT"
+c=$(get OLLAMA_CONTEXT)
+[[ "$c" =~ ^[0-9]*$ ]] || die "OLLAMA_CONTEXT は数字で指定してください: $c"
 m=$(get OLLAMA_MODEL)
 [[ "$m" =~ ^[A-Za-z0-9_./:-]*$ ]] || die "OLLAMA_MODEL の形式が違います: $m"
 [[ "$m" != *cloud* ]] || die "cloudのmodelはコードが外部に送られるので使えません: $m"

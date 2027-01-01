@@ -192,6 +192,62 @@ ok "本文がない、タイトルがファイルのときはpushせずに止ま
 ok "forkの ai/issue/E2E-1 へpushし、レビュー向けrepoにPRを作る"
 ok "2回目はPRを増やさず更新する"
 
+step task
+(
+  export HOME="$work/prhome" E2E_PR="$work/task.args" E2E_ISSUE="$work/task.issue"
+  mkdir -p taskbin task
+  cat > taskbin/multica <<'STUB'
+#!/bin/sh
+case "$1 $2" in
+  "repo checkout") git clone -q "$E2E_ORIGIN" target && echo "$PWD/target" ;;
+  "issue comment") cat >> "$E2E_ISSUE" ;;
+  "issue status") echo "status=$4" >> "$E2E_ISSUE" ;;
+esac
+STUB
+  chmod +x taskbin/multica; cp agent/open-pr agent/task-start agent/task-finish taskbin/
+  export PATH="$work/taskbin:$PATH" E2E_ORIGIN="$work/origin.git"
+  git init -q --bare -b main origin.git
+  git clone -q origin.git seed 2>/dev/null; git -C seed commit -q --allow-empty -m one; git -C seed push -q origin HEAD:main
+  cd task
+  if task-finish E2E-2 "題名" 2>/dev/null; then fail "task-startなしで続行します"; fi
+  task-start E2E-2 >/dev/null
+  grep -qx "status=in_progress" "$E2E_ISSUE" || fail "issueを進行中にしていません"
+  rm "$E2E_ISSUE"
+  if task-finish E2E-2 "題名" 2>/dev/null; then fail "変更がないのにPRを作ります"; fi
+  [ ! -e "$E2E_PR" ] && [ ! -e "$E2E_ISSUE" ] || fail "失敗したのにPRかコメントを作っています"
+  echo hello > hello.txt; mkdir target/.factory; echo 'echo checked; exit 1' > target/.factory/check
+  git -C target add .factory; git -C target commit -q -m check
+  git -C target update-ref refs/remotes/origin/HEAD HEAD
+  for _ in 1 2; do
+    out=$(task-finish E2E-2 "題名" 2>&1 || true)
+    [[ "$out" == *"testが失敗しました"* ]] && [ ! -e "$E2E_PR" ] || fail "testが失敗しても差し戻しません"
+  done
+  task-finish E2E-2 "題名" >/dev/null
+  [ -f target/hello.txt ] || fail "repoの外のファイルを移していません"
+  for want in "test: 失敗（終了code 1）" "+hello" checked; do
+    grep -qF -- "$want" "$E2E_PR" || fail "PRの本文にありません: $want"
+  done
+  grep -qx "status=in_review" "$E2E_ISSUE" && grep -qF "作成:" "$E2E_ISSUE" || fail "issueに報告していません"
+)
+(
+  export HOME="$work/prhome" E2E_PR="$work/edit.args" E2E_ISSUE="$work/edit.issue" E2E_ORIGIN="$work/origin.git"
+  export PATH="$work/taskbin:$PATH"
+  printf 'title' > seed/README.md; git -C seed add README.md; git -C seed commit -q -m readme; git -C seed push -q origin HEAD:main
+  mkdir edit; cd edit
+  task-start >/dev/null
+  echo changed > target/README.md
+  out=$(task-finish E2E-3 "題名" 2>&1 || true)
+  [[ "$out" == *"もとからある行"* ]] && [ ! -e "$E2E_PR" ] || fail "行が壊れても止まりません"
+  git -C target checkout -q "$(git -C target rev-parse origin/main)" -- README.md
+  echo added >> target/README.md
+  task-finish E2E-3 "題名" >/dev/null || fail "追記でPRを作れません"
+  printf 'title\nadded\n' | cmp -s - target/README.md || fail "追記した行が最後の行とつながっています"
+  grep -qF "+added" "$E2E_PR" || fail "直したあとPRを作れません"
+)
+ok "元の行が変わるときは一度止まって差分と直し方を出す"
+ok "task-startとtask-finishで、差分とtestの結果を載せたPRを作り、issueに報告する"
+ok "task-startなし、変更なしでは何も作らない"
+
 step issue
 printf '# 題名 "$(id)"\n\n## 目的\n本文\n' > draft.md
 printf '# 題名\n' > nobody.md

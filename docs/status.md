@@ -84,10 +84,15 @@ issueからPRまで（Multica経由、`hello.txt`を1つ足すだけのissue）:
 | FACT-8 | `gemma4` | PRなし。`multica repo checkout`を飛ばした。約5分 |
 | FACT-9 | `gemma4` | PRなし。commitまで。本文の渡し方を間違えた。約8分 |
 | FACT-10 | `gemma4` | **PRを作れた**（PR #4）。変更は`greeting.txt`だけで、`git push`は使わなかった。約6分 |
+| FACT-11 | 2027-01-01に取り直した`gemma4`（MLX版、読み込み9.4GB） | **PRを作れた**（PR #5）。依頼は`hello.md`を1つ足す。約5分。本文はコマンドの列だけで、実行の出力がない。issueは`todo`のまま |
 
 - 間に直したもの: `open-pr`は本文がなければ使い方を出して止まり、本文のfileを3番目の引数でも受け付ける。`agents/Developer.md`に、`cd`は引き継がれないことと、最初にcheckoutすることを書いた
 - FACT-10でも、着手前のcommentはなく、issueは`todo`のまま。証拠は`git status`と`git diff`だけ。完了のcommentは、引用符の間違いでfile名が抜けた
-- 成功は1回だけで、安定して作れるかは未確認
+- 成功は2回（版の違う`gemma4`で1回ずつ）で、安定して作れるかは未確認
+
+- FACT-12（`task-start`と`task-finish`を指示した後）: `gemma4`はどちらも使わず、`multica repo checkout`、`git commit`、`git push`、`gh pr create`でPR #6を作った。指示は渡っていたが、Multicaが実行のたびに送る文面が「checkoutコマンドを直接使う」と指示していて食い違う。禁止したコマンドは実際には止まらない。scriptの動作はe2eでのみ確認
+- 2027-01-01まで、Codexはcontextを258400と見なしていた（Ollama側は32768）。`OLLAMA_CONTEXT`（既定32768）を`model_context_window`に書くように直し、Codexの認識が31129になることを確認した。上の表は直す前の結果
+- 次の案: [task-scripts.md](task-scripts.md)
 
 ### Wi-Fiへの公開
 
