@@ -9,6 +9,11 @@ services:
       DO_NOT_TRACK: "1"
       MULTICA_VCS_INTEGRATION_ENABLED: "false"
 
+  # 既定はこのMacからだけ。.envのWEB_BIND=0.0.0.0で同じnetworkに公開する（通信は暗号化されない）
+  frontend:
+    ports: !override
+      - "${WEB_BIND:-127.0.0.1}:${FRONTEND_PORT:-3000}:3000"
+
   agent:
     build:
       context: ./agent

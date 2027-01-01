@@ -110,6 +110,21 @@ agentのLLMを、同じMacで動かすOllama（0.13.3以降）に変えます。
 - cloudのmodelは、コードが外部に送られるので指定できません
 - OpenAIに戻すには、`.env`の`OLLAMA_MODEL`の行を消し、`docker compose -p software-factory exec agent rm /home/agent/.codex/config.toml`を実行して、`make login`します
 
+### 同じWi-Fiのスマートフォンから見る
+
+`.env`に次を足して、`make start`します。`192.168.0.12`はMacのIPに置き換えます（`ipconfig getifaddr en0`）。
+
+```
+WEB_BIND=0.0.0.0
+FRONTEND_ORIGIN=http://192.168.0.12:3000
+CORS_ALLOWED_ORIGINS=http://localhost:3000,http://192.168.0.12:3000
+ALLOW_SIGNUP=false
+```
+
+- 通信は暗号化されません。信頼できるnetworkでだけ使います
+- `ALLOW_SIGNUP=false`は、初回の登録が終わってから足します
+- やめるときは、この4行を消して`make start`します
+
 ### Macを常時稼働にする
 
 ```bash

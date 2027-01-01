@@ -172,16 +172,23 @@ step open-pr
   git config --global url."file://$work/fork.git".insteadOf https://ghe.example.com/e2e/target-ai.git
   git init -q --bare fork.git; git init -q prsrc; cd prsrc
   git commit -q --allow-empty -m one
+  echo "本文" > ../pr.md
+  if ../agent/open-pr E2E-1 "E2E-1: 題名" </dev/null 2>/dev/null; then fail "本文が空でもPRを作ります"; fi
+  if ../agent/open-pr E2E-1 ../pr.md </dev/null 2>/dev/null; then fail "タイトルにファイルを受け付けます"; fi
+  [ -z "$(git -C ../fork.git for-each-ref)" ] || fail "使い方を間違えたのにpushしています"
+  if ../agent/open-pr E2E-1 "E2E-1: 題名" ../none.md 2>/dev/null; then fail "ない本文のファイルを受け付けます"; fi
+  if (cd .. && GIT_CEILING_DIRECTORIES=$(dirname "$PWD") agent/open-pr E2E-1 "E2E-1: 題名" pr.md) 2>/dev/null; then fail "repoの外でも続行します"; fi
   echo "本文" | ../agent/open-pr E2E-1 "E2E-1: 題名"
   for want in title="E2E-1: 題名" head=e2e:ai/issue/E2E-1 head_repo=e2e/target-ai base=main body=本文; do
     grep -qxF "$want" "$E2E_PR" || fail "PRの引数にありません: $want"
   done
   git commit -q --allow-empty -m two
-  out=$(echo "本文" | ../agent/open-pr E2E-1 "E2E-1: 題名")
+  out=$(../agent/open-pr E2E-1 "E2E-1: 題名" ../pr.md)
   [[ "$out" == 更新:* ]] || fail "既存のPRを更新しません"
   [ "$(git rev-parse HEAD)" = "$(git -C ../fork.git rev-parse refs/heads/ai/issue/E2E-1)" ] || fail "forkにpushされていません"
   [ "$(git -C ../fork.git for-each-ref | wc -l)" -eq 1 ] || fail "余分なbranchがあります"
 )
+ok "本文がない、タイトルがファイルのときはpushせずに止まる"
 ok "forkの ai/issue/E2E-1 へpushし、レビュー向けrepoにPRを作る"
 ok "2回目はPRを増やさず更新する"
 

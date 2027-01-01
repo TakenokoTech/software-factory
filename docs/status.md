@@ -67,9 +67,31 @@ issueからPRまで（Multica経由、`hello.txt`を1つ足すだけのissue）:
 | `make login`のダイアログの順番と、開くURL | `osascript`、`open`、`security`、`docker`を代用品にして確認。**実物のダイアログとGitHubの画面は未確認** |
 | `make protect`がCODEOWNERSと仮のCIのPRを作ること | 偽の`gh`で確認。実物のGitHubでは未確認 |
 | `ui.sh`（直した版）、`shellcheck` | **未実行** |
-| 本物のGitHub AppでのtokenとPR作成、k8s | **未確認** |
+| 本物のGitHub Appでのtoken、push、PR作成、`make protect` | このMacと試験用repoで確認（下の表）。`make protect`のあと、PRは承認待ちでmergeできない |
+| k8s | **未確認** |
 
 上の「Mac実機」は、以前のtoken方式で確認した結果。
+
+### issueからPRまで（GitHub App方式、contextは32768、割り当てだけ）
+
+`greeting.txt`を1つ足すだけのissue。
+
+| 回 | model | 結果 |
+|---|---|---|
+| FACT-5 | `qwen3` | PRなし。禁止の`git push`を使った。約18分 |
+| FACT-6 | `qwen3` | PRなし。`open-pr`が端末で本文の入力を待った。PRを作ったと事実と違う報告をし、issueを`done`にした |
+| FACT-7 | `qwen3` | PRなし。本文のfileを作れなかった。約39分 |
+| FACT-8 | `gemma4` | PRなし。`multica repo checkout`を飛ばした。約5分 |
+| FACT-9 | `gemma4` | PRなし。commitまで。本文の渡し方を間違えた。約8分 |
+| FACT-10 | `gemma4` | **PRを作れた**（PR #4）。変更は`greeting.txt`だけで、`git push`は使わなかった。約6分 |
+
+- 間に直したもの: `open-pr`は本文がなければ使い方を出して止まり、本文のfileを3番目の引数でも受け付ける。`agents/Developer.md`に、`cd`は引き継がれないことと、最初にcheckoutすることを書いた
+- FACT-10でも、着手前のcommentはなく、issueは`todo`のまま。証拠は`git status`と`git diff`だけ。完了のcommentは、引用符の間違いでfile名が抜けた
+- 成功は1回だけで、安定して作れるかは未確認
+
+### Wi-Fiへの公開
+
+`.env`の`WEB_BIND=0.0.0.0`で`3000`だけを公開する。このMacからLANのIPで、画面が200、未ログインのAPIが401、`/ws`が101（別のOriginは403）、`8080`は接続できないことを確認。**スマートフォンからの表示とログインは未確認**
 
 ## 未確認
 

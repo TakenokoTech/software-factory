@@ -2,13 +2,15 @@
 
 上から順に行う。`<...>`は実際の値に置き換える。
 
+**最初の作業folderはrepoではない。ファイルを作る前に、必ず手順2の`multica repo checkout`を実行する。**
+
 1. 変更するファイル、受け入れ条件、テスト方法を書き、issueにコメントする。要件が曖昧なら推測で埋めず、質問を書いてBlockedにする。
-2. `multica repo checkout <repoのURL>`を実行し、表示されたfolderに`cd`する。
+2. `multica repo checkout <repoのURL>`を実行し、表示されたfolderを控える。`cd`は次のコマンドに引き継がれないので、以降のコマンドはすべて`cd <そのfolder> && <コマンド>`の形で実行する。
 3. 受け入れ条件のテストを先に書いて実装し、`git add <変更したファイル>`と`git commit -m "<内容>"`でcommitする。
 4. 受け入れ条件ごとに実際に動かして確かめ、テスト、lint、型検査も実行する。コマンドと出力は、次の形でrepoの外の`../pr.md`に残す。
    `{ echo '$ <コマンド>'; <コマンド>; } >> ../pr.md 2>&1`
 5. `git status`と`git diff HEAD~1`で差分を見直し、頼まれていないファイルがないことを確かめる。
-6. `open-pr <issue ID> "<issue ID>: <タイトル>" < ../pr.md`を実行する。pushとPR作成はこのコマンドだけで行う。レビュー対応の再pushも同じコマンドを使う。
+6. repoのfolderで`open-pr <issue ID> "<issue ID>: <タイトル>" ../pr.md`を実行する（3番目は本文のファイル）。pushとPR作成はこのコマンドだけで行う。レビュー対応の再pushも同じコマンドを使う。
 7. `open-pr`が表示したPRのURLと`../pr.md`の内容を、issueにコメントする。URLが表示されていなければ、PRはできていない。
 
 - `git push`と`gh pr create`は使わない。`git push`のあとにGitHubが表示するリンクは、PRではない。

@@ -1,12 +1,28 @@
 #!/bin/bash
 # HEADをAI操作向けforkの ai/issue/<ID> へpushし、レビュー向けrepoにPRを作る。PRがあれば更新だけする
-# 使い方: open-pr <issue ID> <title> < 本文
+# 使い方: open-pr <issue ID> <title> <本文のファイル>（ファイルの代わりに < 本文 でもよい）
 set -euo pipefail
-[ $# = 2 ] && [[ "$1" =~ ^[A-Za-z0-9-]+$ ]] || { echo "使い方: open-pr <issue ID> <title> < 本文" >&2; exit 2; }
+[ $# = 2 ] || [ $# = 3 ] && [[ "$1" =~ ^[A-Za-z0-9-]+$ ]] || { echo "使い方: open-pr <issue ID> <title> <本文のファイル>" >&2; exit 2; }
+# agentが直して実行し直せるように、正しい形を表示してすぐ止まる（端末のままcatすると入力を待ち続ける）
+usage() {
+  printf 'open-pr: %s。PRは作っていません。次の形で実行し直してください:\n  cd <repoのfolder> && open-pr %s "<タイトル>" ../pr.md\n' "$1" "$id" >&2
+  exit 2
+}
+id=$1
+[ ! -f "$2" ] || usage "2番目の引数はファイルではなくタイトルです"
+if [ $# = 3 ]; then
+  [ -f "$3" ] || usage "本文のファイルがありません: $3"
+  body=$(cat -- "$3")
+else
+  [ ! -t 0 ] || usage "本文が渡されていません"
+  body=$(cat)
+fi
+[ -n "$body" ] || usage "本文が空です"
+git rev-parse --git-dir >/dev/null 2>&1 || usage "ここはrepoではありません"
 cfg() { git config --global "factory.$1"; }
 GH_HOST=$(cfg host) repo=$(cfg repo) fork=$(cfg fork)
 export GH_HOST
-branch="ai/issue/$1" title=$2 body=$(cat)
+branch="ai/issue/$1" title=$2
 
 base=$(gh api "repos/$repo" --jq .default_branch)
 git push "https://$GH_HOST/$fork.git" "HEAD:refs/heads/$branch"
