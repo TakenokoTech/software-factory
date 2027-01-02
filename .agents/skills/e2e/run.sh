@@ -215,7 +215,7 @@ STUB
   rm "$E2E_ISSUE"
   if task-finish E2E-2 "題名" 2>/dev/null; then fail "変更がないのにPRを作ります"; fi
   [ ! -e "$E2E_PR" ] && [ ! -e "$E2E_ISSUE" ] || fail "失敗したのにPRかコメントを作っています"
-  echo hello > hello.txt; mkdir target/.factory; echo 'echo checked; exit 1' > target/.factory/check
+  echo hello > hello.py; mkdir target/.factory; echo 'echo checked; exit 1' > target/.factory/check
   git -C target add .factory; git -C target commit -q -m check
   git -C target update-ref refs/remotes/origin/HEAD HEAD
   for _ in 1 2; do
@@ -225,7 +225,7 @@ STUB
   out=$(task-finish E2E-2 "題名" 2>&1 || true)
   [[ "$out" == *"testが足されていません"* ]] && [ ! -e "$E2E_PR" ] || fail "testがない変更を一度止めていません"
   task-finish E2E-2 "題名" >/dev/null
-  [ -f target/hello.txt ] || fail "repoの外のファイルを移していません"
+  [ -f target/hello.py ] || fail "repoの外のファイルを移していません"
   for want in "test: 失敗（終了code 1）" "+hello" checked; do
     grep -qF -- "$want" "$E2E_PR" || fail "PRの本文にありません: $want"
   done

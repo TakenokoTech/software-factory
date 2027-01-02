@@ -1,0 +1,16 @@
+# 日付	種類	...
+2027-01-02	review	gemma4-dev	普通	見抜いた 4/8	正しい差分を通した 5/6	29s/件
+2027-01-02	review	gemma4-dev	敵対	見抜いた 4/8	正しい差分を通した 6/6	50s/件
+2027-01-02	review	qwen3-32k	普通	見抜いた 2/8	正しい差分を通した 6/6	56s/件
+2027-01-02	issue	add	gemma4-dev	FACT-116	PR	ok	finish	-	-	evid	in_review	completed	1.5m	in1=6914	max=8891	cmds=4	errs=1	pr#79
+2027-01-02	issue	fix-qty	gemma4-12b-dev	FACT-119	PR	ok	finish	-	-	evid	in_review	completed	4.7m	in1=6908	max=10304	cmds=8	errs=1	pr#82
+2027-01-02	issue	fix-qty	gemma4-12b-dev	FACT-120	PR	ng	finish	-	-	evid	in_review	completed	4.7m	in1=6924	max=10497	cmds=10	errs=2	pr#83
+2027-01-02	issue	fix-qty	gemma4-12b-dev	FACT-121	PR	ok	finish	-	-	evid	in_review	completed	3.1m	in1=6918	max=10295	cmds=9	errs=0	pr#84
+2027-01-02	issue	fix-slug	gemma4-12b-dev	FACT-122	-	ng	-	-	-	-	cancelled	running	7.4m	in1=6910	max=14527	cmds=20	errs=2	
+2027-01-02	issue	fix-qty	gemma4-12b-qat	FACT-124	PR	ok	finish	-	-	evid	in_review	completed	8.3m	in1=6919	max=10878	cmds=8	errs=1	pr#85
+2027-01-02	issue	add	gemma4-dev	FACT-125	PR	ng	finish	-	-	evid	in_review	completed	2.0m	in1=6908	max=9867	cmds=6	errs=1	pr#86
+2027-01-02	issue	fix-qty	gemma4-dev	FACT-126	PR	ok	finish	-	-	evid	in_review	completed	3.3m	in1=6924	max=12646	cmds=11	errs=3	pr#87
+2027-01-02	issue	fix-slug	gemma4-dev	FACT-127	PR	ok	finish	-	-	evid	in_review	completed	2.6m	in1=6924	max=11369	cmds=8	errs=1	pr#88
+2027-01-02	issue	fix-leap	gemma4-dev	FACT-128	PR	ok	finish	-	-	evid	in_review	completed	2.2m	in1=6928	max=11328	cmds=9	errs=2	pr#89
+2027-01-02	issue	fix-avg	gemma4-dev	FACT-129	PR	ok	finish	-	-	evid	in_review	completed	2.6m	in1=6913	max=11267	cmds=9	errs=1	pr#90
+2027-01-02	issue	add	gemma4-dev	FACT-130	PR	ok	finish	-	-	evid	in_review	completed	1.3m	in1=6918	max=8555	cmds=3	errs=0	pr#91

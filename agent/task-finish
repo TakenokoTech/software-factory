@@ -91,9 +91,9 @@ if [ -f .factory/check ]; then
   fi
 fi
 
-# testのあるrepoでコードだけを変えたときは、一度止めてtestを足させる。同じコマンドをもう一度実行すれば進む
+# testのあるrepoでコード（下の拡張子）だけを変えたときは、一度止めてtestを足させる。同じコマンドをもう一度実行すれば進む
 if [ -f .factory/check ] && [ ! -f "$d/.task-asked-test" ] &&
-  git diff --name-only "$base" HEAD | grep -qv '\.md$' &&
+  git diff --name-only "$base" HEAD | grep -qE '\.(py|js|jsx|ts|tsx|go|rb|rs|java|kt|swift|c|cc|cpp|h|cs|php|sh)$' &&
   ! git diff --name-only "$base" HEAD | grep -qi test; then
   : > "$d/.task-asked-test"
   die "testが足されていません。$PWD のtestのファイルに、今回の変更を確かめるtestを足してから、task-finishをもう一度実行してください（testが要らない変更なら、そのまま同じコマンドを実行してください）"

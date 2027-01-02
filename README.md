@@ -38,7 +38,7 @@ make protect   # 人の承認とCI通過をmergeの条件にする
 `make start`の前に次を済ませます。Colimaは導入も起動もしません。
 
 - container engineを`dockerd (moby)`にして起動する
-- VMのメモリを8GB以上にする（agentの上限だけで5GB）。Kubernetesは使わないのでオフにする
+- VMのメモリは4GBを目安にする（小さなrepoなら2GBでも動いた。buildやtestが重いrepoは増やす）。多くするとMacで動かすmodelのメモリが足りなくなる。Kubernetesは使わないのでオフにする
 - `make protect`を使うなら`brew install gh`
 
 ### GitHubのrepoと権限

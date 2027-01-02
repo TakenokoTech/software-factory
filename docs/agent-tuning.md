@@ -36,7 +36,21 @@ Developer（Multica + Codex + Ollama）にissueからPRまで任せるときに�
 - `justification`の書き損じは、許可を確認しない設定にしても残り、指示の1行で減った。最初のコマンドがこれで失敗すると、手順を飛ばしやすい
 - 失敗した回の多くは「完了した」と報告した
 
+## 16GBのMacでのメモリ（2027-01-02）
+
+- VM: 9GB → 4GB → 2GB。2GBでcontainerは合計約1GB以内、issue 5件でOOMは0件。VMのMac側の使用量は約9GB → 2GB。確認したのは小さなPythonのrepoだけ
+- `gemma4`（E4B）はOllamaの実測で9.5〜12GB。swapは2GBのVMでも3〜5GB使った
+- `gemma4:12b`のMLX版: 約16GB。swapが約13GBになり、4件目で要求が返らなくなった（3件は2件成功、3〜5分）
+- `gemma4:12b-it-qat`（context 24576）: 1件成功、8.3分。1回の実行中に4GBから7.3GBへ増え、swapは8.5GB。常用しない
+- 試験を止めるときは`multica issue cancel-task <run-id>`を使う。issueをcancelledにするだけではCodexが動き続け、modelが要求を受け続ける
+
 ## 指示や設定を速く比べる
+
+同じ問題で測り直す手順は[eval/README.md](../eval/README.md)。
+
+### レビュー役（未導入）
+
+testは通るが直し方がおかしい差分8件と、正しい差分6件で測った（[eval/results.tsv](../eval/results.tsv)）。`gemma4`が見抜けるのは半分で、受け入れ条件の値に合わせただけの直し（1900年だけを例外にする等）は見逃した。`qwen3.5:9b`はその1件を試して同じく見逃した（全件は未測定。考える過程を切らないと5分以上終わらない）。
 
 issueを任せると1回に数分かかる。実際の実行記録を途中まで送り直し、次の一手だけを採点すると1回約20秒で比べられる。
 
