@@ -40,3 +40,4 @@
 2027-01-02	issue	fix-avg	gemma4-dev	FACT-152	PR	ok	finish	-	-	evid	in_review	completed	1.8m	in1=6909	max=10112	cmds=7	errs=0	pr#109
 2027-01-02	issue	fix-avg	gemma4-dev	FACT-153	PR	ok	finish	-	-	evid	in_review	completed	1.8m	in1=6913	max=10172	cmds=7	errs=0	pr#110
 2027-01-02	issue	fix-avg	gemma4-dev	FACT-154	PR	ok	finish	-	-	evid	in_review	completed	2.2m	in1=6915	max=10764	cmds=8	errs=1	pr#111
+2027-01-02	issue	fix-leap	gemma4	FACT-155	PR	ok	finish	-	-	evid	in_review	completed	2.6m	in1=6907	max=10498	cmds=7	errs=0	pr#112
