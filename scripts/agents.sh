@@ -24,3 +24,16 @@ for f in agents/*.md; do
     echo "作成: $name"
   fi
 done
+
+# local modelはMulticaの長い指示に埋もれるので、Developerの指示を最小限にする（compose.ymlのflagと組で効く）
+dev=$(m agent list --output json </dev/null | in_agent jq -c '[.[] | select(.name == "Developer")][0] // empty')
+id=$(printf %s "$dev" | in_agent jq -r '.id // empty')
+brief=$(printf %s "$dev" | in_agent jq -r '.runtime_config.runtime_brief // empty')
+want_brief=
+[ -z "$(get OLLAMA_MODEL)" ] || want_brief=minimal
+if [ -n "$id" ] && [ "$brief" != "$want_brief" ]; then
+  config='{}'
+  [ -z "$want_brief" ] || config='{"runtime_brief":"minimal"}'
+  m agent update "$id" --runtime-config "$config" </dev/null >/dev/null
+  echo "Developerの指示: ${want_brief:-標準}"
+fi

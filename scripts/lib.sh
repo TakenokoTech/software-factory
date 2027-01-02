@@ -86,6 +86,13 @@ codex_config() {
   [ -n "$m" ] || return 0
   # 指定しないとCodexは約26万tokenと見なし、会話を縮めずにOllama側があふれる
   local ctx; ctx=$(get OLLAMA_CONTEXT); ctx=${ctx:-32768}
+  # temperatureはCodexから指定できないので、contextと合わせて設定した派生modelを作る（重みは共有される）
+  local t; t=$(get OLLAMA_TEMPERATURE); t=${t:-0.3}
+  local d="sf-${m//[\/:]/-}"
+  printf '{"model":"%s","from":"%s","parameters":{"num_ctx":%s,"temperature":%s},"stream":false}' "$d" "$m" "$ctx" "$t" |
+    curl -fsS -m 60 http://localhost:11434/api/create -d @- >/dev/null ||
+    die "Ollamaでmodelを作れません。Ollamaが起動していて、ollama pull $m が済んでいるか確認してください"
+  m=$d
   printf '%s\n' "model = \"$m\"" "model_context_window = $ctx" 'model_provider = "local"' 'web_search = "disabled"' 'approval_policy = "never"' '' \
     '[model_providers.local]' 'name = "Ollama"' \
     'base_url = "http://host.docker.internal:11434/v1"' 'wire_api = "responses"' '' \

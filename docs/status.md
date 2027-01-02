@@ -131,3 +131,12 @@ issueからPRまで（Multica経由、`hello.txt`を1つ足すだけのissue）:
 
 GitHubは社内のEnterprise Server、agentはCodex、VMはColima（Rancher Desktopも可）を仮定している。
 agentのテストにDockerが要る構成は未実装。
+
+## local modelの調整と品質の確認（2027-01-02）
+
+Mac（M1、16GB、Rancher Desktop、VM 2GB）。実物のMultica v0.19.2、Ollamaの`gemma4`、試験用のGitHub repoで確認した。数字と経緯は[agent-tuning.md](agent-tuning.md)。
+
+- 不具合の修正12件（小さなPython）: 12/12。ファイルの追加と追記、scriptの作成はそれより前の版で測った
+- `make start`が派生model `sf-gemma4`とDeveloperの`runtime_brief`を設定することを確認した（issue 1件でPRまで）
+- 代用品で確認: `bash .agents/skills/e2e/run.sh`（Ollamaを使う経路は通らない）
+

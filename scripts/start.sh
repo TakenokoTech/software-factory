@@ -38,6 +38,9 @@ want OWNER_EMAIL "自分のメールアドレス" "$mail"
 want BOT_EMAIL "機械アカウントのメールアドレス" "$mail"
 [ -z "${OLLAMA_MODEL:-}" ] || put OLLAMA_MODEL "$OLLAMA_MODEL"
 [ -z "${OLLAMA_CONTEXT:-}" ] || put OLLAMA_CONTEXT "$OLLAMA_CONTEXT"
+[ -z "${OLLAMA_TEMPERATURE:-}" ] || put OLLAMA_TEMPERATURE "$OLLAMA_TEMPERATURE"
+t=$(get OLLAMA_TEMPERATURE)
+[[ "$t" =~ ^([0-9]+(\.[0-9]+)?)?$ ]] || die "OLLAMA_TEMPERATURE は数字で指定してください: $t"
 c=$(get OLLAMA_CONTEXT)
 [[ "$c" =~ ^[0-9]*$ ]] || die "OLLAMA_CONTEXT は数字で指定してください: $c"
 m=$(get OLLAMA_MODEL)

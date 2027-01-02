@@ -72,7 +72,7 @@ issueを任せると1回に数分かかる。実際の実行記録を途中ま�
 
 ## 今の構成と結果
 
-- model: `gemma4`（MLX版）、context 32768、temperature 0.3。temperatureはCodexから指定できないので、Modelfileで作った別名のmodelを使う
+- model: `gemma4`（MLX版）、context 32768、temperature 0.3。temperatureはCodexから指定できないので、`make start`が派生model `sf-<model>`を作る。指示の最小化も`make start`が設定する。手で試すなら次のModelfile
   ```
   FROM gemma4
   PARAMETER num_ctx 32768
