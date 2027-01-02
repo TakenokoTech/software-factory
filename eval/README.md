@@ -5,6 +5,7 @@ modelや指示を変えたときに、同じ問題で測って比べる。結果
 | コマンド | 測るもの | 1件の時間 |
 |---|---|---|
 | `eval/run.sh review <model> [問題]` | レビュー役として欠陥を見抜けるか。問題を指定すると1件だけ（結果には残さない） | 30〜60秒 |
+| `eval/run.sh rules` | `task-finish`の確認が、`review`と同じ問題の欠陥を止めるか。modelは使わない | 数秒 |
 | `eval/run.sh issue <種類> [回数]` | Developerがissueを任されてPRまで作れるか。中身も採点する | 1〜5分 |
 
 - `review`はOllamaだけで動く。問題は`review.py`の`CASES`（正しい差分6件、testは通るが直し方がおかしい差分8件）。`NOTHINK=1`で考える過程を切る

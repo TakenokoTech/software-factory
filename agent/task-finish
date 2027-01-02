@@ -76,7 +76,7 @@ if [ -f .factory/check ]; then
   if [ "$rc" = 0 ]; then
     result="成功"
   else
-    result="失敗（終了code $rc）"
+    result="失敗（終了code ${rc}）"
     # 2回までは出力を見せて直させる。直らなければ「失敗」と書いたPRにする
     tries=$(cat "$d/.task-fails" 2>/dev/null || echo 0)
     if [ "$tries" -lt 2 ]; then
@@ -91,23 +91,66 @@ if [ -f .factory/check ]; then
   fi
 fi
 
-# testのあるrepoでコード（下の拡張子）だけを変えたときは、一度止めてtestを足させる。同じコマンドをもう一度実行すれば進む
+code='\.(py|js|jsx|ts|tsx|go|rb|rs|java|kt|swift|c|cc|cpp|h|cs|php|sh)$'
+# testのあるrepoでコード（上の拡張子）だけを変えたときは、一度止めてtestを足させる。同じコマンドをもう一度実行すれば進む
 if [ -f .factory/check ] && [ ! -f "$d/.task-asked-test" ] &&
-  git diff --name-only "$base" HEAD | grep -qE '\.(py|js|jsx|ts|tsx|go|rb|rs|java|kt|swift|c|cc|cpp|h|cs|php|sh)$' &&
+  git diff --name-only "$base" HEAD | grep -qE "$code" &&
   ! git diff --name-only "$base" HEAD | grep -qi test; then
   : > "$d/.task-asked-test"
   die "testが足されていません。$PWD のtestのファイルに、今回の変更を確かめるtestを足してから、task-finishをもう一度実行してください（testが要らない変更なら、そのまま同じコマンドを実行してください）"
 fi
 
+# testを弱めていないかを確かめる。一度止め、そのまま進んだ場合は本文に残して、承認する人に知らせる
+warn=
+dropped=$(git diff -w --ignore-blank-lines --numstat "$base" HEAD | awk -F'\t' '$2 != "-" && $2 > 0 && tolower($3) ~ /test/ { print $3 }')
+if [ -n "$dropped" ]; then
+  warn="もとからあるtestの行が消えるか変わっています: $(printf '%s' "$dropped" | tr '\n' ' ')"
+  if [ ! -f "$d/.task-asked-dropped" ]; then
+    : > "$d/.task-asked-dropped"
+    die "${warn}。testを弱めないでください。消した行を戻してから、task-finishをもう一度実行してください（意図どおりなら、そのまま同じコマンドを実行してください）"
+  fi
+fi
+# 直す前のコードに今回のtestだけを足して実行する。失敗すれば、そのtestは変更を確かめている（出力は本文に載せる）
+# 成功するなら、testが変更を確かめていないか、実行されていないか、コードが直っていない
+red=
+if [ "$result" = "成功" ] && git cat-file -e "$base:.factory/check" 2>/dev/null &&
+  git diff --name-only --diff-filter=AM "$base" HEAD | grep -qi test; then
+  old=$(mktemp -d)
+  git archive "$base" | tar -x -C "$old"
+  while IFS= read -r -d '' f; do
+    case "$(printf '%s' "$f" | tr '[:upper:]' '[:lower:]')" in
+      *test*) mkdir -p "$old/$(dirname "$f")"; git show "HEAD:$f" > "$old/$f" ;;
+    esac
+  done < <(git diff -z --name-only --diff-filter=AM "$base" HEAD)
+  if (cd "$old" && bash .factory/check </dev/null >"$old/.red" 2>&1); then
+    weak="足したtestは、直す前のコードでも成功します"
+    warn="${warn:+$warn / }$weak"
+    if [ ! -f "$d/.task-asked-weak" ]; then
+      : > "$d/.task-asked-weak"
+      rm -rf "$old"
+      die "${weak}。次を確認して直してから、task-finishをもう一度実行してください。(1) コードを直したか (2) testが実行される位置にあるか（末尾の if __name__ より後は実行されない） (3) 不具合が起きる入力を使っているか（動きを変えない変更なら、そのまま同じコマンドを実行してください）"
+    fi
+  else
+    red=$(tail -n 30 "$old/.red")
+    red=${red:-（失敗しました。出力はありません）}
+  fi
+  rm -rf "$old"
+fi
+
 # headで打ち切るとgitがSIGPIPEで終わるので、|| true
 {
-  printf 'test: %s\n\nこの本文はtask-finishが作成した。\n\n## 変更したファイル\n~~~~\n' "$result"
+  printf 'test: %s\n' "$result"
+  [ -z "$warn" ] || printf '\n**確認してください: %s**\n' "$warn"
+  printf '\nこの本文はtask-finishが作成した。\n\n## 変更したファイル\n~~~~\n'
   git diff --stat "$base" HEAD
   [ -z "$fixed" ] || printf '最後の行とつながらないように改行を補った:%s\n' "$fixed"
   [ -z "$moved" ] || printf 'repoの外に作られていたので移した:%s\n' "$moved"
   printf '~~~~\n\n## 差分\n~~~~diff\n'
   git diff "$base" HEAD | head -c 20000 || true
   printf '\n~~~~\n'
+  if [ -n "$red" ]; then
+    printf '\n## 直す前のコードに今回のtestを当てた結果（失敗する = testが変更を確かめている）\n~~~~\n%s\n~~~~\n' "$red"
+  fi
   if [ -f .factory/check ]; then
     printf '\n## bash .factory/check の出力（末尾）\n~~~~\n'
     tail -n 100 "$log" | head -c 20000 || true

@@ -204,7 +204,7 @@ case "$1 $2" in
   "issue status") echo "status=$4" >> "$E2E_ISSUE" ;;
 esac
 STUB
-  chmod +x taskbin/multica; cp agent/open-pr agent/task-start agent/task-finish taskbin/
+  chmod +x taskbin/multica; cp agent/open-pr agent/task-start agent/task-red agent/task-finish taskbin/
   export PATH="$work/taskbin:$PATH" E2E_ORIGIN="$work/origin.git"
   git init -q --bare -b main origin.git
   git clone -q origin.git seed 2>/dev/null; git -C seed commit -q --allow-empty -m one; git -C seed push -q origin HEAD:main
@@ -246,6 +246,44 @@ STUB
   printf 'title\nadded\n' | cmp -s - target/README.md || fail "追記した行が最後の行とつながっています"
   grep -qF "+added" "$E2E_PR" || fail "直したあとPRを作れません"
 )
+(
+  export HOME="$work/prhome" E2E_PR="$work/tdd.args" E2E_ISSUE="$work/tdd.issue" E2E_ORIGIN="$work/origin.git"
+  export PATH="$work/taskbin:$PATH"
+  mkdir seed/.factory; echo 'bash test.sh' > seed/.factory/check
+  printf '#a\n#b\necho 1\n' > seed/app.sh; printf '#x\n#y\ntrue\n' > seed/test.sh
+  git -C seed add -A; git -C seed commit -q -m app; git -C seed push -q origin HEAD:main
+  mkdir tdd; cd tdd
+  task-start >/dev/null
+  if task-red >/dev/null 2>&1; then fail "testがないのに失敗の確認が通ります"; fi
+  printf '#x\n#y\n[ "$(bash app.sh)" = 2 ]\n' > target/test.sh
+  printf '#a\n#b\necho 2\n' > target/app.sh
+  out=$(task-red 2>&1 || true)
+  [[ "$out" == *"先にcodeが変わっています"* ]] || fail "codeを先に変えても止まりません"
+  git -C target checkout -q HEAD -- app.sh
+  printf '#x\n#y\ntrue # still\n' > target/test.sh
+  out=$(task-red 2>&1 || true)
+  [[ "$out" == *"成功してしまいました"* ]] || fail "失敗しないtestを受け付けます"
+  printf '#x\n#y\n[ "$(bash app.sh)" = 2 ]\n' > target/test.sh
+  task-red >/dev/null || fail "失敗するtestを受け付けません"
+  printf '#a\n#b\necho 2\n' > target/app.sh
+  out=$(task-finish E2E-4 "題名" 2>&1 || true)
+  [[ "$out" == *"testの行が消える"* ]] || fail "testの行が消えても止まりません"
+  task-finish E2E-4 "題名" >/dev/null || fail "TDDの手順でPRを作れません"
+  grep -qF "直す前のコードに今回のtestを当てた結果" "$E2E_PR" && grep -qF "確認してください" "$E2E_PR" || fail "直す前の失敗か警告が本文にありません"
+  # task-redを使わず、testだけを足した場合と、repoの中でtask-startした場合
+  cd "$work"; mkdir auto; cd auto
+  export E2E_PR="$work/auto.args"
+  task-start >/dev/null; (cd target && task-start >/dev/null)
+  printf '#x\n#y\ntrue\n# more\n' > target/test.sh
+  out=$(task-finish E2E-5 "題名" 2>&1 || true)
+  [[ "$out" == *"直す前のコードでも成功します"* ]] && [ ! -e "$E2E_PR" ] || fail "testだけの変更で止まりません"
+  printf '#x\n#y\ntrue\n[ "$(bash app.sh)" = 2 ]\n' > target/test.sh
+  printf '#a\n#b\necho 2\n' > target/app.sh
+  task-finish E2E-5 "題名" >/dev/null || fail "task-redなしでPRを作れません"
+  grep -qF "直す前のコードに今回のtestを当てた結果" "$E2E_PR" || fail "直す前の失敗が本文にありません"
+  if grep -qF ".task-" "$E2E_PR"; then fail "内部のfileがPRに混ざります"; fi
+)
+ok "足したtestを直す前のコードでも実行し、testを弱める変更は一度止めて本文に残す"
 ok "元の行が変わるときは一度止まって差分と直し方を出す"
 ok "task-startとtask-finishで、差分とtestの結果を載せたPRを作り、issueに報告する"
 ok "task-startなし、変更なしでは何も作らない"

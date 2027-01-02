@@ -1,0 +1,24 @@
+#!/bin/bash
+# TDDの「先に失敗を確かめる」手順。testだけを書いた状態で実行し、失敗の出力をtask-finishが本文に載せる
+# 使い方: task-red
+set -euo pipefail
+die() { echo "task-red: $1" >&2; exit 2; }
+d=$PWD
+while [ ! -f "$d/.task-repo" ] && [ "$d" != / ]; do d=$(dirname "$d"); done
+[ -f "$d/.task-repo" ] || die "先に task-start を実行してください"
+cd "$(cat "$d/.task-repo")"
+[ -f .factory/check ] || die ".factory/check がないので、この手順は要りません。そのままファイルを変更して、task-finishを実行してください"
+
+changed=$({ git diff --name-only HEAD; git ls-files --others --exclude-standard; } | sort -u)
+code=$(printf '%s\n' "$changed" | grep -vi test | grep -E '\.(py|js|jsx|ts|tsx|go|rb|rs|java|kt|swift|c|cc|cpp|h|cs|php|sh)$' || true)
+[ -z "$code" ] || die "先にcodeが変わっています。TDDではtestが先です。cd $PWD && git checkout HEAD -- $(printf '%s' "$code" | tr '\n' ' ') で戻してから、もう一度task-redを実行してください"
+printf '%s\n' "$changed" | grep -qi test || die "testがまだ足されていません。$PWD のtestのファイルに、直したい動きを確かめるtestを足してから実行してください"
+
+log=$(mktemp)
+trap 'rm -f "$log"' EXIT
+if bash .factory/check </dev/null >"$log" 2>&1; then
+  die "testが成功してしまいました。いまのcodeでは失敗するtest（不具合が起きる入力を使うもの）に書き換えて、もう一度実行してください"
+fi
+tail -n 30 "$log" > "$d/.task-red"
+cat "$d/.task-red"
+printf '\ntestが失敗することを確認しました。次にcodeを直して、task-finishを実行してください。\n'

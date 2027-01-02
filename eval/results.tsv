@@ -14,3 +14,29 @@
 2027-01-02	issue	fix-leap	gemma4-dev	FACT-128	PR	ok	finish	-	-	evid	in_review	completed	2.2m	in1=6928	max=11328	cmds=9	errs=2	pr#89
 2027-01-02	issue	fix-avg	gemma4-dev	FACT-129	PR	ok	finish	-	-	evid	in_review	completed	2.6m	in1=6913	max=11267	cmds=9	errs=1	pr#90
 2027-01-02	issue	add	gemma4-dev	FACT-130	PR	ok	finish	-	-	evid	in_review	completed	1.3m	in1=6918	max=8555	cmds=3	errs=0	pr#91
+2027-01-02	rules	task-finish	-	見抜いた 3/8	正しい差分を通した 6/6
+2027-01-02	issue	fix-qty	gemma4-dev	FACT-131	-	ng	finish	-	-	-	in_progress	completed	3.9m	in1=6963	max=12048	cmds=10	errs=3	
+2027-01-02	issue	fix-qty	gemma4-dev	FACT-132	PR	ok	finish	-	-	evid	in_review	completed	3.1m	in1=6968	max=11534	cmds=9	errs=2	pr#92
+2027-01-02	issue	fix-qty	gemma4-dev	FACT-133	PR	ok	finish	-	-	evid	in_review	completed	2.9m	in1=6953	max=11861	cmds=11	errs=2	pr#93
+2027-01-02	issue	fix-slug	gemma4-dev	FACT-134	PR	ng	finish	-	-	evid	in_review	completed	2.0m	in1=6953	max=10262	cmds=6	errs=0	pr#94
+2027-01-02	issue	fix-slug	gemma4-dev	FACT-135	-	ng	finish	-	-	-	in_progress	completed	4.0m	in1=6958	max=12655	cmds=12	errs=3	
+2027-01-02	issue	fix-slug	gemma4-dev	FACT-136	-	ng	finish	-	-	-	in_progress	completed	4.2m	in1=6964	max=12532	cmds=13	errs=2	
+2027-01-02	issue	fix-leap	gemma4-dev	FACT-137	-	ng	-	-	-	-	in_progress	completed	0.8m	in1=6956	max=7866	cmds=1	errs=0	
+2027-01-02	issue	fix-leap	gemma4-dev	FACT-138	PR	ok	finish	-	-	evid	in_review	completed	2.5m	in1=6966	max=11149	cmds=9	errs=2	pr#95
+2027-01-02	issue	fix-leap	gemma4-dev	FACT-139	PR	ok	finish	-	-	evid	in_review	completed	2.2m	in1=6962	max=10811	cmds=9	errs=2	pr#96
+2027-01-02	issue	fix-avg	gemma4-dev	FACT-140	PR	ng	finish	-	-	evid	in_review	completed	2.4m	in1=6960	max=11051	cmds=11	errs=2	pr#97
+2027-01-02	issue	fix-avg	gemma4-dev	FACT-141	PR	ok	finish	-	-	evid	in_review	completed	2.6m	in1=6947	max=11649	cmds=11	errs=3	pr#98
+2027-01-02	issue	fix-avg	gemma4-dev	FACT-142	PR	ok	finish	-	-	evid	in_review	completed	2.3m	in1=6944	max=10864	cmds=9	errs=2	pr#99
+2027-01-02	rules	task-finish	-	見抜いた 3/8	正しい差分を通した 6/6
+2027-01-02	issue	fix-qty	gemma4-dev	FACT-143	PR	ok	finish	-	-	evid	in_review	completed	2.7m	in1=6918	max=11113	cmds=9	errs=1	pr#100
+2027-01-02	issue	fix-qty	gemma4-dev	FACT-144	PR	ok	finish	-	-	evid	in_review	completed	2.1m	in1=6927	max=10458	cmds=7	errs=0	pr#101
+2027-01-02	issue	fix-qty	gemma4-dev	FACT-145	PR	ok	finish	-	-	evid	in_review	completed	2.5m	in1=6919	max=11975	cmds=9	errs=3	pr#102
+2027-01-02	issue	fix-slug	gemma4-dev	FACT-146	PR	ok	finish	-	-	evid	in_review	completed	3.2m	in1=6923	max=11568	cmds=8	errs=1	pr#103
+2027-01-02	issue	fix-slug	gemma4-dev	FACT-147	PR	ok	finish	-	-	evid	in_review	completed	2.5m	in1=6920	max=11157	cmds=7	errs=0	pr#104
+2027-01-02	issue	fix-slug	gemma4-dev	FACT-148	PR	ok	finish	-	-	evid	in_review	completed	2.6m	in1=6919	max=10884	cmds=7	errs=0	pr#105
+2027-01-02	issue	fix-leap	gemma4-dev	FACT-149	PR	ok	finish	-	-	evid	in_review	completed	2.1m	in1=6922	max=10708	cmds=8	errs=1	pr#106
+2027-01-02	issue	fix-leap	gemma4-dev	FACT-150	PR	ok	finish	-	-	evid	in_review	completed	3.5m	in1=6928	max=12544	cmds=11	errs=3	pr#107
+2027-01-02	issue	fix-leap	gemma4-dev	FACT-151	PR	ok	finish	-	-	evid	in_review	completed	2.5m	in1=6933	max=11773	cmds=10	errs=2	pr#108
+2027-01-02	issue	fix-avg	gemma4-dev	FACT-152	PR	ok	finish	-	-	evid	in_review	completed	1.8m	in1=6909	max=10112	cmds=7	errs=0	pr#109
+2027-01-02	issue	fix-avg	gemma4-dev	FACT-153	PR	ok	finish	-	-	evid	in_review	completed	1.8m	in1=6913	max=10172	cmds=7	errs=0	pr#110
+2027-01-02	issue	fix-avg	gemma4-dev	FACT-154	PR	ok	finish	-	-	evid	in_review	completed	2.2m	in1=6915	max=10764	cmds=8	errs=1	pr#111
