@@ -6,6 +6,7 @@ dc build agent
 
 want WORKSPACE "workspaceのslug" '^[a-z0-9-]+$'
 want_github
+dc up -d egress  # agentが外へ出る唯一の経路。run --no-depsでは起動しない
 # 秘密鍵をkeychainに保存する
 save_app_key() {
   local enc

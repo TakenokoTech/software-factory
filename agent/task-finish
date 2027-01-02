@@ -67,6 +67,18 @@ if [ -n "$changed" ]; then
   fi
 fi
 
+# 作業中にegressが拒否した接続先。許可を足すかは人が決めるので、報告に書く
+blocked() {
+  curl -fsS -m 3 --noproxy '*' "${EGRESS_URL:-http://egress:3128}/denied?since=$(date -r "$d/.task-repo" +%s)" 2>/dev/null |
+    tr '\n' ' ' | sed 's/ *$//' || true
+}
+how_to_allow() {
+  printf '作業中に、次の接続を拒否しました: %s\n' "$1"
+  printf '必要なら、内容を確かめたうえで、次のissueを作ってagentに任せます。\n\n'
+  printf '    タイトル: %s への接続を許可する\n' "$1"
+  printf '    本文: .factory/egress-allow に次のhostを1行ずつ足す（fileがなければ作る）: %s\n' "$1"
+}
+
 body=$(mktemp) log=$(mktemp)
 trap 'rm -f "$body" "$log"' EXIT
 result="testなし（.factory/check がありません）"
@@ -84,6 +96,8 @@ if [ -f .factory/check ]; then
       {
         printf 'task-finish: testが失敗しました（bash .factory/check、終了code %s）。PRはまだ作っていません。\n' "$rc"
         tail -n 30 "$log"
+        hosts=$(blocked)
+        [ -z "$hosts" ] || printf '接続を拒否しました: %s。許可を足すかは人が決めるので、この作業で .factory/egress-allow を変えないでください。\n' "$hosts"
         printf '%s の中のファイルを直してから、task-finishをもう一度実行してください。testの削除やskipで通さないでください。\n' "$PWD"
       } >&2
       exit 2
@@ -137,10 +151,12 @@ if [ "$result" = "成功" ] && git cat-file -e "$base:.factory/check" 2>/dev/nul
   rm -rf "$old"
 fi
 
+hosts=$(blocked)
 # headで打ち切るとgitがSIGPIPEで終わるので、|| true
 {
   printf 'test: %s\n' "$result"
   [ -z "$warn" ] || printf '\n**確認してください: %s**\n' "$warn"
+  [ -z "$hosts" ] || { printf '\n## 拒否した接続\n'; how_to_allow "$hosts"; }
   printf '\nこの本文はtask-finishが作成した。\n\n## 変更したファイル\n~~~~\n'
   git diff --stat "$base" HEAD
   [ -z "$fixed" ] || printf '最後の行とつながらないように改行を補った:%s\n' "$fixed"
@@ -160,6 +176,9 @@ fi
 
 out=$(open-pr "$id" "$title" "$body") || die "PRの作成に失敗しました。同じtask-finishをもう一度実行してください。2回続けて失敗したら、issueに書いてBlockedにしてください"
 printf '%s\n' "$out"
-printf '%s\ntest: %s\n' "$out" "$result" | multica issue comment add "$id" --content-stdin >/dev/null
+{
+  printf '%s\ntest: %s\n' "$out" "$result"
+  [ -z "$hosts" ] || { echo; how_to_allow "$hosts"; }
+} | multica issue comment add "$id" --content-stdin >/dev/null
 multica issue status "$id" in_review >/dev/null
 echo "issueに報告して、statusをin_reviewにしました。作業は完了です。"

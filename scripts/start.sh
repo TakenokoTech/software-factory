@@ -71,11 +71,16 @@ fi
 mkdir -p backups && chmod 700 backups
 
 say "serverを起動します"
+# 以前の版のnetworkは外に出られる。containerがつながったままだと作り直せないので、先に外す（dataはvolumeに残る）
+if [ "$(docker network inspect "${COMPOSE_PROJECT_NAME:-software-factory}_agents" --format '{{.Internal}}' 2>/dev/null)" = false ]; then
+  dc rm -sf agent backend
+fi
 dc up -d postgres backend frontend
 wait_ready
 
 say "agentのimageを用意します"
 dc build agent
+dc up -d egress
 codex_config
 
 if run_agent bash -c 'test -f ~/.provisioned' </dev/null 2>/dev/null; then

@@ -148,7 +148,8 @@ sudo pmset -a sleep 0 disksleep 0 autorestart 1
 
 - agentは非rootのcontainerで動き、backendとだけ通信できます。DBには届かず、Dockerのsocketも渡しません。
 - agentはMulticaとOpenAIのtokenを読めます。GitHubは、1時間で切れるtokenだけを読めます。秘密鍵は読めません。
-- **外部への通信は制限していません。** 業務repoをつなぐ前に扱いを決めてください。
+- agentが接続できるのは、GitHubと、使うLLM（OpenAIかOllama）だけです（Macの構成）。packageの取得などで足すときは、対象のrepoに`.factory/egress-allow`（1行に1host、443番だけ）を置きます。`main`にmergeされた内容だけが効き、`make start`か30分以内に反映されます。k8sはNetworkPolicyだけで、接続先のhostは絞っていません。
+- 接続先を足すとき: 拒否があると、PRの本文とissueのcommentに、そのまま使える依頼文が出ます。それでissueを作り、できたPRをmergeします。PRがないまま終わった場合は、`docker compose -p software-factory logs egress`の「拒否」の行で確認します。
 - mergeの関門はGitHubのbranch protectionで強制します。計画の承認などMultica上の工程は、強制ではありません。
 
 ## バックアップと監視

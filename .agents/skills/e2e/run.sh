@@ -94,6 +94,28 @@ dc exec -T agent getent hosts backend >/dev/null || fail "agentからbackendを�
 ok "agentから backend を引ける"
 if dc exec -T agent getent hosts postgres >/dev/null; then fail "agentからDBが引けます"; fi
 ok "agentから postgres は引けない"
+# 直接はどこにも出られず、中継は許可した相手だけを通す（許可の確認は、外に出ないように拒否側だけを見る）
+try() { dc exec -T agent node -e "$1" </dev/null; }
+direct='require("net").connect({host:"1.1.1.1",port:443,timeout:3000}).on("connect",()=>process.exit(0)).on("error",()=>process.exit(1)).on("timeout",()=>process.exit(1))'
+if try "$direct"; then fail "agentから外へ直接出られます"; fi
+ok "agentから外へは直接出られない"
+for t in example.com:443 github.com.example.com:443 ghe.example.com:22 169.254.169.254:80; do
+  status=$(try "require('http').request({host:'egress',port:3128,method:'CONNECT',path:'$t'}).on('connect',r=>{console.log(r.statusCode);process.exit(0)}).on('error',()=>process.exit(1)).end()")
+  [ "$status" = 403 ] || fail "中継が $t を通します: $status"
+done
+ok "中継は許可していない相手を拒否する"
+denied=$(try "require('http').get('http://egress:3128/denied?since=0',r=>r.pipe(process.stdout))")
+grep -qx example.com <<<"$denied" || fail "拒否したhostを返しません: $denied"
+ok "拒否したhostを後から読める"
+# 一覧のhostは拒否しない（存在しない名前なので、接続に失敗して切れる）
+status=$(try "require('http').request({host:'egress',port:3128,method:'CONNECT',path:'listed.invalid:443'}).on('connect',r=>{console.log(r.statusCode);process.exit(0)}).on('error',()=>{console.log('切断');process.exit(0)}).end()")
+[ "$status" != 403 ] || fail "egress-allowのhostを拒否します"
+ok "egress-allowに書いたhostは拒否しない"
+for t in /api/delete /v1/../api/tags; do
+  status=$(try "require('http').request({host:'egress',port:11434,path:'$t',method:'DELETE'},r=>{console.log(r.statusCode);process.exit(0)}).end()")
+  [ "$status" = 403 ] || fail "中継がOllamaの管理APIを通します: $t $status"
+done
+ok "Ollamaの管理APIは通さない"
 
 step "backup / restore"
 sql "create table e2e(v text); insert into e2e values('before')" >/dev/null
@@ -245,6 +267,14 @@ STUB
   task-finish E2E-3 "題名" >/dev/null || fail "追記でPRを作れません"
   printf 'title\nadded\n' | cmp -s - target/README.md || fail "追記した行が最後の行とつながっています"
   grep -qF "+added" "$E2E_PR" || fail "直したあとPRを作れません"
+  # 拒否された接続があれば、PRとissueに追加の頼み方を書く
+  mkdir bin; printf '#!/bin/sh\necho registry.invalid\n' > bin/curl; chmod +x bin/curl
+  echo more >> target/README.md
+  rm "$E2E_PR" "$E2E_ISSUE"  # 代用のghは、このファイルがあるとPRがあると見なす。本文は新しいPRにだけ入る
+  PATH="$PWD/bin:$PATH" task-finish E2E-3 "題名" >/dev/null || fail "拒否した接続があるとPRを作れません"
+  for f in "$E2E_PR" "$E2E_ISSUE"; do
+    grep -qF "タイトル: registry.invalid への接続を許可する" "$f" || fail "接続の追加の頼み方がありません: $f"
+  done
 )
 (
   export HOME="$work/prhome" E2E_PR="$work/tdd.args" E2E_ISSUE="$work/tdd.issue" E2E_ORIGIN="$work/origin.git"

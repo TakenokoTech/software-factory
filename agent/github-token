@@ -3,6 +3,7 @@
 //   write: pushに使う（FORK_REPOのContents: write）
 //   pr:    cloneとPRに使う（REPOとFORK_REPOのContents: read、Pull requests: write）
 // REPOとFORK_REPOが同じ場合は、両方とも同じ権限のtokenになる
+// あわせて、REPOのmainの.factory/egress-allowを読み、agentの接続先としてegressに渡す
 'use strict';
 const crypto = require('crypto');
 const fs = require('fs');
@@ -12,6 +13,8 @@ const keyFile = process.env.KEY_FILE || '/run/secrets/github_app_key';
 const dir = process.env.TOKEN_DIR || '/var/lib/github-token';
 const api = process.env.GITHUB_API_URL ||
   (GH_HOST === 'github.com' ? 'https://api.github.com' : `https://${GH_HOST}/api/v3`);
+
+const allowDir = process.env.ALLOW_DIR || '/var/lib/egress';
 
 const b64 = (v) => Buffer.from(JSON.stringify(v)).toString('base64url');
 function jwt() {
@@ -30,6 +33,17 @@ async function call(method, path, body) {
   const json = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(`${method} ${path}: ${res.status} ${json.message || ''}`);
   return json;
+}
+
+// 人が承認してmergeしたものだけが効くように、forkではなくREPOの既定branchから読む
+async function refreshAllow() {
+  const res = await fetch(`${api}/repos/${REPO}/contents/.factory/egress-allow`, {
+    headers: { authorization: `Bearer ${fs.readFileSync(`${dir}/pr`, 'utf8')}`, accept: 'application/vnd.github.raw', 'user-agent': 'software-factory' },
+    signal: AbortSignal.timeout(30000),
+  });
+  if (!res.ok && res.status !== 404) throw new Error(`.factory/egress-allow: ${res.status}`);
+  fs.writeFileSync(`${allowDir}/allow.tmp`, res.ok ? await res.text() : '');
+  fs.renameSync(`${allowDir}/allow.tmp`, `${allowDir}/allow`);
 }
 
 async function refresh() {
@@ -68,6 +82,8 @@ async function main() {
     let wait = 30 * 60;
     try {
       await refresh();
+      // 読めなくてもtokenは使える。前の内容を残して、次の回にやり直す
+      await refreshAllow().catch((e) => console.error(`${new Date().toISOString()} ${e.message}`));
     } catch (e) {
       if (once) throw e;
       console.error(`${new Date().toISOString()} tokenを作れません: ${e.message}`);

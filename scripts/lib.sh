@@ -95,7 +95,7 @@ codex_config() {
   m=$d
   printf '%s\n' "model = \"$m\"" "model_context_window = $ctx" 'model_provider = "local"' 'web_search = "disabled"' 'approval_policy = "never"' '' \
     '[model_providers.local]' 'name = "Ollama"' \
-    'base_url = "http://host.docker.internal:11434/v1"' 'wire_api = "responses"' '' \
+    'base_url = "http://egress:11434/v1"' 'wire_api = "responses"' '' \
     '[analytics]' 'enabled = false' '' '[otel]' 'metrics_exporter = "none"' |
     run_agent sh -c 'mkdir -p "$HOME/.codex" && cat > "$HOME/.codex/config.toml"'
 }

@@ -140,3 +140,11 @@ Mac（M1、16GB、Rancher Desktop、VM 2GB）。実物のMultica v0.19.2、Ollam
 - `make start`が派生model `sf-gemma4`とDeveloperの`runtime_brief`を設定することを確認した（issue 1件でPRまで）
 - 代用品で確認: `bash .agents/skills/e2e/run.sh`（Ollamaを使う経路は通らない）
 
+
+## agentの外向き通信の制限（2027-01-02、Mac）
+
+- 実物で確認: agentからは直接出られない。GitHubとOllamaの`/v1/`には接続でき、ほかのhostとOllamaの管理APIは拒否する。この状態でissueがPRまで通る
+- 実物で確認: 依頼文どおりのissueで、`.factory/egress-allow`に1行足すPRができる
+- 代用品で確認（`e2e/run.sh`）: 一覧のhostは拒否しない。拒否した接続をPRとissueに書く
+- 未確認: 実物の`main`に一覧がある場合の接続。k8sは対象外（NetworkPolicyのみ）
+- `shellcheck`は未導入で、実行していない

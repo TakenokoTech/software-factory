@@ -14,12 +14,13 @@ flowchart LR
   frontend -->|network: default| backend
   backend -->|network: default| postgres
   agent -->|network: agents<br>backend:8080| backend
+  agent -->|network: agents| egress
   agent --> openai[OpenAI API]
   agent --> github[社内のGitHub]
 ```
 
 - `frontend`と`postgres`は`default`、`agent`は`agents`、`backend`は両方のnetworkに参加します。agentはDBに届きません
-- agentの外向き通信は制限していません
+- `agent`の`agents` networkは外への経路がありません。`egress`が、GitHub、OpenAI（Ollamaを使う場合は`/v1/`だけ）と、対象のrepoの`main`にある`.factory/egress-allow`のhostを中継します。一覧は`token`が読み、`egress`に渡します（Macの構成だけ）
 - `OLLAMA_MODEL`を指定すると、LLMはOpenAIの代わりにMac（VMの外）のOllama（`host.docker.internal:11434`）になります
 
 ## k8s（社内オンプレ）
