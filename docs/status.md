@@ -146,5 +146,6 @@ Mac（M1、16GB、Rancher Desktop、VM 2GB）。実物のMultica v0.19.2、Ollam
 - 実物で確認: agentからは直接出られない。GitHubとOllamaの`/v1/`には接続でき、ほかのhostとOllamaの管理APIは拒否する。この状態でissueがPRまで通る
 - 実物で確認: 依頼文どおりのissueで、`.factory/egress-allow`に1行足すPRができる
 - 代用品で確認（`e2e/run.sh`）: 一覧のhostは拒否しない。拒否した接続をPRとissueに書く
-- 未確認: 実物の`main`に一覧がある場合の接続。k8sは対象外（NetworkPolicyのみ）
+- 実物で確認: `main`にmergeした`.factory/egress-allow`のhostには、`make start`のあと接続できる（反映前は拒否）。一覧にないhostは拒否のまま
+- k8sは対象外（NetworkPolicyのみ）
 - `shellcheck`は未導入で、実行していない
