@@ -1,0 +1,7 @@
+#!/bin/sh
+# 代用品。鍵が渡っていることを確かめて、固定のtokenを置く
+grep -q 'PRIVATE KEY' /run/secrets/github_app_key 2>/dev/null || [ ! -e /run/secrets ] || { echo "鍵がありません" >&2; exit 1; }
+printf fake-write > /var/lib/github-token/write
+printf fake-pr > /var/lib/github-token/pr
+printf '# e2e\nlisted.invalid\n' > /var/lib/egress/allow
+exec sleep infinity

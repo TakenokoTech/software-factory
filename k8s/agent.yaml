@@ -1,0 +1,150 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: multica-agents
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: agent-dev
+  namespace: multica-agents
+spec:
+  serviceName: agent-dev
+  replicas: 1
+  selector:
+    matchLabels: { app: agent-dev }
+  template:
+    metadata:
+      labels: { app: agent-dev }
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 120
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: { type: RuntimeDefault }
+      initContainers:
+        - name: provision
+          image: factory-agent
+          command: ["bash", "-euc"]
+          args:
+            - |
+              printf %s "$MULTICA_PAT" | multica --profile container login --token
+              multica --profile container workspace switch "$WORKSPACE"
+              printf %s "$OPENAI_KEY" | codex login --with-api-key
+              rm -f ~/.config/gh/hosts.yml
+              git config --global --replace-all "credential.https://$GH_HOST.helper" ""
+              git config --global --add "credential.https://$GH_HOST.helper" factory
+              git config --global "credential.https://$GH_HOST.useHttpPath" true
+              git config --global factory.host "$GH_HOST"
+              git config --global factory.repo "$REPO"
+              git config --global factory.fork "$FORK_REPO"
+              git config --global user.name factory-bot
+              git config --global user.email "$BOT_EMAIL"
+          env:
+            - { name: MULTICA_SERVER_URL, value: "http://multica-backend.multica.svc:8080" }
+            - name: WORKSPACE
+              valueFrom: { configMapKeyRef: { name: factory, key: workspace } }
+            - name: BOT_EMAIL
+              valueFrom: { configMapKeyRef: { name: factory, key: bot-email } }
+            - name: GH_HOST
+              valueFrom: { configMapKeyRef: { name: factory, key: gh-host } }
+            - name: REPO
+              valueFrom: { configMapKeyRef: { name: factory, key: repo } }
+            - name: FORK_REPO
+              valueFrom: { configMapKeyRef: { name: factory, key: fork } }
+            - name: MULTICA_PAT
+              valueFrom: { secretKeyRef: { name: agent-dev, key: multica } }
+            - name: OPENAI_KEY
+              valueFrom: { secretKeyRef: { name: agent-dev, key: openai } }
+          securityContext: &sc
+            allowPrivilegeEscalation: false
+            capabilities: { drop: [ALL] }
+          volumeMounts: &vm
+            - { name: home, mountPath: /home/agent }
+      containers:
+        - name: agent
+          image: factory-agent
+          env:
+            - { name: MULTICA_SERVER_URL, value: "http://multica-backend.multica.svc:8080" }
+            - { name: MULTICA_DAEMON_DEVICE_NAME, value: k8s-agent-dev }
+            - { name: MULTICA_DAEMON_MAX_CONCURRENT_TASKS, value: "2" }
+          resources:
+            requests: { cpu: "1", memory: 2Gi }
+            limits: { memory: 6Gi }
+          securityContext: *sc
+          volumeMounts:
+            - { name: home, mountPath: /home/agent }
+            - { name: github-token, mountPath: /var/lib/github-token, readOnly: true }
+        # GitHub Appの秘密鍵はこのcontainerにだけ渡す
+        - name: token
+          image: factory-agent
+          command: ["github-token"]
+          env:
+            - name: GH_HOST
+              valueFrom: { configMapKeyRef: { name: factory, key: gh-host } }
+            - name: REPO
+              valueFrom: { configMapKeyRef: { name: factory, key: repo } }
+            - name: FORK_REPO
+              valueFrom: { configMapKeyRef: { name: factory, key: fork } }
+            - name: GITHUB_APP_ID
+              valueFrom: { configMapKeyRef: { name: factory, key: github-app-id } }
+            - { name: NODE_EXTRA_CA_CERTS, value: /etc/ssl/certs/ca-certificates.crt }
+          resources:
+            requests: { cpu: 10m, memory: 64Mi }
+            limits: { memory: 256Mi }
+          securityContext: *sc
+          readinessProbe:
+            exec: { command: ["sh", "-c", "test -n \"$(find /var/lib/github-token/pr -mmin -55)\""] }
+            periodSeconds: 30
+          volumeMounts:
+            - { name: github-token, mountPath: /var/lib/github-token }
+            - { name: github-app-key, mountPath: /run/secrets, readOnly: true }
+      volumes:
+        - name: github-token
+          emptyDir: { medium: Memory, sizeLimit: 1Mi }
+        - name: github-app-key
+          secret:
+            secretName: agent-dev
+            defaultMode: 0440
+            items: [{ key: github-app-key, path: github_app_key }]
+  volumeClaimTemplates:
+    - metadata: { name: home }
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources: { requests: { storage: 60Gi } }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agents
+  namespace: multica-agents
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: kube-system }
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+    - to:
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: multica }
+          podSelector:
+            matchLabels: { app.kubernetes.io/component: backend }
+      ports:
+        - { protocol: TCP, port: 8080 }
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16]
+      ports:
+        - { protocol: TCP, port: 443 }

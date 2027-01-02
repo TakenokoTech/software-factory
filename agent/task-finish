@@ -1,0 +1,184 @@
+#!/bin/bash
+# task-startで取得したrepoの変更をcommitし、差分とtestの結果を本文にしてPRを作り、issueに報告する
+# 使い方: task-finish <issue ID> <title>
+set -euo pipefail
+die() { echo "task-finish: PRはまだできていません。$1" >&2; exit 2; }
+[ $# = 2 ] && [[ "$1" =~ ^[A-Za-z0-9-]+$ ]] || die '使い方: task-finish <issue ID> "<タイトル>"'
+id=$1 title=$2
+
+d=$PWD
+while [ ! -f "$d/.task-repo" ] && [ "$d" != / ]; do d=$(dirname "$d"); done
+[ -f "$d/.task-repo" ] || die "先に task-start を実行してください"
+cd "$(cat "$d/.task-repo")"
+
+git add -A
+git diff --cached --quiet || git commit -q -m "$title"
+base=$(git merge-base HEAD origin/HEAD)
+moved=
+if git diff --quiet "$base" HEAD; then
+  # repoの外（task-startを実行したfolder）に作ってしまうことが多いので、変更がなければ中に移す
+  for f in "$d"/* "$d"/.factory; do
+    name=${f##*/}
+    if [ -e "$f" ] && [ "$f" != "$PWD" ] && [ "$name" != AGENTS.md ] && [ ! -e "$name" ]; then
+      mv "$f" "$name"; moved="$moved $name"
+    fi
+  done
+  git add -A
+  git diff --cached --quiet || git commit -q -m "$title"
+  ! git diff --quiet "$base" HEAD || die "変更がありません。$PWD の中のファイルを変更してから、実行し直してください"
+  echo "repoの外にあったものを移しました:$moved"
+fi
+
+# 末尾に改行がないファイルに追記すると最後の行とつながるので、改行を補う
+fixed=
+while IFS= read -r -d '' f; do
+  [ -n "$(git cat-file blob "$base:$f" | tail -c 1)" ] || continue
+  n=$(git cat-file -s "$base:$f")
+  cmp -s <(head -c "$n" "$f") <(git cat-file blob "$base:$f") || continue
+  [ -n "$(tail -c "+$((n + 1))" "$f" | head -c 1)" ] || continue
+  tmp=$(mktemp)
+  { head -c "$n" "$f"; echo; tail -c "+$((n + 1))" "$f"; } > "$tmp"
+  cat "$tmp" > "$f"; rm "$tmp"
+  fixed="$fixed $f"
+done < <(git diff -z --name-only --diff-filter=M "$base" HEAD)
+if [ -n "$fixed" ]; then
+  git add -A
+  git diff --cached --quiet || git commit -q -m "$title"
+fi
+
+# ファイルを丸ごと上書きして壊すことがあるので、元の行が半分より多く消えるときは一度止めて差分を見せる。同じ差分で再実行すれば進む
+changed=$(git diff --ignore-space-at-eol --numstat "$base" HEAD | while IFS=$'\t' read -r _ removed f; do
+  [ "$removed" != - ] && [ "$removed" -gt 0 ] || continue
+  total=$(git cat-file blob "$base:$f" 2>/dev/null | awk 'END { print NR }')
+  [ $((removed * 2)) -le "$total" ] || echo "$f"
+done)
+if [ -n "$changed" ]; then
+  now=$(git diff "$base" HEAD | git hash-object --stdin)
+  if [ "$(cat "$d/.task-confirmed" 2>/dev/null)" != "$now" ]; then
+    echo "$now" > "$d/.task-confirmed"
+    {
+      printf 'task-finish: もとからある行の半分より多くが消えています。PRはまだ作っていません。\n'
+      git diff "$base" HEAD | head -n 40 || true
+      printf '\n間違いなら直してから、task-finishをもう一度実行してください。追記で行がつながった場合の直し方:\n'
+      printf '  cd %s && git checkout %s -- <ファイル> && printf '"'"'\\n%%s\\n'"'"' '"'"'追記する行'"'"' >> <ファイル>\n' "$PWD" "${base:0:12}"
+      printf '意図どおりの変更なら、何も直さずに同じtask-finishをもう一度実行してください。\n'
+    } >&2
+    exit 2
+  fi
+fi
+
+# 作業中にegressが拒否した接続先。許可を足すかは人が決めるので、報告に書く
+blocked() {
+  curl -fsS -m 3 --noproxy '*' "${EGRESS_URL:-http://egress:3128}/denied?since=$(date -r "$d/.task-repo" +%s)" 2>/dev/null |
+    tr '\n' ' ' | sed 's/ *$//' || true
+}
+how_to_allow() {
+  printf '作業中に、次の接続を拒否しました: %s\n' "$1"
+  printf '必要なら、内容を確かめたうえで、次のissueを作ってagentに任せます。\n\n'
+  printf '    タイトル: %s への接続を許可する\n' "$1"
+  printf '    本文: .factory/egress-allow に次のhostを1行ずつ足す（fileがなければ作る）: %s\n' "$1"
+}
+
+body=$(mktemp) log=$(mktemp)
+trap 'rm -f "$body" "$log"' EXIT
+result="testなし（.factory/check がありません）"
+if [ -f .factory/check ]; then
+  rc=0
+  bash .factory/check </dev/null >"$log" 2>&1 || rc=$?
+  if [ "$rc" = 0 ]; then
+    result="成功"
+  else
+    result="失敗（終了code ${rc}）"
+    # 2回までは出力を見せて直させる。直らなければ「失敗」と書いたPRにする
+    tries=$(cat "$d/.task-fails" 2>/dev/null || echo 0)
+    if [ "$tries" -lt 2 ]; then
+      echo $((tries + 1)) > "$d/.task-fails"
+      {
+        printf 'task-finish: testが失敗しました（bash .factory/check、終了code %s）。PRはまだ作っていません。\n' "$rc"
+        tail -n 30 "$log"
+        hosts=$(blocked)
+        [ -z "$hosts" ] || printf '接続を拒否しました: %s。許可を足すかは人が決めるので、この作業で .factory/egress-allow を変えないでください。\n' "$hosts"
+        printf '%s の中のファイルを直してから、task-finishをもう一度実行してください。testの削除やskipで通さないでください。\n' "$PWD"
+      } >&2
+      exit 2
+    fi
+  fi
+fi
+
+code='\.(py|js|jsx|ts|tsx|go|rb|rs|java|kt|swift|c|cc|cpp|h|cs|php|sh)$'
+# testのあるrepoでコード（上の拡張子）だけを変えたときは、一度止めてtestを足させる。同じコマンドをもう一度実行すれば進む
+if [ -f .factory/check ] && [ ! -f "$d/.task-asked-test" ] &&
+  git diff --name-only "$base" HEAD | grep -qE "$code" &&
+  ! git diff --name-only "$base" HEAD | grep -qi test; then
+  : > "$d/.task-asked-test"
+  die "testが足されていません。$PWD のtestのファイルに、今回の変更を確かめるtestを足してから、task-finishをもう一度実行してください（testが要らない変更なら、そのまま同じコマンドを実行してください）"
+fi
+
+# testを弱めていないかを確かめる。一度止め、そのまま進んだ場合は本文に残して、承認する人に知らせる
+warn=
+dropped=$(git diff -w --ignore-blank-lines --numstat "$base" HEAD | awk -F'\t' '$2 != "-" && $2 > 0 && tolower($3) ~ /test/ { print $3 }')
+if [ -n "$dropped" ]; then
+  warn="もとからあるtestの行が消えるか変わっています: $(printf '%s' "$dropped" | tr '\n' ' ')"
+  if [ ! -f "$d/.task-asked-dropped" ]; then
+    : > "$d/.task-asked-dropped"
+    die "${warn}。testを弱めないでください。消した行を戻してから、task-finishをもう一度実行してください（意図どおりなら、そのまま同じコマンドを実行してください）"
+  fi
+fi
+# 直す前のコードに今回のtestだけを足して実行する。失敗すれば、そのtestは変更を確かめている（出力は本文に載せる）
+# 成功するなら、testが変更を確かめていないか、実行されていないか、コードが直っていない
+red=
+if [ "$result" = "成功" ] && git cat-file -e "$base:.factory/check" 2>/dev/null &&
+  git diff --name-only --diff-filter=AM "$base" HEAD | grep -qi test; then
+  old=$(mktemp -d)
+  git archive "$base" | tar -x -C "$old"
+  while IFS= read -r -d '' f; do
+    case "$(printf '%s' "$f" | tr '[:upper:]' '[:lower:]')" in
+      *test*) mkdir -p "$old/$(dirname "$f")"; git show "HEAD:$f" > "$old/$f" ;;
+    esac
+  done < <(git diff -z --name-only --diff-filter=AM "$base" HEAD)
+  if (cd "$old" && bash .factory/check </dev/null >"$old/.red" 2>&1); then
+    weak="足したtestは、直す前のコードでも成功します"
+    warn="${warn:+$warn / }$weak"
+    if [ ! -f "$d/.task-asked-weak" ]; then
+      : > "$d/.task-asked-weak"
+      rm -rf "$old"
+      die "${weak}。次を確認して直してから、task-finishをもう一度実行してください。(1) コードを直したか (2) testが実行される位置にあるか（末尾の if __name__ より後は実行されない） (3) 不具合が起きる入力を使っているか（動きを変えない変更なら、そのまま同じコマンドを実行してください）"
+    fi
+  else
+    red=$(tail -n 30 "$old/.red")
+    red=${red:-（失敗しました。出力はありません）}
+  fi
+  rm -rf "$old"
+fi
+
+hosts=$(blocked)
+# headで打ち切るとgitがSIGPIPEで終わるので、|| true
+{
+  printf 'test: %s\n' "$result"
+  [ -z "$warn" ] || printf '\n**確認してください: %s**\n' "$warn"
+  [ -z "$hosts" ] || { printf '\n## 拒否した接続\n'; how_to_allow "$hosts"; }
+  printf '\nこの本文はtask-finishが作成した。\n\n## 変更したファイル\n~~~~\n'
+  git diff --stat "$base" HEAD
+  [ -z "$fixed" ] || printf '最後の行とつながらないように改行を補った:%s\n' "$fixed"
+  [ -z "$moved" ] || printf 'repoの外に作られていたので移した:%s\n' "$moved"
+  printf '~~~~\n\n## 差分\n~~~~diff\n'
+  git diff "$base" HEAD | head -c 20000 || true
+  printf '\n~~~~\n'
+  if [ -n "$red" ]; then
+    printf '\n## 直す前のコードに今回のtestを当てた結果（失敗する = testが変更を確かめている）\n~~~~\n%s\n~~~~\n' "$red"
+  fi
+  if [ -f .factory/check ]; then
+    printf '\n## bash .factory/check の出力（末尾）\n~~~~\n'
+    tail -n 100 "$log" | head -c 20000 || true
+    printf '\n~~~~\n'
+  fi
+} > "$body"
+
+out=$(open-pr "$id" "$title" "$body") || die "PRの作成に失敗しました。同じtask-finishをもう一度実行してください。2回続けて失敗したら、issueに書いてBlockedにしてください"
+printf '%s\n' "$out"
+{
+  printf '%s\ntest: %s\n' "$out" "$result"
+  [ -z "$hosts" ] || { echo; how_to_allow "$hosts"; }
+} | multica issue comment add "$id" --content-stdin >/dev/null
+multica issue status "$id" in_review >/dev/null
+echo "issueに報告して、statusをin_reviewにしました。作業は完了です。"

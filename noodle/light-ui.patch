@@ -1,0 +1,4482 @@
+diff --git a/internal/snapshot/snapshot_builder.go b/internal/snapshot/snapshot_builder.go
+index 5c62767..25beab1 100644
+--- a/internal/snapshot/snapshot_builder.go
++++ b/internal/snapshot/snapshot_builder.go
+@@ -109,7 +109,7 @@ func LoadSnapshot(runtimeDir string, now time.Time, state loop.LoopState) (Snaps
+ 				Extra:     cloneRawMap(stage.Extra),
+ 				SessionID: "",
+ 			}
+-			if (stage.Status == string(orderx.StageStatusActive) || stage.Status == string(orderx.StageStatusMerging)) && activeSessionID != "" {
++			if (stage.Status == "running" || stage.Status == string(orderx.StageStatusActive) || stage.Status == string(orderx.StageStatusMerging)) && activeSessionID != "" {
+ 				s.SessionID = activeSessionID
+ 			} else if sid := completedSessionByStage[orderStageKey{order.ID, s.TaskKey}]; sid != "" {
+ 				s.SessionID = sid
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index 086dfba..e718b0c 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -71,6 +71,9 @@ importers:
+ 
+   ui:
+     dependencies:
++      '@number-flow/react':
++        specifier: 0.6.2
++        version: 0.6.2(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+       '@tailwindcss/vite':
+         specifier: ^4.2.1
+         version: 4.2.1(vite@7.3.1(jiti@2.6.1)(lightningcss@1.31.1)(tsx@4.21.0))
+@@ -98,6 +101,9 @@ importers:
+       lucide-react:
+         specifier: ^0.575.0
+         version: 0.575.0(react@19.2.4)
++      motion:
++        specifier: 15.0.4
++        version: 15.0.4(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+       react:
+         specifier: ^19.2.4
+         version: 19.2.4
+@@ -805,6 +811,12 @@ packages:
+   '@jridgewell/trace-mapping@0.3.31':
+     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
+ 
++  '@number-flow/react@0.6.2':
++    resolution: {integrity: sha512-WjZuV4aA+vhRCgCF+adGLgFVVAJ8vdvq6EchRT2FiBIgElTXtDOA3YgkcMr9UHpvpS9v4H70AB5wZv0D9jc3QA==}
++    peerDependencies:
++      react: ^18 || ^19
++      react-dom: ^18 || ^19
++
+   '@oxfmt/binding-android-arm-eabi@0.35.0':
+     resolution: {integrity: sha512-BaRKlM3DyG81y/xWTsE6gZiv89F/3pHe2BqX2H4JbiB8HNVlWWtplzgATAE5IDSdwChdeuWLDTQzJ92Lglw3ZA==}
+     engines: {node: ^20.19.0 || >=22.12.0}
+@@ -2222,6 +2234,7 @@ packages:
+   eslint@9.39.3:
+     resolution: {integrity: sha512-VmQ+sifHUbI/IcSopBCF/HO3YiHQx/AVd3UVyYL6weuwW+HvON9VYn5l6Zl1WZzPWXPNZrSQpxwkkZ/VuvJZzg==}
+     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
++    deprecated: This version is no longer supported. Please see https://eslint.org/version-support for other options.
+     hasBin: true
+     peerDependencies:
+       jiti: '*'
+@@ -2229,6 +2242,9 @@ packages:
+       jiti:
+         optional: true
+ 
++  esm-env@1.2.2:
++    resolution: {integrity: sha512-Epxrv+Nr/CaL4ZcFGPJIYLWFom+YeV1DqMLHJoEd9SYRxNbaFruBwfEX/kkHUJf55j2+TUbmDcmuilbP1TmXHA==}
++
+   espree@10.4.0:
+     resolution: {integrity: sha512-j6PAQ2uUr79PZhBjP5C5fhl8e39FmRnOjsD5lGnWrFU8i2G776tBK7+nP8KuQUTTyAZUwfQqXAgrVH5MbH9CYQ==}
+     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
+@@ -2314,6 +2330,20 @@ packages:
+   focus-trap@7.8.0:
+     resolution: {integrity: sha512-/yNdlIkpWbM0ptxno3ONTuf+2g318kh2ez3KSeZN5dZ8YC6AAmgeWz+GasYYiBJPFaYcSAPeu4GfhUaChzIJXA==}
+ 
++  framer-motion@15.0.4:
++    resolution: {integrity: sha512-jWAu43qqeiIbLh0YRaDYcxr7mLtMb5qRiSOO6ugS4glDviqewonuEekWcvcGNPgp4kJcO9we28LA2aTsrETSFA==}
++    peerDependencies:
++      react: ^18.0.0 || ^19.0.0
++      react-dom: ^18.0.0 || ^19.0.0
++      remix: ^3.1.0
++    peerDependenciesMeta:
++      react:
++        optional: true
++      react-dom:
++        optional: true
++      remix:
++        optional: true
++
+   fs-extra@11.3.3:
+     resolution: {integrity: sha512-VWSRii4t0AFm6ixFFmLLx1t7wS1gh+ckoa84aOeapGum0h+EZd1EhEumSB+ZdDLnEPuucsVB9oB7cxJHap6Afg==}
+     engines: {node: '>=14.14'}
+@@ -2730,6 +2760,26 @@ packages:
+   mitt@3.0.1:
+     resolution: {integrity: sha512-vKivATfr97l2/QBCYAkXYDbrIWPM2IIKEl7YPhjCvKlG3kE2gm+uBo6nEXK3M5/Ffh/FLpKExzOQ3JJoJGFKBw==}
+ 
++  motion-dom@15.0.4:
++    resolution: {integrity: sha512-X4ujvtQveCD7lxEyiYFHubbv1WNZ+2Pwx6Hw9f5ldkd4rCE73Leute/BpryruTXjYJJRWlBYhDD9If+jziFlZg==}
++
++  motion-utils@15.0.4:
++    resolution: {integrity: sha512-7yOerg8Y64CwhdN1Fke7QwLL2FUPDVWrLZuUKzMIqXet/+5fkV7fBi4w7mwpV1F9AwsMgc3cOfjrGncTV9D6vA==}
++
++  motion@15.0.4:
++    resolution: {integrity: sha512-Kj0yA6tfkgPfTYcufHU3w+O5a1YYlvtVZkhCsMH2wIs/5Pe1xh8gKbmNFbqEPmWGOscX/btk1edrjbYAUbsr8w==}
++    peerDependencies:
++      react: ^18.0.0 || ^19.0.0
++      react-dom: ^18.0.0 || ^19.0.0
++      remix: ^3.1.0
++    peerDependenciesMeta:
++      react:
++        optional: true
++      react-dom:
++        optional: true
++      remix:
++        optional: true
++
+   ms@2.1.3:
+     resolution: {integrity: sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA==}
+ 
+@@ -2758,6 +2808,9 @@ packages:
+   nth-check@2.1.1:
+     resolution: {integrity: sha512-lqjrjmaOoAnWfMmBPL+XNnynZh2+swxiX3WUE0s4yEHI6m+AwrK2UZOimIRl3X/4QctVqS8AiZjFqyOGrMXb/w==}
+ 
++  number-flow@0.6.2:
++    resolution: {integrity: sha512-MCnImG4Q5vPwhSXnov56nOuyyKn6LC+Qd7II1UiKc+ACRtug5iAtn0+CwXNxM38AC5lSowEY+oYEtZX2qMnUyw==}
++
+   obug@2.1.1:
+     resolution: {integrity: sha512-uTqF9MuPraAQ+IsnPf366RG4cP9RtUi7MLO1N3KEc+wb0a6yKpeL0lmk2IB1jY5KHPAlTc6T/JRdC/YqxHNwkQ==}
+ 
+@@ -4030,6 +4083,13 @@ snapshots:
+       '@jridgewell/resolve-uri': 3.1.2
+       '@jridgewell/sourcemap-codec': 1.5.5
+ 
++  '@number-flow/react@0.6.2(react-dom@19.2.4(react@19.2.4))(react@19.2.4)':
++    dependencies:
++      esm-env: 1.2.2
++      number-flow: 0.6.2
++      react: 19.2.4
++      react-dom: 19.2.4(react@19.2.4)
++
+   '@oxfmt/binding-android-arm-eabi@0.35.0':
+     optional: true
+ 
+@@ -5411,6 +5471,8 @@ snapshots:
+     transitivePeerDependencies:
+       - supports-color
+ 
++  esm-env@1.2.2: {}
++
+   espree@10.4.0:
+     dependencies:
+       acorn: 8.16.0
+@@ -5483,6 +5545,14 @@ snapshots:
+     dependencies:
+       tabbable: 6.4.0
+ 
++  framer-motion@15.0.4(react-dom@19.2.4(react@19.2.4))(react@19.2.4):
++    dependencies:
++      motion-dom: 15.0.4
++      motion-utils: 15.0.4
++    optionalDependencies:
++      react: 19.2.4
++      react-dom: 19.2.4(react@19.2.4)
++
+   fs-extra@11.3.3:
+     dependencies:
+       graceful-fs: 4.2.11
+@@ -5902,6 +5972,19 @@ snapshots:
+ 
+   mitt@3.0.1: {}
+ 
++  motion-dom@15.0.4:
++    dependencies:
++      motion-utils: 15.0.4
++
++  motion-utils@15.0.4: {}
++
++  motion@15.0.4(react-dom@19.2.4(react@19.2.4))(react@19.2.4):
++    dependencies:
++      framer-motion: 15.0.4(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
++    optionalDependencies:
++      react: 19.2.4
++      react-dom: 19.2.4(react@19.2.4)
++
+   ms@2.1.3: {}
+ 
+   nanoid@3.3.11: {}
+@@ -5924,6 +6007,10 @@ snapshots:
+     dependencies:
+       boolbase: 1.0.0
+ 
++  number-flow@0.6.2:
++    dependencies:
++      esm-env: 1.2.2
++
+   obug@2.1.1: {}
+ 
+   onetime@7.0.0:
+diff --git a/server/evidence.go b/server/evidence.go
+new file mode 100644
+index 0000000..1d8ca4d
+--- /dev/null
++++ b/server/evidence.go
+@@ -0,0 +1,204 @@
++package server
++
++import (
++	"bytes"
++	"encoding/json"
++	"errors"
++	"net/http"
++	"os"
++	"os/exec"
++	"path/filepath"
++	"regexp"
++	"strings"
++	"time"
++	"unicode/utf8"
++
++	"github.com/poteto/noodle/loop"
++)
++
++const maxEvidenceOutput = 20000
++
++var (
++	evidenceMark = regexp.MustCompile(`^\s*#\s*証拠[:：]\s*([^\n]+)\n`)
++	shellWrapper = regexp.MustCompile(`(?s)^(?:\S*/)?(?:ba|z)?sh -l?c (.*)$`)
++)
++
++// evidenceCommand is one command as the provider logged it, not as the agent
++// describes it. Claim is set when the agent marked it as evidence.
++type evidenceCommand struct {
++	At        time.Time `json:"at"`
++	Claim     string    `json:"claim,omitempty"`
++	Command   string    `json:"command"`
++	Output    string    `json:"output"`
++	Truncated bool      `json:"truncated,omitempty"`
++	Failed    bool      `json:"failed"`
++	// Stale means it ran before the last commit, so it does not cover the diff.
++	Stale bool `json:"stale"`
++}
++
++type evidenceResponse struct {
++	Commands []evidenceCommand `json:"commands"`
++	// Dirty means the worktree has changes that the diff and the merge leave out.
++	Dirty bool `json:"dirty"`
++}
++
++func (s *Server) handleReviewEvidence(w http.ResponseWriter, r *http.Request) {
++	items, err := loop.ReadPendingReview(s.runtimeDir)
++	if err != nil {
++		http.Error(w, err.Error(), http.StatusInternalServerError)
++		return
++	}
++	for _, item := range items {
++		if item.OrderID != r.PathValue("id") {
++			continue
++		}
++		resp, err := readEvidence(s.runtimeDir, item)
++		if err != nil {
++			http.Error(w, err.Error(), http.StatusInternalServerError)
++			return
++		}
++		writeJSON(w, http.StatusOK, resp)
++		return
++	}
++	http.Error(w, "review not found", http.StatusNotFound)
++}
++
++func readEvidence(runtimeDir string, item loop.PendingReviewItem) (evidenceResponse, error) {
++	resp := evidenceResponse{Commands: []evidenceCommand{}}
++	if item.SessionID == "" || filepath.Base(item.SessionID) != item.SessionID {
++		return resp, nil
++	}
++	raw, err := os.ReadFile(filepath.Join(runtimeDir, "sessions", item.SessionID, "raw.ndjson"))
++	if err != nil && !errors.Is(err, os.ErrNotExist) {
++		return resp, err
++	}
++	resp.Commands = parseEvidence(raw)
++
++	out, err := exec.Command("git", "-C", item.WorktreePath, "log", "-1", "--format=%cI").Output()
++	if err != nil {
++		return resp, err
++	}
++	head, err := time.Parse(time.RFC3339, strings.TrimSpace(string(out)))
++	if err != nil {
++		return resp, err
++	}
++	for i := range resp.Commands {
++		resp.Commands[i].Stale = resp.Commands[i].At.Before(head)
++	}
++	status, err := exec.Command("git", "-C", item.WorktreePath, "status", "--porcelain").Output()
++	resp.Dirty = len(status) > 0
++	return resp, err
++}
++
++type evidenceLine struct {
++	At   time.Time `json:"_ts"`
++	Type string    `json:"type"`
++	Item struct {  // Codex
++		Type     string `json:"type"`
++		Command  string `json:"command"`
++		Output   string `json:"aggregated_output"`
++		ExitCode *int   `json:"exit_code"`
++	} `json:"item"`
++	Message struct { // Claude
++		Content json.RawMessage `json:"content"`
++	} `json:"message"`
++}
++
++type claudeBlock struct {
++	Type      string `json:"type"`
++	ID        string `json:"id"`
++	Name      string `json:"name"`
++	ToolUseID string `json:"tool_use_id"`
++	IsError   bool   `json:"is_error"`
++	Input     struct {
++		Command string `json:"command"`
++	} `json:"input"`
++	Content json.RawMessage `json:"content"`
++}
++
++func parseEvidence(raw []byte) []evidenceCommand {
++	commands := []evidenceCommand{}
++	add := func(at time.Time, command, output string, failed bool) {
++		c := evidenceCommand{At: at, Command: strings.TrimSpace(command), Failed: failed}
++		if m := evidenceMark.FindStringSubmatch(command); m != nil {
++			c.Claim = strings.TrimSpace(m[1])
++			c.Command = strings.TrimSpace(command[len(m[0]):])
++		}
++		output = strings.TrimSpace(output)
++		if len(output) > maxEvidenceOutput {
++			output = output[len(output)-maxEvidenceOutput:]
++			for !utf8.RuneStart(output[0]) {
++				output = output[1:]
++			}
++			c.Truncated = true
++		}
++		c.Output = output
++		commands = append(commands, c)
++	}
++	claude := map[string]string{}
++	for _, line := range bytes.Split(raw, []byte("\n")) {
++		var l evidenceLine
++		if json.Unmarshal(line, &l) != nil {
++			continue
++		}
++		if l.Type == "item.completed" && l.Item.Type == "command_execution" {
++			// A command without an exit code did not finish.
++			add(l.At, unwrapShell(l.Item.Command), l.Item.Output, l.Item.ExitCode == nil || *l.Item.ExitCode != 0)
++			continue
++		}
++		var blocks []claudeBlock
++		if json.Unmarshal(l.Message.Content, &blocks) != nil {
++			continue
++		}
++		for _, b := range blocks {
++			if l.Type == "assistant" && b.Type == "tool_use" && b.Name == "Bash" {
++				claude[b.ID] = b.Input.Command
++			}
++			if command, ok := claude[b.ToolUseID]; ok && l.Type == "user" && b.Type == "tool_result" {
++				add(l.At, command, claudeText(b.Content), b.IsError)
++			}
++		}
++	}
++	return commands
++}
++
++func claudeText(raw json.RawMessage) string {
++	var text string
++	if json.Unmarshal(raw, &text) == nil {
++		return text
++	}
++	var parts []struct {
++		Text string `json:"text"`
++	}
++	_ = json.Unmarshal(raw, &parts)
++	texts := make([]string, len(parts))
++	for i, p := range parts {
++		texts[i] = p.Text
++	}
++	return strings.Join(texts, "\n")
++}
++
++// unwrapShell turns Codex's `bash -lc '<quoted script>'` back into the script.
++func unwrapShell(command string) string {
++	m := shellWrapper.FindStringSubmatch(command)
++	if m == nil {
++		return command
++	}
++	var b strings.Builder
++	var quote byte
++	for i := 0; i < len(m[1]); i++ {
++		c := m[1][i]
++		switch {
++		case quote == 0 && (c == '\'' || c == '"'):
++			quote = c
++		case quote != 0 && c == quote:
++			quote = 0
++		case c == '\\' && quote != '\'' && i+1 < len(m[1]) && (quote == 0 || strings.IndexByte("\\\"$`", m[1][i+1]) >= 0):
++			i++
++			b.WriteByte(m[1][i])
++		default:
++			b.WriteByte(c)
++		}
++	}
++	return b.String()
++}
+diff --git a/server/evidence_test.go b/server/evidence_test.go
+new file mode 100644
+index 0000000..9bf61b5
+--- /dev/null
++++ b/server/evidence_test.go
+@@ -0,0 +1,101 @@
++package server
++
++import (
++	"fmt"
++	"os"
++	"os/exec"
++	"path/filepath"
++	"strings"
++	"testing"
++
++	"github.com/poteto/noodle/loop"
++)
++
++func TestParseEvidenceCodex(t *testing.T) {
++	raw := `not json
++{"_ts":"2026-01-01T00:00:01Z","type":"item.started","item":{"type":"command_execution","command":"ls"}}
++{"_ts":"2026-01-01T00:00:02Z","type":"item.completed","item":{"type":"command_execution","command":"/bin/bash -lc ls","aggregated_output":"a\n","exit_code":0}}
++{"_ts":"2026-01-01T00:00:03Z","type":"item.completed","item":{"type":"command_execution","command":"bash -lc '# 証拠: it'\"'\"'s 8\nnode \"a.js\"'","aggregated_output":"8\n","exit_code":0}}
++{"_ts":"2026-01-01T00:00:04Z","type":"item.completed","item":{"type":"command_execution","command":"bash -lc \"# 証拠：price\necho \\\"\\$x\\\"\"","aggregated_output":"","exit_code":1}}
++{"_ts":"2026-01-01T00:00:05Z","type":"item.completed","item":{"type":"command_execution","command":"sleep 9","aggregated_output":""}}`
++	got := parseEvidence([]byte(raw))
++	want := []string{"|ls|a|false", "it's 8|node \"a.js\"|8|false", "price|echo \"$x\"||true", "|sleep 9||true"}
++	if len(got) != len(want) {
++		t.Fatalf("got %d commands: %+v", len(got), got)
++	}
++	for i, c := range got {
++		if s := fmt.Sprintf("%s|%s|%s|%v", c.Claim, c.Command, c.Output, c.Failed); s != want[i] {
++			t.Errorf("command %d: got %q, want %q", i, s, want[i])
++		}
++	}
++}
++
++// Recorded with codex-cli 0.180.0, which mixes quote styles in one command.
++func TestParseEvidenceRecordedCodex(t *testing.T) {
++	raw := `{"type":"item.started","item":{"id":"item_1","type":"command_execution","command":"/bin/bash -lc \"# 証拠: 5+3が8になる（it's \\\"ok\\\"）\nnode a.js && echo \\\"\"'$HOME\" | wc -l'","aggregated_output":"","exit_code":null,"status":"in_progress"}}
++{"type":"item.completed","item":{"id":"item_1","type":"command_execution","command":"/bin/bash -lc \"# 証拠: 5+3が8になる（it's \\\"ok\\\"）\nnode a.js && echo \\\"\"'$HOME\" | wc -l'","aggregated_output":"it is 8\n1\n","exit_code":0,"status":"completed"}}
++{"type":"item.started","item":{"id":"item_2","type":"command_execution","command":"/bin/bash -lc \"# 証拠: 失敗する条件\nnode -e 'process.exit(3)'\"","aggregated_output":"","exit_code":null,"status":"in_progress"}}
++{"type":"item.completed","item":{"id":"item_2","type":"command_execution","command":"/bin/bash -lc \"# 証拠: 失敗する条件\nnode -e 'process.exit(3)'\"","aggregated_output":"","exit_code":3,"status":"failed"}}
++{"type":"item.started","item":{"id":"item_3","type":"command_execution","command":"/bin/bash -lc ls","aggregated_output":"","exit_code":null,"status":"in_progress"}}
++{"type":"item.completed","item":{"id":"item_3","type":"command_execution","command":"/bin/bash -lc ls","aggregated_output":"a.js\n","exit_code":0,"status":"completed"}}`
++	got := parseEvidence([]byte(raw))
++	if len(got) != 3 {
++		t.Fatalf("got %d commands: %+v", len(got), got)
++	}
++	if got[0].Claim != `5+3が8になる（it's "ok"）` || got[0].Command != `node a.js && echo "$HOME" | wc -l` || got[0].Output != "it is 8\n1" || got[0].Failed {
++		t.Errorf("got %+v", got[0])
++	}
++	if got[1].Claim != "失敗する条件" || got[1].Command != "node -e 'process.exit(3)'" || !got[1].Failed {
++		t.Errorf("got %+v", got[1])
++	}
++}
++
++func TestParseEvidenceClaude(t *testing.T) {
++	raw := `{"_ts":"2026-01-01T00:00:01Z","type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"Bash","input":{"command":"# 証拠: ok\ngo test"}},{"type":"tool_use","id":"t2","name":"Read","input":{}}]}}
++{"_ts":"2026-01-01T00:00:02Z","type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t2","content":"file"},{"type":"tool_result","tool_use_id":"t1","is_error":true,"content":[{"type":"text","text":"Exit code 1"}]}]}}`
++	got := parseEvidence([]byte(raw))
++	if len(got) != 1 || got[0].Claim != "ok" || got[0].Command != "go test" || got[0].Output != "Exit code 1" || !got[0].Failed {
++		t.Fatalf("got %+v", got)
++	}
++}
++
++func TestParseEvidenceKeepsEndOfLongOutput(t *testing.T) {
++	raw := fmt.Sprintf(`{"type":"item.completed","item":{"type":"command_execution","command":"x","aggregated_output":"%sEND","exit_code":0}}`, strings.Repeat("あ", maxEvidenceOutput))
++	got := parseEvidence([]byte(raw))[0]
++	if !got.Truncated || !strings.HasSuffix(got.Output, "あEND") || len(got.Output) > maxEvidenceOutput || !strings.HasPrefix(got.Output, "あ") {
++		t.Fatalf("truncated=%v len=%d", got.Truncated, len(got.Output))
++	}
++}
++
++func TestReadEvidenceStaleAndDirty(t *testing.T) {
++	dir, wt := t.TempDir(), t.TempDir()
++	git := func(args ...string) {
++		cmd := exec.Command("git", append([]string{"-C", wt, "-c", "user.name=t", "-c", "user.email=t@example.com"}, args...)...)
++		cmd.Env = append(os.Environ(), "GIT_COMMITTER_DATE=2026-01-01T00:00:10Z")
++		if out, err := cmd.CombinedOutput(); err != nil {
++			t.Fatalf("git %v: %s", args, out)
++		}
++	}
++	git("init", "-q")
++	git("commit", "-q", "--allow-empty", "-m", "x")
++	session := filepath.Join(dir, "sessions", "s1")
++	if err := os.MkdirAll(session, 0o755); err != nil {
++		t.Fatal(err)
++	}
++	line := `{"_ts":"2026-01-01T00:00:%sZ","type":"item.completed","item":{"type":"command_execution","command":"x","exit_code":0}}` + "\n"
++	raw := fmt.Sprintf(line, "09.9") + fmt.Sprintf(line, "10.1")
++	if err := os.WriteFile(filepath.Join(session, "raw.ndjson"), []byte(raw), 0o644); err != nil {
++		t.Fatal(err)
++	}
++	item := loop.PendingReviewItem{SessionID: "s1", WorktreePath: wt}
++	got, err := readEvidence(dir, item)
++	if err != nil || got.Dirty || !got.Commands[0].Stale || got.Commands[1].Stale {
++		t.Fatalf("got %+v, %v", got, err)
++	}
++	if err := os.WriteFile(filepath.Join(wt, "forgotten.js"), nil, 0o644); err != nil {
++		t.Fatal(err)
++	}
++	if got, err = readEvidence(dir, item); err != nil || !got.Dirty {
++		t.Fatalf("untracked file not reported: %+v, %v", got, err)
++	}
++}
+diff --git a/server/server.go b/server/server.go
+index 55d6644..dce2094 100644
+--- a/server/server.go
++++ b/server/server.go
+@@ -95,6 +95,7 @@ func New(opts Options) *Server {
+ 	mux.HandleFunc("POST /api/control", s.handleControl)
+ 	mux.HandleFunc("GET /api/config", s.handleConfig)
+ 	mux.HandleFunc("GET /api/reviews/{id}/diff", s.handleReviewDiff)
++	mux.HandleFunc("GET /api/reviews/{id}/evidence", s.handleReviewEvidence)
+ 	mux.Handle("GET /", uiOrPlaceholder(opts.UI))
+ 
+ 	s.httpServer = &http.Server{
+diff --git a/ui/index.html b/ui/index.html
+index 26e5f7d..a16bd25 100644
+--- a/ui/index.html
++++ b/ui/index.html
+@@ -1,5 +1,5 @@
+ <!DOCTYPE html>
+-<html lang="en">
++<html lang="ja">
+ <head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+diff --git a/ui/package.json b/ui/package.json
+index d7c0dfb..3084381 100644
+--- a/ui/package.json
++++ b/ui/package.json
+@@ -15,6 +15,7 @@
+     "verify": "concurrently --group --names tsc,lint,fmt \"pnpm typecheck\" \"pnpm lint\" \"pnpm fmt:check\""
+   },
+   "dependencies": {
++    "@number-flow/react": "0.6.2",
+     "@tailwindcss/vite": "^4.2.1",
+     "@tanstack/react-query": "^5.90.21",
+     "@tanstack/react-router": "^1.163.3",
+@@ -24,6 +25,7 @@
+     "d3": "^7.9.0",
+     "hast-util-to-html": "^9.0.5",
+     "lucide-react": "^0.575.0",
++    "motion": "15.0.4",
+     "react": "^19.2.4",
+     "react-dom": "^19.2.4",
+     "streaming-markdown": "^0.2.15",
+diff --git a/ui/src/app.css b/ui/src/app.css
+index c6e1df7..3e158c8 100644
+--- a/ui/src/app.css
++++ b/ui/src/app.css
+@@ -1,30 +1,32 @@
+ @import "tailwindcss";
+ @import "./starry-night-theme.css";
+ @import "./noodle.css";
++@import "./light.css";
+ 
+ @theme {
+-  --color-bg-depth: #0a0a0a;
+-  --color-bg-feed: #050505;
+-  --color-bg-surface: #111111;
+-  --color-bg-surface-hover: #161616;
+-  --color-bg-surface-active: #1a1a1a;
+-  --color-border-subtle: #222222;
+-  --color-border-active: #333333;
+-  --color-text-primary: #e5e5e5;
+-  --color-text-secondary: #888888;
+-  --color-text-tertiary: #777777;
+-  --color-accent: #f5c518;
+-  --color-accent-dim: rgba(245, 197, 24, 0.12);
+-  --color-accent-subtle: rgba(245, 197, 24, 0.06);
+-  --color-green: #4ade80;
+-  --color-green-glow: rgba(74, 222, 128, 0.1);
+-  --color-red: #f87171;
+-  --color-yellow: #f5c518;
+-  --color-yellow-glow: rgba(245, 197, 24, 0.1);
+-  --color-blue: #60a5fa;
+-  --font-display: "JetBrains Mono", monospace;
+-  --font-body: "JetBrains Mono", monospace;
+-  --font-mono: "JetBrains Mono", monospace;
++  --color-bg-depth: #ffffff;
++  --color-bg-feed: #f5f6f8;
++  --color-bg-surface: #f5f6f8;
++  --color-bg-surface-hover: #eef0f3;
++  --color-bg-surface-active: #e6e9ee;
++  --color-border-subtle: #e3e6eb;
++  --color-border-active: #c5cbd5;
++  --color-text-primary: #15181e;
++  --color-text-secondary: #4a5260;
++  --color-text-tertiary: #68707f;
++  --color-accent: #2457d6;
++  --color-accent-dim: rgba(36, 87, 214, 0.18);
++  --color-accent-subtle: rgba(36, 87, 214, 0.07);
++  --color-green: #14784a;
++  --color-green-glow: rgba(20, 120, 74, 0.1);
++  --color-red: #c0322b;
++  --color-yellow: #96610a;
++  --color-yellow-glow: rgba(150, 97, 10, 0.1);
++  --color-blue: #2457d6;
++  --font-display: "Inter", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
++  --font-body: "Inter", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
++  --font-mono: "Inter", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
++  --font-code: "JetBrains Mono", ui-monospace, monospace;
+ 
+   --animate-pulse-dot: pulse-dot 1.5s ease-in-out infinite;
+   --animate-skeleton: skeleton-pulse 1.2s ease-in-out infinite;
+diff --git a/ui/src/client/api.ts b/ui/src/client/api.ts
+index 2dcd6d1..0bc60ba 100644
+--- a/ui/src/client/api.ts
++++ b/ui/src/client/api.ts
+@@ -5,6 +5,7 @@ import type {
+   ControlAck,
+   ConfigDefaults,
+   DiffResponse,
++  EvidenceResponse,
+ } from "./types";
+ 
+ // Typed wrapper around res.json(). The Go API server is same-origin and
+@@ -90,6 +91,15 @@ export async function fetchConfig(): Promise<ConfigDefaults> {
+   return jsonBody<ConfigDefaults>(res);
+ }
+ 
++export async function fetchReviewEvidence(reviewId: string): Promise<EvidenceResponse> {
++  const res = await fetch(`/api/reviews/${encodeURIComponent(reviewId)}/evidence`);
++  if (!res.ok) {
++    const body = await res.text().catch(() => "");
++    throw new Error(`fetchReviewEvidence: ${res.status}${body ? ` — ${body.trim()}` : ""}`);
++  }
++  return jsonBody<EvidenceResponse>(res);
++}
++
+ export async function fetchReviewDiff(reviewId: string): Promise<DiffResponse> {
+   const res = await fetch(`/api/reviews/${encodeURIComponent(reviewId)}/diff`);
+   if (!res.ok) {
+diff --git a/ui/src/client/hooks.tsx b/ui/src/client/hooks.tsx
+index e1aa532..36d9054 100644
+--- a/ui/src/client/hooks.tsx
++++ b/ui/src/client/hooks.tsx
+@@ -9,7 +9,13 @@ import {
+   getWSStatus,
+ } from "./ws";
+ import type { WSStatus } from "./ws";
+-import { fetchSnapshot, fetchSessionEvents, sendControl, fetchReviewDiff } from "./api";
++import {
++  fetchSnapshot,
++  fetchSessionEvents,
++  sendControl,
++  fetchReviewDiff,
++  fetchReviewEvidence,
++} from "./api";
+ import { chooseNewerSnapshot } from "./snapshot-freshness";
+ import type {
+   Snapshot,
+@@ -17,6 +23,7 @@ import type {
+   ControlCommand,
+   ControlAck,
+   DiffResponse,
++  EvidenceResponse,
+   ChannelId,
+ } from "./types";
+ 
+@@ -83,9 +90,18 @@ export function useWSStatus(): WSStatus {
+   return useSyncExternalStore(subscribeWSStatus, getWSStatus);
+ }
+ 
+-export function useReviewDiff(itemId: string) {
++// The same order comes back with a new session after changes are requested.
++export function useReviewEvidence(itemId: string, sessionId?: string) {
++  return useQuery<EvidenceResponse>({
++    queryKey: ["review-evidence", itemId, sessionId],
++    queryFn: () => fetchReviewEvidence(itemId),
++    staleTime: Infinity,
++  });
++}
++
++export function useReviewDiff(itemId: string, sessionId?: string) {
+   return useQuery<DiffResponse>({
+-    queryKey: ["review-diff", itemId],
++    queryKey: ["review-diff", itemId, sessionId],
+     queryFn: () => fetchReviewDiff(itemId),
+     staleTime: Infinity,
+   });
+diff --git a/ui/src/client/index.ts b/ui/src/client/index.ts
+index 55ca41e..376835e 100644
+--- a/ui/src/client/index.ts
++++ b/ui/src/client/index.ts
+@@ -13,6 +13,7 @@ export type {
+   ControlAck,
+   ConfigDefaults,
+   DiffResponse,
++  EvidenceCommand,
+   ChannelId,
+   TraceFilter,
+   LoopState,
+@@ -40,6 +41,7 @@ export {
+   useSuspenseSnapshot,
+   useSessionEvents,
+   useReviewDiff,
++  useReviewEvidence,
+   useSendControl,
+   useWSStatus,
+ } from "./hooks";
+diff --git a/ui/src/client/review-cache.test.tsx b/ui/src/client/review-cache.test.tsx
+new file mode 100644
+index 0000000..c82a0e1
+--- /dev/null
++++ b/ui/src/client/review-cache.test.tsx
+@@ -0,0 +1,26 @@
++import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
++import { renderHook, waitFor } from "@testing-library/react";
++import { expect, it, vi } from "vitest";
++import { useReviewDiff, useReviewEvidence } from "./hooks";
++
++it("reloads the diff and the evidence when the order is redone in a new session", async () => {
++  const fetchMock = vi.fn(() => Promise.resolve(Response.json({})));
++  vi.stubGlobal("fetch", fetchMock);
++  const client = new QueryClient();
++  const { rerender } = renderHook(
++    ({ session }) => {
++      useReviewDiff("o-1", session);
++      useReviewEvidence("o-1", session);
++    },
++    {
++      initialProps: { session: "s-1" },
++      wrapper: ({ children }) => (
++        <QueryClientProvider client={client}>{children}</QueryClientProvider>
++      ),
++    },
++  );
++  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
++  rerender({ session: "s-2" });
++  await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
++  vi.unstubAllGlobals();
++});
+diff --git a/ui/src/client/types.ts b/ui/src/client/types.ts
+index 304ab71..cf860db 100644
+--- a/ui/src/client/types.ts
++++ b/ui/src/client/types.ts
+@@ -46,6 +46,21 @@ export interface Order extends Omit<RawOrder, "status" | "stages"> {
+   status: OrderStatus;
+ }
+ 
++export interface EvidenceCommand {
++  at: string;
++  claim?: string;
++  command: string;
++  output: string;
++  truncated?: boolean;
++  failed: boolean;
++  stale: boolean;
++}
++
++export interface EvidenceResponse {
++  commands: EvidenceCommand[];
++  dirty: boolean;
++}
++
+ export interface DiffResponse {
+   diff: string;
+   stat: string;
+diff --git a/ui/src/components/AgentFeed.tsx b/ui/src/components/AgentFeed.tsx
+index 67b8fc3..1b5ed6d 100644
+--- a/ui/src/components/AgentFeed.tsx
++++ b/ui/src/components/AgentFeed.tsx
+@@ -1,11 +1,12 @@
+-import { useCallback, useMemo, useRef, useState } from "react";
++import { useMemo } from "react";
+ import { useSuspenseSnapshot, useSessionEvents, useSendControl, formatCost } from "~/client";
+ import type { Session } from "~/client";
+ import { ReviewBanner } from "./ReviewBanner";
+-import { Tooltip } from "./Tooltip";
++import { FeedInput } from "./FeedInput";
+ import { StreamingDelta } from "./StreamingDelta";
+ import { groupConsecutiveTools } from "./group-tools";
+ import { VirtualizedFeed } from "./VirtualizedFeed";
++import { ja } from "~/ja";
+ 
+ function statusColor(status: string): string {
+   if (status === "running") {
+@@ -17,15 +18,7 @@ function statusColor(status: string): string {
+   return "var(--color-text-secondary)";
+ }
+ 
+-function AgentHeader({
+-  session,
+-  onStopAll,
+-  isPending,
+-}: {
+-  session: Session;
+-  onStopAll: () => void;
+-  isPending: boolean;
+-}) {
++function AgentHeader({ session }: { session: Session }) {
+   const color = statusColor(session.status);
+   return (
+     <header className="feed-header">
+@@ -34,7 +27,7 @@ function AgentHeader({
+         {session.task_key && <span className="feed-badge badge-task">{session.task_key}</span>}
+         <span className="feed-badge">{session.model}</span>
+         <span className="feed-badge" style={{ color, borderColor: color }}>
+-          {session.status}
++          {ja(session.status)}
+         </span>
+       </div>
+       <div className="feed-actions">
+@@ -47,14 +40,6 @@ function AgentHeader({
+         >
+           {formatCost(session.total_cost_usd)}
+         </span>
+-        <button
+-          type="button"
+-          className="feed-action-btn stop-btn"
+-          onClick={onStopAll}
+-          disabled={isPending}
+-        >
+-          Stop All
+-        </button>
+       </div>
+     </header>
+   );
+@@ -65,64 +50,15 @@ export function AgentFeed({ sessionId }: { sessionId: string }) {
+   const initialEvents = snapshot.events_by_session[sessionId];
+   const { data: events = [] } = useSessionEvents(sessionId, initialEvents);
+   const { mutate: send, isPending: isControlPending } = useSendControl();
+-  const [input, setInput] = useState("");
+-  const textareaRef = useRef<HTMLTextAreaElement>(null);
+-
+-  const resizeTextarea = useCallback(() => {
+-    const el = textareaRef.current;
+-    if (!el) {
+-      return;
+-    }
+-    el.style.height = "auto";
+-    el.style.height = `${el.scrollHeight}px`;
+-  }, []);
+-
+   const session = snapshot.sessions.find((s) => s.id === sessionId);
+   const activeSession = snapshot.active.find((s) => s.id === sessionId && s.status === "running");
++  const isActive = snapshot.active.some((s) => s.id === sessionId);
+   const isSessionThinking =
+     snapshot.loop_state === "running" && Boolean(activeSession?.current_action?.trim());
+   const pendingReview = snapshot.pending_reviews?.find((r) => r.session_id === sessionId);
+ 
+   const items = useMemo(() => groupConsecutiveTools(events), [events]);
+ 
+-  function handleSubmit() {
+-    const prompt = input.trim();
+-    if (!prompt) {
+-      return;
+-    }
+-    send({ action: "steer", target: sessionId, prompt });
+-    setInput("");
+-    if (textareaRef.current) {
+-      textareaRef.current.style.height = "auto";
+-    }
+-  }
+-
+-  function handleKeyDown(e: React.KeyboardEvent) {
+-    if (e.key === "Enter" && !e.shiftKey) {
+-      e.preventDefault();
+-      handleSubmit();
+-    }
+-  }
+-
+-  function handleStopAll() {
+-    send({ action: "stop-all" });
+-  }
+-
+-  function handleStop() {
+-    send({ action: "stop", name: sessionId });
+-  }
+-
+-  // Find the order_id for this session by matching session_id on stages.
+-  const orderForSession = snapshot.orders.find((o) =>
+-    o.stages.some((s) => s.session_id === sessionId),
+-  );
+-
+-  function handleForceComplete() {
+-    if (orderForSession) {
+-      send({ action: "advance", order_id: orderForSession.id });
+-    }
+-  }
+-
+   if (!session) {
+     return (
+       <div className="feed-container" style={{ alignItems: "center", justifyContent: "center" }}>
+@@ -133,7 +69,7 @@ export function AgentFeed({ sessionId }: { sessionId: string }) {
+             fontSize: 14,
+           }}
+         >
+-          Session not found
++          セッションが見つかりません
+         </span>
+       </div>
+     );
+@@ -141,7 +77,7 @@ export function AgentFeed({ sessionId }: { sessionId: string }) {
+ 
+   return (
+     <>
+-      <AgentHeader session={session} onStopAll={handleStopAll} isPending={isControlPending} />
++      <AgentHeader session={session} />
+ 
+       <div className="feed-watermark">NOODLE</div>
+ 
+@@ -151,77 +87,18 @@ export function AgentFeed({ sessionId }: { sessionId: string }) {
+       />
+ 
+       {pendingReview && <ReviewBanner review={pendingReview} />}
+-
+-      <div className="input-area">
+-        <div className="input-label">
+-          {isSessionThinking ? (
+-            <>
+-              <span className="thinking-dots" role="status" aria-label="Agent is thinking">
+-                <span className="thinking-dot" />
+-                <span className="thinking-dot" />
+-                <span className="thinking-dot" />
+-              </span>
+-              Thinking…
+-            </>
+-          ) : (
+-            "Steer this agent..."
+-          )}
+-        </div>
+-        <div className="input-row">
+-          <div className="input-row-field">
+-            <textarea
+-              ref={textareaRef}
+-              value={input}
+-              onChange={(e) => {
+-                setInput(e.target.value);
+-                resizeTextarea();
+-              }}
+-              onKeyDown={handleKeyDown}
+-              placeholder="Enter instructions or critique..."
+-              rows={1}
+-              aria-label="Agent instructions"
+-            />
+-            <div className="input-hint">
+-              <kbd>Enter</kbd>
+-              <span>send</span>
+-              <kbd>Shift+Enter</kbd>
+-              <span>newline</span>
+-            </div>
+-          </div>
+-          <div className="input-row-actions">
+-            {isSessionThinking && (
+-              <button
+-                type="button"
+-                className="btn-stop"
+-                onClick={handleStop}
+-                disabled={isControlPending}
+-              >
+-                {isControlPending ? "Stopping…" : "Stop"}
+-              </button>
+-            )}
+-            {orderForSession && (
+-              <Tooltip content="Marks this order as complete and notifies the scheduler">
+-                <button
+-                  type="button"
+-                  className="btn-complete"
+-                  onClick={handleForceComplete}
+-                  disabled={isControlPending}
+-                >
+-                  {isControlPending ? "Completing…" : "Mark Complete"}
+-                </button>
+-              </Tooltip>
+-            )}
+-            <button
+-              type="button"
+-              className="btn-submit"
+-              onClick={handleSubmit}
+-              disabled={isControlPending || !input.trim()}
+-            >
+-              Send
+-            </button>
+-          </div>
+-        </div>
+-      </div>
++      {!pendingReview && isActive && (
++        <FeedInput
++          label="このagentに指示する"
++          thinking={isSessionThinking}
++          isPending={isControlPending}
++          onSend={(prompt) => send({ action: "steer", target: sessionId, prompt })}
++          onStop={() => send({ action: "stop", name: sessionId })}
++        />
++      )}
++      {!pendingReview && !isActive && (
++        <div className="input-area feed-ended">このagentは終わりました。</div>
++      )}
+     </>
+   );
+ }
+diff --git a/ui/src/components/AppError.tsx b/ui/src/components/AppError.tsx
+index 7bc1039..7431c7a 100644
+--- a/ui/src/components/AppError.tsx
++++ b/ui/src/components/AppError.tsx
+@@ -22,10 +22,11 @@ export function AppError({ error, reset }: ErrorComponentProps) {
+ 
+       <div className="flex flex-1 items-center justify-center bg-bg-depth min-h-0 p-10">
+         <div className="bg-bg-surface border border-border-subtle border-l-4 border-l-red p-10 max-w-[480px] w-full animate-fade-in">
+-          <h2 className="font-display font-bold text-xl text-text-primary mb-1">Something broke</h2>
+-          <p className="text-neutral-500 text-sm mb-6">
+-            The dashboard couldn&apos;t load. This usually means the noodle server is down or
+-            restarting.
++          <h2 className="font-display font-bold text-xl text-text-primary mb-1">
++            画面を表示できません
++          </h2>
++          <p className="text-text-tertiary text-sm mb-6">
++            noodleが止まっているか、再起動の途中です。noodle startが動いているか確認してください。
+           </p>
+ 
+           <div className="bg-bg-depth border border-border-subtle px-4 py-3 mb-8 font-mono text-sm text-red break-all">
+@@ -39,7 +40,7 @@ export function AppError({ error, reset }: ErrorComponentProps) {
+             disabled={retrying}
+           >
+             <RotateCcw size={14} className={retrying ? "animate-spin" : ""} />
+-            {retrying ? "retrying..." : "retry"}
++            {retrying ? "再試行しています…" : "再試行"}
+           </button>
+         </div>
+       </div>
+diff --git a/ui/src/components/Badge.tsx b/ui/src/components/Badge.tsx
+index d73f43e..64ba55d 100644
+--- a/ui/src/components/Badge.tsx
++++ b/ui/src/components/Badge.tsx
+@@ -7,7 +7,7 @@ const BADGE_CLASS: Record<string, string> = {
+ };
+ 
+ export function Badge({ type }: { type: string }) {
+-  const cls = BADGE_CLASS[type] ?? "bg-neutral-800 text-neutral-400";
++  const cls = BADGE_CLASS[type] ?? "bg-bg-surface text-text-secondary";
+   return (
+     <span
+       className={`font-mono text-[0.6875rem] font-bold px-2 py-0.5 inline-block animate-scale-in transition-colors duration-150 ${cls}`}
+diff --git a/ui/src/components/CodeHighlight.tsx b/ui/src/components/CodeHighlight.tsx
+index 749f90f..7382d77 100644
+--- a/ui/src/components/CodeHighlight.tsx
++++ b/ui/src/components/CodeHighlight.tsx
+@@ -107,15 +107,13 @@ export function HighlightedCode({ code, lang }: { code: string; lang?: string })
+ 
+   if (html === null) {
+     return (
+-      <pre className="my-2 px-3 py-2 bg-[#1a1a1a] border-l-2 border-[#333] overflow-x-auto text-xs font-mono leading-relaxed">
+-        {code}
+-      </pre>
++      <pre className="code-view my-2 px-3 py-2 overflow-x-auto text-xs leading-relaxed">{code}</pre>
+     );
+   }
+ 
+   return (
+     <pre
+-      className="my-2 px-3 py-2 bg-[#1a1a1a] border-l-2 border-[#333] overflow-x-auto text-xs font-mono leading-relaxed"
++      className="code-view my-2 px-3 py-2 overflow-x-auto text-xs leading-relaxed"
+       dangerouslySetInnerHTML={{ __html: html }}
+     />
+   );
+diff --git a/ui/src/components/ContextPanel.test.tsx b/ui/src/components/ContextPanel.test.tsx
+index 9fbc946..5361faf 100644
+--- a/ui/src/components/ContextPanel.test.tsx
++++ b/ui/src/components/ContextPanel.test.tsx
+@@ -31,7 +31,7 @@ describe("ContextPanel", () => {
+   it("renders the session worktree in the agent stats area", () => {
+     render(<ContextPanel />);
+ 
+-    expect(screen.getByText("Worktree")).toBeInTheDocument();
++    expect(screen.getByText("worktree")).toBeInTheDocument();
+     expect(screen.getByText("wt-actor-1")).toBeInTheDocument();
+   });
+ });
+diff --git a/ui/src/components/ContextPanel.tsx b/ui/src/components/ContextPanel.tsx
+index ba28b37..ed1dafb 100644
+--- a/ui/src/components/ContextPanel.tsx
++++ b/ui/src/components/ContextPanel.tsx
+@@ -1,14 +1,8 @@
+-import {
+-  useActiveChannel,
+-  useSuspenseSnapshot,
+-  useReviewDiff,
+-  formatCost,
+-  formatDuration,
+-} from "~/client";
+-import type { Snapshot, Session, Order, PendingReviewItem } from "~/client";
++import { useActiveChannel, useSuspenseSnapshot, formatCost, formatDuration } from "~/client";
++import type { Snapshot, Session, Order } from "~/client";
+ import { MetricCard } from "./MetricCard";
+ import { StageRail } from "./StageRail";
+-import { DiffViewer } from "./DiffViewer";
++import { ja } from "~/ja";
+ 
+ function keyByOccurrence(values: string[]): { key: string; value: string }[] {
+   const counts = new Map<string, number>();
+@@ -40,19 +34,19 @@ function SystemFooter({ snapshot }: { snapshot: Snapshot }) {
+     <div className="context-footer">
+       <div className="context-footer-grid">
+         <div>
+-          <div className="context-footer-label">Loop</div>
+-          <div className="context-footer-value">{snapshot.loop_state}</div>
++          <div className="context-footer-label">状態</div>
++          <div className="context-footer-value">{ja(snapshot.loop_state)}</div>
+         </div>
+         <div>
+-          <div className="context-footer-label">Active</div>
++          <div className="context-footer-label">実行中</div>
+           <div className="context-footer-value">{snapshot.active.length}</div>
+         </div>
+         <div>
+-          <div className="context-footer-label">Orders</div>
++          <div className="context-footer-label">作業</div>
+           <div className="context-footer-value">{snapshot.orders.length}</div>
+         </div>
+         <div>
+-          <div className="context-footer-label">Cost</div>
++          <div className="context-footer-label">費用</div>
+           <div className="context-footer-value">{formatCost(snapshot.total_cost_usd)}</div>
+         </div>
+       </div>
+@@ -67,18 +61,18 @@ function SchedulerContext({ snapshot }: { snapshot: Snapshot }) {
+ 
+   return (
+     <>
+-      <div className="context-header">System Status</div>
++      <div className="context-header">全体の状態</div>
+ 
+       <div className="metric-grid">
+-        <MetricCard label="Loop" value={snapshot.loop_state} />
+-        <MetricCard label="Active" value={String(snapshot.active.length)} />
+-        <MetricCard label="Orders" value={String(snapshot.orders.length)} />
+-        <MetricCard label="Cost" value={formatCost(snapshot.total_cost_usd)} />
++        <MetricCard label="状態" value={ja(snapshot.loop_state)} />
++        <MetricCard label="実行中" value={String(snapshot.active.length)} />
++        <MetricCard label="作業" value={String(snapshot.orders.length)} />
++        <MetricCard label="費用" value={formatCost(snapshot.total_cost_usd)} />
+       </div>
+ 
+       {snapshot.active.length > 0 && (
+         <>
+-          <div className="ctx-section-label">Active Agents</div>
++          <div className="ctx-section-label">実行中のagent</div>
+           <div className="stage-rail">
+             {snapshot.active.map((s) => {
+               const isRunning = s.status === "running";
+@@ -95,11 +89,11 @@ function SchedulerContext({ snapshot }: { snapshot: Snapshot }) {
+ 
+       {snapshot.orders.length > 0 && (
+         <>
+-          <div className="ctx-section-label">Pipeline</div>
++          <div className="ctx-section-label">進み具合</div>
+           <div className="ctx-progress">
+             <div className="ctx-progress-label">
+               <span>
+-                {completedOrders}/{snapshot.orders.length} orders
++                {completedOrders}/{snapshot.orders.length}件 完了
+               </span>
+             </div>
+             <div className="ctx-progress-bar">
+@@ -117,7 +111,7 @@ function SchedulerContext({ snapshot }: { snapshot: Snapshot }) {
+ 
+       {warningCount > 0 && (
+         <>
+-          <div className="ctx-section-label">Warnings</div>
++          <div className="ctx-section-label">警告</div>
+           <div style={{ padding: "0 16px" }}>
+             <div className="file-list">
+               {warningsWithKeys.map((warning) => (
+@@ -144,21 +138,21 @@ function AgentContext({ session, snapshot }: { session: Session; snapshot: Snaps
+   const totalStages = order ? order.stages.length : 0;
+   const progressPct = totalStages > 0 ? (completedStages / totalStages) * 100 : 0;
+   const cwPct = Math.round(session.context_window_usage_pct);
+-  const worktreeName = session.worktree_name?.trim() || "Not available";
++  const worktreeName = session.worktree_name?.trim() || "なし";
+ 
+   return (
+     <>
+       <div className="context-header">{session.display_name || session.id}</div>
+ 
+       <div className="metric-grid">
+-        <MetricCard label="Cost" value={formatCost(session.total_cost_usd)} />
+-        <MetricCard label="Duration" value={formatDuration(session.duration_seconds)} />
+-        <MetricCard label="Context" value={`${cwPct}%`} />
+-        <MetricCard label="Model" value={session.model} />
++        <MetricCard label="費用" value={formatCost(session.total_cost_usd)} />
++        <MetricCard label="時間" value={formatDuration(session.duration_seconds)} />
++        <MetricCard label="context" value={`${cwPct}%`} />
++        <MetricCard label="model" value={session.model} />
+       </div>
+ 
+       <div className="ctx-inline-stat">
+-        <span className="ctx-inline-stat-label">Worktree</span>
++        <span className="ctx-inline-stat-label">worktree</span>
+         <span className="ctx-inline-stat-value" title={worktreeName}>
+           {worktreeName}
+         </span>
+@@ -176,14 +170,14 @@ function AgentContext({ session, snapshot }: { session: Session; snapshot: Snaps
+           />
+         </div>
+         <div className="ctx-progress-label">
+-          <span>{cwPct}% context used</span>
++          <span>contextの{cwPct}%を使用</span>
+         </div>
+       </div>
+ 
+       {/* Stage pipeline */}
+       {order && (
+         <>
+-          <div className="ctx-section-label">Pipeline</div>
++          <div className="ctx-section-label">進み具合</div>
+           <StageRail stages={order.stages} />
+ 
+           {totalStages > 0 && (
+@@ -196,7 +190,7 @@ function AgentContext({ session, snapshot }: { session: Session; snapshot: Snaps
+               </div>
+               <div className="ctx-progress-label">
+                 <span>
+-                  {completedStages}/{totalStages} stages
++                  {completedStages}/{totalStages} stage 完了
+                 </span>
+               </div>
+             </div>
+@@ -207,22 +201,6 @@ function AgentContext({ session, snapshot }: { session: Session; snapshot: Snaps
+   );
+ }
+ 
+-function ReviewDiffPanel({ review }: { review: PendingReviewItem }) {
+-  const { data, isLoading, error } = useReviewDiff(review.order_id);
+-
+-  return (
+-    <>
+-      <div className="context-header">Review Diff</div>
+-      <DiffViewer
+-        diff={data?.diff ?? ""}
+-        stat={data?.stat ?? ""}
+-        isLoading={isLoading}
+-        error={error?.message}
+-      />
+-    </>
+-  );
+-}
+-
+ export function ContextPanel() {
+   const { activeChannel } = useActiveChannel();
+   const { data: snapshot } = useSuspenseSnapshot();
+@@ -232,14 +210,9 @@ export function ContextPanel() {
+       ? snapshot.sessions.find((s) => s.id === activeChannel.sessionId)
+       : undefined;
+ 
+-  const pendingReview =
+-    activeChannel.type === "agent"
+-      ? snapshot.pending_reviews?.find((r) => r.session_id === activeChannel.sessionId)
+-      : undefined;
+-
+   let content = (
+     <>
+-      <div className="context-header">Agent</div>
++      <div className="context-header">agent</div>
+       <div className="context-body">
+         <span
+           style={{
+@@ -248,7 +221,7 @@ export function ContextPanel() {
+             color: "var(--color-text-tertiary)",
+           }}
+         >
+-          Session not found
++          セッションが見つかりません
+         </span>
+       </div>
+     </>
+@@ -256,8 +229,6 @@ export function ContextPanel() {
+ 
+   if (activeChannel.type === "scheduler") {
+     content = <SchedulerContext snapshot={snapshot} />;
+-  } else if (pendingReview) {
+-    content = <ReviewDiffPanel review={pendingReview} />;
+   } else if (session) {
+     content = <AgentContext session={session} snapshot={snapshot} />;
+   }
+diff --git a/ui/src/components/Dashboard.test.tsx b/ui/src/components/Dashboard.test.tsx
+index a4ebe48..c736b78 100644
+--- a/ui/src/components/Dashboard.test.tsx
++++ b/ui/src/components/Dashboard.test.tsx
+@@ -43,7 +43,7 @@ describe("Dashboard", () => {
+     expect(mockNavigate).toHaveBeenCalledWith({ to: "/actor/$id", params: { id: "s1" } });
+   });
+ 
+-  it("clicking a completed session row navigates to review route", async () => {
++  it("clicking a completed session row opens its record", async () => {
+     const user = userEvent.setup();
+     setSnapshot({
+       active: [],
+@@ -54,7 +54,7 @@ describe("Dashboard", () => {
+     render(<Dashboard />);
+     await user.click(screen.getByText("s2"));
+ 
+-    expect(mockNavigate).toHaveBeenCalledWith({ to: "/reviews" });
++    expect(mockNavigate).toHaveBeenCalledWith({ to: "/actor/$id", params: { id: "s2" } });
+   });
+ 
+   it("clicking a pending-review session row navigates to review route", async () => {
+@@ -78,7 +78,7 @@ describe("Dashboard", () => {
+     render(<Dashboard />);
+     await user.click(screen.getByText("s3"));
+ 
+-    expect(mockNavigate).toHaveBeenCalledWith({ to: "/reviews" });
++    expect(mockNavigate).toHaveBeenCalledWith({ to: "/reviews", hash: "order-1" });
+   });
+ 
+   it("renders stats bar with correct totals", () => {
+@@ -149,9 +149,9 @@ describe("Dashboard", () => {
+     render(<Dashboard />);
+ 
+     const badges = screen.getAllByTestId("status-badge");
+-    const runningBadge = badges.find((b) => b.textContent === "running");
+-    const mergedBadge = badges.find((b) => b.textContent === "merged");
+-    const failedBadge = badges.find((b) => b.textContent === "failed");
++    const runningBadge = badges.find((b) => b.textContent === "実行中");
++    const mergedBadge = badges.find((b) => b.textContent === "merge済み");
++    const failedBadge = badges.find((b) => b.textContent === "失敗");
+ 
+     expect(runningBadge?.className).toContain("bg-accent");
+     expect(mergedBadge?.className).toContain("bg-green");
+@@ -188,8 +188,8 @@ describe("Dashboard", () => {
+ 
+     render(<Dashboard />);
+ 
+-    expect(screen.getByText(/No sessions yet/)).toBeInTheDocument();
+-    expect(screen.getByText("Learn how the loop works")).toBeInTheDocument();
++    expect(screen.getByText(/まだセッションはありません/)).toBeInTheDocument();
++    expect(screen.getByText("動く仕組みを見る")).toBeInTheDocument();
+   });
+ 
+   it("uses display_name as title fallback", () => {
+diff --git a/ui/src/components/Dashboard.tsx b/ui/src/components/Dashboard.tsx
+index ffcf037..99d482e 100644
+--- a/ui/src/components/Dashboard.tsx
++++ b/ui/src/components/Dashboard.tsx
+@@ -1,13 +1,19 @@
+ import { useState } from "react";
++import type { ReactNode } from "react";
+ import { Link, useNavigate } from "@tanstack/react-router";
+-import { ArrowUp, ArrowDown } from "lucide-react";
++import NumberFlow from "@number-flow/react";
++import type { Format } from "@number-flow/react";
++import { AnimatePresence, m } from "motion/react";
++import { ArrowUp, ArrowDown, ChevronRight } from "lucide-react";
+ import { useSuspenseSnapshot, formatCost, formatDuration } from "~/client";
+ import type { Snapshot } from "~/client";
++import { ja } from "~/ja";
+ 
+ type SortKey = "id" | "title" | "status" | "host" | "model" | "duration" | "cost";
+ type SortDir = "asc" | "desc";
+ 
+ interface SessionRow {
++  isSchedule: boolean;
+   id: string;
+   title: string;
+   status: string;
+@@ -19,11 +25,19 @@ interface SessionRow {
+ 
+ function deriveSessionRows(snapshot: Snapshot): SessionRow[] {
+   const rows: SessionRow[] = [];
++  const orderTitles = new Map(
++    snapshot.orders.flatMap((o) => o.stages.map((stage) => [stage.session_id, o.title] as const)),
++  );
++  for (const r of snapshot.pending_reviews ?? []) {
++    const title = r.title || snapshot.orders.find((o) => o.id === r.order_id)?.title;
++    orderTitles.set(r.session_id, title);
++  }
+   for (const s of [...snapshot.active, ...snapshot.recent]) {
+     rows.push({
++      isSchedule: s.task_key?.toLowerCase().trim() === "schedule",
+       id: s.id,
+-      title: s.title || s.display_name,
+-      status: s.status,
++      title: s.title || orderTitles.get(s.id) || s.display_name,
++      status: isCompletedStatus(s.status) && needsReview(snapshot, s.id) ? "in review" : s.status,
+       host: s.remote_host || "local",
+       model: s.model,
+       duration: s.duration_seconds,
+@@ -59,7 +73,7 @@ function sortRows(rows: SessionRow[], key: SortKey, dir: SortDir): SessionRow[]
+ 
+ function statusClass(status: string): string {
+   const s = status.toLowerCase();
+-  if (s === "running" || s === "starting") {
++  if (s === "running" || s === "starting" || s === "in review") {
+     return "bg-accent text-bg-depth";
+   }
+   if (s === "merged" || s === "completed" || s === "done") {
+@@ -71,14 +85,29 @@ function statusClass(status: string): string {
+   return "bg-border-subtle text-text-primary";
+ }
+ 
++const USD: Format = { style: "currency", currency: "USD" };
++
++function Collapse({ className, children }: { className: string; children: ReactNode }) {
++  return (
++    <m.div
++      className={className}
++      initial={{ opacity: 0, height: 0 }}
++      animate={{ opacity: 1, height: "auto" }}
++      exit={{ opacity: 0, height: 0 }}
++    >
++      {children}
++    </m.div>
++  );
++}
++
+ const COLUMNS: { key: SortKey; label: string }[] = [
++  { key: "title", label: "作業" },
++  { key: "status", label: "状態" },
++  { key: "model", label: "model" },
++  { key: "duration", label: "時間" },
++  { key: "cost", label: "費用" },
++  { key: "host", label: "host" },
+   { key: "id", label: "ID" },
+-  { key: "title", label: "TITLE" },
+-  { key: "status", label: "STATUS" },
+-  { key: "host", label: "HOST" },
+-  { key: "model", label: "MODEL" },
+-  { key: "duration", label: "DURATION" },
+-  { key: "cost", label: "COST" },
+ ];
+ 
+ export function Dashboard() {
+@@ -87,7 +116,16 @@ export function Dashboard() {
+   const [sortKey, setSortKey] = useState<SortKey>("id");
+   const [sortDir, setSortDir] = useState<SortDir>("asc");
+ 
+-  const rows = sortRows(deriveSessionRows(snapshot), sortKey, sortDir);
++  const [showSchedule, setShowSchedule] = useState(false);
++
++  const allRows = deriveSessionRows(snapshot);
++  const scheduleCount = allRows.filter((r) => r.isSchedule).length;
++  const rows = sortRows(
++    showSchedule ? allRows : allRows.filter((r) => !r.isSchedule),
++    sortKey,
++    sortDir,
++  );
++  const reviews = snapshot.pending_reviews ?? [];
+ 
+   const activeCount = snapshot.active.length;
+   const recentCount = snapshot.recent.length;
+@@ -103,121 +141,161 @@ export function Dashboard() {
+   }
+ 
+   function handleRowClick(row: SessionRow) {
+-    if (isCompletedStatus(row.status) || needsReview(snapshot, row.id)) {
+-      navigate({ to: "/reviews" });
++    const review = snapshot.pending_reviews?.find((r) => r.session_id === row.id);
++    if (review) {
++      navigate({ to: "/reviews", hash: review.order_id });
+       return;
+     }
+     navigate({ to: "/actor/$id", params: { id: row.id } });
+   }
+ 
+   return (
+-    <div className="flex flex-col h-full bg-bg-depth text-text-primary">
+-      {/* Header */}
++    <div className="dash">
+       <header className="feed-header">
+-        <div className="feed-title">Dashboard</div>
+-        <button
+-          type="button"
+-          onClick={() => navigate({ to: "/" })}
+-          className="feed-action-btn"
+-          style={{
+-            background: "var(--color-accent)",
+-            color: "var(--color-bg-depth)",
+-            fontWeight: 700,
+-          }}
+-        >
+-          New Order
++        <div className="feed-title">ダッシュボード</div>
++        <button type="button" onClick={() => navigate({ to: "/" })} className="btn-new-order">
++          作業を追加
+         </button>
+       </header>
+ 
+-      {/* Stats bar */}
+-      <div className="flex gap-4 px-6 py-4 border-b border-border-subtle" data-testid="stats-bar">
+-        <StatCard label="TOTAL" value={totalCount} />
+-        <StatCard label="ACTIVE" value={activeCount} />
+-        <StatCard label="COMPLETED" value={recentCount} />
+-        <StatCard label="COST" value={formatCost(snapshot.total_cost_usd)} />
+-      </div>
++      <div className="dash-body">
++        <div className="dash-stats" data-testid="stats-bar">
++          <StatCard label="承認待ち" value={reviews.length} alert={reviews.length > 0} />
++          <StatCard label="実行中" value={activeCount} />
++          <StatCard label="終了" value={recentCount} />
++          <StatCard label="合計" value={totalCount} />
++          <StatCard
++            label="費用"
++            value={Math.max(snapshot.total_cost_usd, 0.01)}
++            prefix={snapshot.total_cost_usd < 0.01 ? "<" : ""}
++            format={USD}
++          />
++        </div>
+ 
+-      {/* Session grid */}
+-      <div className="flex-1 overflow-auto px-6 py-4">
+-        <table className="w-full border-collapse">
+-          <thead>
+-            <tr className="border-b-2 border-accent">
+-              {COLUMNS.map((col) => (
+-                <th
+-                  key={col.key}
+-                  onClick={() => handleSort(col.key)}
+-                  className="text-left px-3 py-2 font-display font-bold text-sm text-accent tracking-wider cursor-pointer select-none hover:underline transition-colors duration-150"
+-                >
+-                  {col.label}
+-                  {sortKey === col.key && (
+-                    <span
+-                      className="ml-1 inline-block align-middle"
+-                      style={{ animation: "scale-in 0.15s cubic-bezier(0.16, 1, 0.3, 1) both" }}
++        <AnimatePresence initial={false}>
++          {reviews.length > 0 && (
++            <Collapse key="reviews" className="dash-card">
++              <h2 className="dash-card-title">承認待ち</h2>
++              <AnimatePresence initial={false}>
++                {reviews.map((r) => (
++                  <Collapse key={r.order_id} className="dash-collapse">
++                    <button
++                      type="button"
++                      className="dash-review"
++                      onClick={() => navigate({ to: "/reviews", hash: r.order_id })}
+                     >
+-                      {sortDir === "asc" ? <ArrowUp size={12} /> : <ArrowDown size={12} />}
+-                    </span>
+-                  )}
+-                </th>
+-              ))}
+-            </tr>
+-          </thead>
+-          <tbody>
+-            {rows.map((row, i) => (
+-              <tr
+-                key={row.id}
+-                onClick={() => handleRowClick(row)}
+-                className="border-b border-border-subtle border-l-2 border-l-transparent hover:border-l-accent hover:bg-bg-surface cursor-pointer"
+-                style={{
+-                  transition:
+-                    "background 0.12s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.12s cubic-bezier(0.16, 1, 0.3, 1)",
+-                  animation: "fade-in 0.15s ease-out both",
+-                  animationDelay: `${Math.min(i, 12) * 25}ms`,
+-                }}
+-              >
+-                <td className="px-3 py-2 font-mono text-sm">{row.id}</td>
+-                <td className="px-3 py-2 font-mono text-sm max-w-[300px] truncate">{row.title}</td>
+-                <td className="px-3 py-2">
+-                  <span
+-                    className={`inline-block px-2 py-0.5 font-mono text-xs font-bold uppercase ${statusClass(row.status)}`}
+-                    data-testid="status-badge"
+-                  >
+-                    {row.status}
+-                  </span>
+-                </td>
+-                <td className="px-3 py-2 font-mono text-sm">{row.host}</td>
+-                <td className="px-3 py-2 font-mono text-sm">{row.model}</td>
+-                <td className="px-3 py-2 font-mono text-sm">{formatDuration(row.duration)}</td>
+-                <td className="px-3 py-2 font-mono text-sm">{formatCost(row.cost)}</td>
+-              </tr>
+-            ))}
+-            {rows.length === 0 && (
+-              <tr>
+-                <td
+-                  colSpan={7}
+-                  className="px-3 py-8 text-center font-mono text-sm text-text-tertiary"
+-                >
+-                  No sessions yet. Noodle runs sessions when the scheduler creates orders from your
+-                  backlog.
+-                  <br />
+-                  <Link to="/onboarding" className="text-accent hover:underline">
+-                    Learn how the loop works
+-                  </Link>
+-                </td>
+-              </tr>
++                      <span className="dash-review-title">
++                        {r.title ||
++                          snapshot.orders.find((o) => o.id === r.order_id)?.title ||
++                          r.order_id}
++                      </span>
++                      <span className="dash-review-reason">{r.reason && ja(r.reason)}</span>
++                      <span className="dash-review-open">
++                        レビューを開く
++                        <ChevronRight size={14} />
++                      </span>
++                    </button>
++                  </Collapse>
++                ))}
++              </AnimatePresence>
++            </Collapse>
++          )}
++        </AnimatePresence>
++
++        <section className="dash-card">
++          <div className="dash-card-title">
++            <h2>セッション</h2>
++            {scheduleCount > 0 && (
++              <label className="dash-toggle">
++                <input
++                  type="checkbox"
++                  role="switch"
++                  checked={showSchedule}
++                  onChange={(e) => setShowSchedule(e.target.checked)}
++                />
++                schedulerの実行も表示（{scheduleCount}）
++              </label>
+             )}
+-          </tbody>
+-        </table>
++          </div>
++          <div className="dash-scroll">
++            <table className="dash-table">
++              <thead>
++                <tr>
++                  {COLUMNS.map((col) => (
++                    <th key={col.key} onClick={() => handleSort(col.key)}>
++                      {col.label}
++                      {sortKey === col.key && (
++                        <span className="dash-sort">
++                          {sortDir === "asc" ? <ArrowUp size={12} /> : <ArrowDown size={12} />}
++                        </span>
++                      )}
++                    </th>
++                  ))}
++                </tr>
++              </thead>
++              <tbody>
++                {rows.map((row) => (
++                  <m.tr key={row.id} layout="position" onClick={() => handleRowClick(row)}>
++                    <td className="dash-title">{row.title}</td>
++                    <td>
++                      <span
++                        className={`dash-status ${statusClass(row.status)}`}
++                        data-testid="status-badge"
++                      >
++                        {ja(row.status)}
++                      </span>
++                    </td>
++                    <td>{row.model}</td>
++                    <td className="dash-num">{formatDuration(row.duration)}</td>
++                    <td className="dash-num">{formatCost(row.cost)}</td>
++                    <td>{row.host}</td>
++                    <td className="dash-id">{row.id}</td>
++                  </m.tr>
++                ))}
++                {rows.length === 0 && (
++                  <tr className="dash-empty">
++                    <td colSpan={COLUMNS.length}>
++                      {allRows.length > 0 ? (
++                        "まだschedulerしか動いていません。"
++                      ) : (
++                        <>
++                          まだセッションはありません。schedulerがbacklogから作業を作ると始まります。
++                          <br />
++                          <Link to="/onboarding" className="text-accent hover:underline">
++                            動く仕組みを見る
++                          </Link>
++                        </>
++                      )}
++                    </td>
++                  </tr>
++                )}
++              </tbody>
++            </table>
++          </div>
++        </section>
+       </div>
+     </div>
+   );
+ }
+ 
+-function StatCard({ label, value }: { label: string; value: string | number }) {
++function StatCard({
++  label,
++  value,
++  alert,
++  prefix,
++  format,
++}: {
++  label: string;
++  value: number;
++  alert?: boolean;
++  prefix?: string;
++  format?: Format;
++}) {
+   return (
+-    <div className="border border-border-subtle bg-bg-surface px-4 py-3 transition-[border-color,background] duration-150 hover:border-border-active hover:bg-[#111]">
+-      <div className="font-mono text-base font-bold text-text-primary">{value}</div>
+-      <div className="font-mono text-[9px] font-semibold text-text-tertiary uppercase tracking-wider">
+-        {label}
++    <div className={`dash-stat ${alert ? "alert" : ""}`}>
++      <div className="dash-stat-label">{label}</div>
++      <div className="dash-stat-value">
++        <NumberFlow value={value} prefix={prefix} format={format} locales="en-US" />
+       </div>
+     </div>
+   );
+diff --git a/ui/src/components/DiffViewer.tsx b/ui/src/components/DiffViewer.tsx
+index 58803f3..b981a7d 100644
+--- a/ui/src/components/DiffViewer.tsx
++++ b/ui/src/components/DiffViewer.tsx
+@@ -1,5 +1,3 @@
+-import { HighlightedCode } from "./CodeHighlight";
+-
+ interface DiffViewerProps {
+   diff: string;
+   stat: string;
+@@ -7,11 +5,41 @@ interface DiffViewerProps {
+   error?: string;
+ }
+ 
++function lineClass(line: string): string {
++  if (/^(diff |index |--- |\+\+\+ |new file|deleted file|similarity|rename )/.test(line)) {
++    return "diff-meta";
++  }
++  if (line.startsWith("@@")) {
++    return "diff-hunk";
++  }
++  if (line.startsWith("+")) {
++    return "diff-add";
++  }
++  if (line.startsWith("-")) {
++    return "diff-del";
++  }
++  return "";
++}
++
++// Colored by line prefix so that reviewing needs no external highlighter assets.
++function DiffLines({ diff }: { diff: string }) {
++  const lines = diff.replace(/\n$/, "").split("\n");
++  return (
++    <pre className="diff-view">
++      {lines.map((line, i) => (
++        <span key={i} className={`diff-line ${lineClass(line)}`}>
++          {line || " "}
++        </span>
++      ))}
++    </pre>
++  );
++}
++
+ export function DiffViewer({ diff, stat, isLoading, error }: DiffViewerProps) {
+   if (error) {
+     return (
+       <div className="flex flex-col h-full items-center justify-center p-4">
+-        <p className="text-red-600 text-sm">{error}</p>
++        <p className="text-red text-sm">{error}</p>
+       </div>
+     );
+   }
+@@ -19,7 +47,7 @@ export function DiffViewer({ diff, stat, isLoading, error }: DiffViewerProps) {
+   if (isLoading) {
+     return (
+       <div className="flex flex-col h-full items-center justify-center p-4">
+-        <p className="text-neutral-400 text-sm animate-pulse">Loading diff...</p>
++        <p className="text-text-tertiary text-sm animate-pulse">差分を読み込んでいます…</p>
+       </div>
+     );
+   }
+@@ -27,7 +55,7 @@ export function DiffViewer({ diff, stat, isLoading, error }: DiffViewerProps) {
+   if (!diff && !stat) {
+     return (
+       <div className="flex flex-col h-full items-center justify-center p-4">
+-        <p className="text-neutral-400 text-sm">No changes</p>
++        <p className="text-text-tertiary text-sm">変更はありません</p>
+       </div>
+     );
+   }
+@@ -35,14 +63,12 @@ export function DiffViewer({ diff, stat, isLoading, error }: DiffViewerProps) {
+   return (
+     <div className="flex flex-col h-full">
+       {stat && (
+-        <div className="px-3 py-2 bg-bg-surface border-b border-border-subtle shrink-0">
+-          <pre className="whitespace-pre font-mono text-sm text-text-primary leading-relaxed">
+-            {stat}
+-          </pre>
++        <div className="diff-stat">
++          <pre className="whitespace-pre">{stat}</pre>
+         </div>
+       )}
+       <div className="overflow-y-auto flex-1">
+-        <HighlightedCode code={diff} lang="diff" />
++        <DiffLines diff={diff} />
+       </div>
+     </div>
+   );
+diff --git a/ui/src/components/FeedInput.tsx b/ui/src/components/FeedInput.tsx
+new file mode 100644
+index 0000000..9ac4b99
+--- /dev/null
++++ b/ui/src/components/FeedInput.tsx
+@@ -0,0 +1,91 @@
++import { useRef, useState } from "react";
++
++/** One button at a time: stop while the agent works, send once something is typed. */
++export function FeedInput({
++  label,
++  thinking,
++  isPending,
++  onSend,
++  onStop,
++}: {
++  label: string;
++  thinking: boolean;
++  isPending: boolean;
++  onSend: (prompt: string) => void;
++  onStop: () => void;
++}) {
++  const [input, setInput] = useState("");
++  const ref = useRef<HTMLTextAreaElement>(null);
++  const prompt = input.trim();
++
++  function handleSubmit() {
++    if (!prompt) {
++      return;
++    }
++    onSend(prompt);
++    setInput("");
++    if (ref.current) {
++      ref.current.style.height = "auto";
++    }
++  }
++
++  return (
++    <div className="input-area">
++      <div className="input-label">
++        {thinking && (
++          <span className="thinking-dots" role="status" aria-label="agentが考えています">
++            <span className="thinking-dot" />
++            <span className="thinking-dot" />
++            <span className="thinking-dot" />
++          </span>
++        )}
++        {thinking ? "考えています…" : label}
++      </div>
++      <div className="input-row">
++        <div className="input-row-field">
++          <textarea
++            ref={ref}
++            value={input}
++            onChange={(e) => {
++              setInput(e.target.value);
++              e.target.style.height = "auto";
++              e.target.style.height = `${e.target.scrollHeight}px`;
++            }}
++            onKeyDown={(e) => {
++              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
++                e.preventDefault();
++                handleSubmit();
++              }
++            }}
++            placeholder="指示や指摘を入力…（Shift+Enterで改行）"
++            rows={1}
++            aria-label="agentへの指示"
++          />
++        </div>
++        <div className="input-row-actions">
++          {thinking && !prompt ? (
++            <button
++              key="stop"
++              type="button"
++              className="btn-stop"
++              onClick={onStop}
++              disabled={isPending}
++            >
++              停止
++            </button>
++          ) : (
++            <button
++              key="send"
++              type="button"
++              className="btn-submit"
++              onClick={handleSubmit}
++              disabled={isPending || !prompt}
++            >
++              送信
++            </button>
++          )}
++        </div>
++      </div>
++    </div>
++  );
++}
+diff --git a/ui/src/components/LoopState.tsx b/ui/src/components/LoopState.tsx
+index d47740f..92ec4a0 100644
+--- a/ui/src/components/LoopState.tsx
++++ b/ui/src/components/LoopState.tsx
+@@ -1,10 +1,11 @@
+ import type { LoopState as LoopStateType } from "~/client";
+ import { useWSStatus } from "~/client";
++import { ja } from "~/ja";
+ 
+ export function LoopState({ state }: { state: LoopStateType }) {
+   const wsStatus = useWSStatus();
+   const disconnected = wsStatus === "disconnected";
+-  const label = disconnected ? "disconnected" : state;
++  const label = disconnected ? "切断" : ja(state);
+ 
+   return (
+     <span
+diff --git a/ui/src/components/MessageRow.tsx b/ui/src/components/MessageRow.tsx
+index ec1c485..34deeff 100644
+--- a/ui/src/components/MessageRow.tsx
++++ b/ui/src/components/MessageRow.tsx
+@@ -1,5 +1,6 @@
+ import type { EventLine } from "~/client";
+ import { MarkdownBody } from "./MarkdownBody";
++import { ja } from "~/ja";
+ 
+ const TOOL_BADGE_CLASS: Record<string, string> = {
+   Read: "badge-read",
+@@ -16,7 +17,7 @@ const MARKDOWN_LABELS = new Set(["Think", "Prompt"]);
+ 
+ function formatTime(iso: string): string {
+   const d = new Date(iso);
+-  return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
++  return d.toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+ }
+ 
+ function typeClass(event: EventLine): string {
+@@ -71,7 +72,7 @@ export function MessageRow({ event, hideBadge }: { event: EventLine; hideBadge?:
+   if (event.category === "ticket") {
+     return (
+       <div className="idle-divider">
+-        <span>{event.label}</span>
++        <span>{ja(event.label)}</span>
+       </div>
+     );
+   }
+@@ -80,7 +81,7 @@ export function MessageRow({ event, hideBadge }: { event: EventLine; hideBadge?:
+   if (event.label === "Spawned") {
+     return (
+       <div className="spawn-divider">
+-        <span>{event.body || "Session spawned"}</span>
++        <span>{event.body || "セッションを開始しました"}</span>
+       </div>
+     );
+   }
+@@ -101,7 +102,7 @@ export function MessageRow({ event, hideBadge }: { event: EventLine; hideBadge?:
+   if (tc === "type-tool") {
+     return (
+       <div className={`message-row ${tc} tool-oneliner`}>
+-        {!hideBadge && <span className={`msg-badge ${badgeCls}`}>{event.label}</span>}
++        {!hideBadge && <span className={`msg-badge ${badgeCls}`}>{ja(event.label)}</span>}
+         <span className="tool-summary">{event.body.split("\n")[0].trim()}</span>
+       </div>
+     );
+@@ -110,7 +111,7 @@ export function MessageRow({ event, hideBadge }: { event: EventLine; hideBadge?:
+   return (
+     <div className={`message-row ${tc}`}>
+       <div className="msg-meta">
+-        <span className={`msg-badge ${badgeCls}`}>{event.label}</span>
++        <span className={`msg-badge ${badgeCls}`}>{ja(event.label)}</span>
+         <span>{formatTime(event.at)}</span>
+       </div>
+       <BodyContent event={event} />
+diff --git a/ui/src/components/ReviewBanner.tsx b/ui/src/components/ReviewBanner.tsx
+index fb565ca..c67c8e2 100644
+--- a/ui/src/components/ReviewBanner.tsx
++++ b/ui/src/components/ReviewBanner.tsx
+@@ -1,97 +1,14 @@
+-import { useState } from "react";
+-import { useSendControl } from "~/client";
++import { Link } from "@tanstack/react-router";
+ import type { PendingReviewItem } from "~/client";
+ 
++/** Approving happens on the reviews page only, next to the evidence. */
+ export function ReviewBanner({ review }: { review: PendingReviewItem }) {
+-  const { mutate: send, isPending } = useSendControl();
+-  const [showFeedback, setShowFeedback] = useState(false);
+-  const [feedback, setFeedback] = useState("");
+-
+-  function handleMerge() {
+-    send({ action: "merge", order_id: review.order_id });
+-  }
+-
+-  function handleReject() {
+-    send({ action: "reject", order_id: review.order_id });
+-  }
+-
+-  function handleRequestChanges() {
+-    if (!showFeedback) {
+-      setShowFeedback(true);
+-      return;
+-    }
+-    send({
+-      action: "request-changes",
+-      order_id: review.order_id,
+-      prompt: feedback,
+-    });
+-    setShowFeedback(false);
+-    setFeedback("");
+-  }
+-
+-  let requestChangesLabel = "REQUEST CHANGES";
+-  if (isPending) {
+-    requestChangesLabel = "SENDING…";
+-  } else if (showFeedback) {
+-    requestChangesLabel = "SEND";
+-  }
+-
+   return (
+-    <div className="border-l-2 border-accent p-4 bg-accent/5 mx-4 mb-2">
+-      <div className="text-xs font-display font-bold uppercase tracking-wider text-accent mb-1">
+-        Ready for review
+-      </div>
+-      {review.reason && (
+-        <div className="text-xs font-body text-neutral-400 mb-3">{review.reason}</div>
+-      )}
+-
+-      {showFeedback && (
+-        <div className="mb-3">
+-          <input
+-            type="text"
+-            className="w-full px-2 py-1.5 font-body text-xs border border-border-subtle bg-transparent text-text-primary outline-none focus:border-accent"
+-            placeholder="What needs to change?"
+-            value={feedback}
+-            onChange={(e) => setFeedback(e.target.value)}
+-            onKeyDown={(e) => {
+-              if (e.key === "Enter") {
+-                handleRequestChanges();
+-              }
+-              if (e.key === "Escape") {
+-                setShowFeedback(false);
+-              }
+-            }}
+-            autoFocus
+-          />
+-        </div>
+-      )}
+-
+-      <div className="flex gap-2">
+-        <button
+-          type="button"
+-          onClick={handleMerge}
+-          disabled={isPending}
+-          className="font-body font-bold uppercase text-[10px] tracking-wider px-3 py-1.5 bg-green text-black"
+-        >
+-          {isPending ? "MERGING…" : "MERGE"}
+-        </button>
+-        <button
+-          type="button"
+-          onClick={handleReject}
+-          disabled={isPending}
+-          className="font-body font-bold uppercase text-[10px] tracking-wider px-3 py-1.5 bg-red text-white"
+-        >
+-          {isPending ? "REJECTING…" : "REJECT"}
+-        </button>
+-        <button
+-          type="button"
+-          onClick={handleRequestChanges}
+-          disabled={isPending}
+-          className="font-body font-bold uppercase text-[10px] tracking-wider px-3 py-1.5 border border-accent text-accent"
+-        >
+-          {requestChangesLabel}
+-        </button>
+-      </div>
++    <div className="input-area feed-ended">
++      承認待ちです。
++      <Link to="/reviews" hash={review.order_id} className="feed-ended-link">
++        レビューを開く
++      </Link>
+     </div>
+   );
+ }
+diff --git a/ui/src/components/ReviewEvidence.test.tsx b/ui/src/components/ReviewEvidence.test.tsx
+new file mode 100644
+index 0000000..5dbe88d
+--- /dev/null
++++ b/ui/src/components/ReviewEvidence.test.tsx
+@@ -0,0 +1,47 @@
++import { render, screen } from "@testing-library/react";
++import { expect, it, vi } from "vitest";
++import type { EvidenceCommand } from "~/client";
++import { buildReview } from "~/test-utils";
++import { ReviewEvidence } from "./ReviewEvidence";
++
++let evidence: { commands: EvidenceCommand[]; dirty: boolean };
++vi.mock("~/client", async () => ({
++  ...((await vi.importActual("~/client")) as Record<string, unknown>),
++  useReviewEvidence: () => ({ data: evidence, isLoading: false, error: null }),
++  useReviewDiff: () => ({ data: { diff: "+new code", stat: "1 file changed" }, isLoading: false }),
++}));
++const command = (over: Partial<EvidenceCommand>): EvidenceCommand => ({
++  at: "2026-01-01T00:00:00Z",
++  command: "npm test",
++  output: "8",
++  failed: false,
++  stale: false,
++  ...over,
++});
++
++it("shows the marked commands and folds the rest and the diff", () => {
++  evidence = {
++    commands: [command({ claim: "5+3 is 8" }), command({ command: "ls" })],
++    dirty: false,
++  };
++  render(<ReviewEvidence review={buildReview({ order_id: "o-1" })} />);
++  expect(screen.getByText("5+3 is 8")).toBeVisible();
++  expect(screen.getByText("$ ls")).not.toBeVisible();
++  expect(screen.getByText("+new code")).not.toBeVisible();
++  expect(screen.queryByText(/証拠がありません/)).toBeNull();
++});
++
++it("warns and opens the diff when nothing is marked", () => {
++  evidence = { commands: [command({})], dirty: false };
++  render(<ReviewEvidence review={buildReview({ order_id: "o-1" })} />);
++  expect(screen.getByText(/証拠がありません/)).toBeVisible();
++  expect(screen.getByText("+new code")).toBeVisible();
++});
++
++it("flags failed, stale and uncommitted results", () => {
++  evidence = { commands: [command({ claim: "x", failed: true, stale: true })], dirty: true };
++  render(<ReviewEvidence review={buildReview({ order_id: "o-1" })} />);
++  expect(screen.getByText("失敗")).toBeVisible();
++  expect(screen.getByText("最後のcommitより前の実行")).toBeVisible();
++  expect(screen.getByText(/commitしていない変更/)).toBeVisible();
++});
+diff --git a/ui/src/components/ReviewEvidence.tsx b/ui/src/components/ReviewEvidence.tsx
+new file mode 100644
+index 0000000..a59e3ce
+--- /dev/null
++++ b/ui/src/components/ReviewEvidence.tsx
+@@ -0,0 +1,122 @@
++import { useState } from "react";
++import { useReviewDiff, useReviewEvidence } from "~/client";
++import type { EvidenceCommand, PendingReviewItem } from "~/client";
++import { DiffViewer } from "./DiffViewer";
++
++function toMarkdown(items: EvidenceCommand[]): string {
++  return items
++    .map((c) => {
++      // Longer than any run of backticks inside, so the block cannot be closed early.
++      const runs = `${c.command}\n${c.output}`.match(/`+/g) ?? [];
++      const fence = "`".repeat(Math.max(3, ...runs.map((r) => r.length + 1)));
++      const notes = [c.failed && "失敗", c.stale && "最後のcommitより前の実行"].filter(Boolean);
++      return `### ${c.claim}${notes.length > 0 ? `（${notes.join("、")}）` : ""}\n\n${fence}\n$ ${c.command}\n${c.output}\n${fence}\n`;
++    })
++    .join("\n");
++}
++
++function CopyButton({ items }: { items: EvidenceCommand[] }) {
++  const [label, setLabel] = useState("証拠をcopy");
++  return (
++    <button
++      type="button"
++      className="evidence-copy"
++      onClick={async () => {
++        try {
++          await navigator.clipboard.writeText(toMarkdown(items));
++          setLabel("copyしました");
++        } catch {
++          setLabel("copyできません");
++        }
++      }}
++    >
++      {label}
++    </button>
++  );
++}
++
++function Command({ item }: { item: EvidenceCommand }) {
++  return (
++    <li className="evidence-item">
++      <div className="evidence-claim">
++        <span className={item.failed ? "evidence-ng" : "evidence-ok"}>
++          {item.failed ? "失敗" : "成功"}
++        </span>
++        {item.claim && <strong>{item.claim}</strong>}
++        {item.stale && item.claim && <span className="evidence-ng">最後のcommitより前の実行</span>}
++      </div>
++      <pre className="evidence-log">
++        <b>$ {item.command}</b>
++        {"\n"}
++        {item.truncated && "（前半を省略）\n"}
++        {item.output || "（出力なし）"}
++      </pre>
++    </li>
++  );
++}
++
++/** What the agent ran and what came out, first; the diff is one click away. */
++export function ReviewEvidence({ review }: { review: PendingReviewItem }) {
++  const evidence = useReviewEvidence(review.order_id, review.session_id);
++  const diff = useReviewDiff(review.order_id, review.session_id);
++  const commands = evidence.data?.commands ?? [];
++  const claimed = commands.filter((c) => c.claim);
++  const others = commands.filter((c) => !c.claim);
++  const missing = evidence.data !== undefined && claimed.length === 0;
++  const changed = diff.data?.stat.split("\n").at(-1)?.trim();
++
++  return (
++    <div className="evidence">
++      {review.prompt && (
++        <section>
++          <h3>頼んだこと</h3>
++          <p className="evidence-prompt">{review.prompt}</p>
++        </section>
++      )}
++      <section>
++        <h3>
++          証拠
++          {claimed.length > 0 && <CopyButton key={review.session_id} items={claimed} />}
++        </h3>
++        {evidence.isLoading && <p>証拠を読み込んでいます…</p>}
++        {evidence.error && (
++          <p className="evidence-warning">証拠を読めません: {evidence.error.message}</p>
++        )}
++        {missing && (
++          <p className="evidence-warning">
++            証拠がありません。差分だけでは、動いたかどうか分かりません。
++          </p>
++        )}
++        {evidence.data?.dirty && (
++          <p className="evidence-warning">
++            commitしていない変更があります。mergeされる内容は、証拠を取った状態と違うかもしれません。
++          </p>
++        )}
++        <ul>
++          {claimed.map((c) => (
++            <Command key={`${c.at}${c.command}`} item={c} />
++          ))}
++        </ul>
++        {others.length > 0 && (
++          <details>
++            <summary>ほかに実行したcommand（{others.length}件）</summary>
++            <ul>
++              {others.map((c) => (
++                <Command key={`${c.at}${c.command}`} item={c} />
++              ))}
++            </ul>
++          </details>
++        )}
++      </section>
++      <details key={`${review.session_id}${missing}`} open={missing || undefined}>
++        <summary>差分{changed && `（${changed}）`}</summary>
++        <DiffViewer
++          diff={diff.data?.diff ?? ""}
++          stat={diff.data?.stat ?? ""}
++          isLoading={diff.isLoading}
++          error={diff.error?.message}
++        />
++      </details>
++    </div>
++  );
++}
+diff --git a/ui/src/components/ReviewList.test.tsx b/ui/src/components/ReviewList.test.tsx
+index 8551784..21f3c6e 100644
+--- a/ui/src/components/ReviewList.test.tsx
++++ b/ui/src/components/ReviewList.test.tsx
+@@ -6,6 +6,15 @@ import { buildReview, buildSnapshot } from "~/test-utils";
+ let mockSnapshot = buildSnapshot();
+ const mockMutate = vi.fn();
+ 
++let mockHash = "";
++vi.mock("@tanstack/react-router", () => ({
++  Link: ({ children }: { children: React.ReactNode }) => <a href="/">{children}</a>,
++  useLocation: () => ({ hash: mockHash }),
++  useNavigate: () => (to: { hash: string }) => {
++    mockHash = to.hash;
++  },
++}));
++
+ vi.mock("~/client", async () => {
+   const actual = await vi.importActual("~/client");
+   return {
+@@ -13,12 +22,14 @@ vi.mock("~/client", async () => {
+     useSuspenseSnapshot: () => ({ data: mockSnapshot }),
+     useSendControl: () => ({ mutate: mockMutate, isPending: false }),
+     useReviewDiff: () => ({ data: { diff: "", stat: "" }, isLoading: false, error: undefined }),
++    useReviewEvidence: () => ({ data: { commands: [], dirty: false }, isLoading: false }),
+   };
+ });
+ 
+ describe("ReviewList", () => {
+   beforeEach(() => {
+     mockMutate.mockReset();
++    mockHash = "";
+     mockSnapshot = buildSnapshot();
+   });
+ 
+@@ -39,8 +50,29 @@ describe("ReviewList", () => {
+     });
+     view.rerender(<ReviewList />);
+ 
+-    expect(screen.getByText("Review Actions")).toBeInTheDocument();
+-    expect(screen.getByText(/Quality Review:/)).toBeInTheDocument();
+-    expect(screen.getByText("o-1")).toBeInTheDocument();
++    expect(screen.getByText("操作")).toBeInTheDocument();
++    expect(screen.getByRole("heading", { name: "First" })).toBeInTheDocument();
++  });
++
++  it("asks before discarding, and needs a comment to redo", () => {
++    mockSnapshot = buildSnapshot({
++      pending_reviews: [buildReview({ order_id: "o-1" })],
++      pending_review_count: 1,
++    });
++    render(<ReviewList />);
++    expect(screen.queryByText("やめて破棄する")).not.toBeInTheDocument();
++
++    fireEvent.click(screen.getByText("承認しない"));
++    expect(mockMutate).not.toHaveBeenCalled();
++    expect(screen.queryByText("承認してmerge")).not.toBeInTheDocument();
++    expect(screen.getByText("やり直しを頼む")).toBeDisabled();
++
++    fireEvent.change(screen.getByLabelText("直してほしい点"), { target: { value: "testも" } });
++    fireEvent.click(screen.getByText("やり直しを頼む"));
++    expect(mockMutate).toHaveBeenCalledWith({
++      action: "request-changes",
++      order_id: "o-1",
++      prompt: "testも",
++    });
+   });
+ });
+diff --git a/ui/src/components/ReviewList.tsx b/ui/src/components/ReviewList.tsx
+index af94f55..f220b75 100644
+--- a/ui/src/components/ReviewList.tsx
++++ b/ui/src/components/ReviewList.tsx
+@@ -1,17 +1,27 @@
+ import { useState } from "react";
+-import { useSuspenseSnapshot, useSendControl, useReviewDiff } from "~/client";
++import { Link, useLocation, useNavigate } from "@tanstack/react-router";
++import { useSuspenseSnapshot, useSendControl } from "~/client";
+ import type { PendingReviewItem } from "~/client";
+-import { DiffViewer } from "./DiffViewer";
+-
+-function ReviewReport({ review }: { review: PendingReviewItem }) {
+-  const { data, isLoading, error } = useReviewDiff(review.order_id);
++import { ReviewEvidence } from "./ReviewEvidence";
++import { m } from "motion/react";
++import { ja } from "~/ja";
+ 
++function ReviewReport({ review, title }: { review: PendingReviewItem; title?: string }) {
+   return (
+     <main className="review-report">
+       <header className="feed-header">
+         <div className="feed-title">
+-          Quality Review:{" "}
+-          <span className="review-session-name">{review.session_id || review.order_id}</span>
++          レビュー:
++          {review.session_id && (
++            <Link
++              to="/actor/$id"
++              params={{ id: review.session_id }}
++              className="review-session-name"
++              title="agentの記録を開く"
++            >
++              {review.session_id}
++            </Link>
++          )}
+           {review.task_key && <span className="feed-badge badge-task">{review.task_key}</span>}
+         </div>
+         {review.reason && (
+@@ -22,19 +32,14 @@ function ReviewReport({ review }: { review: PendingReviewItem }) {
+               color: "var(--color-text-tertiary)",
+             }}
+           >
+-            {review.reason}
++            {ja(review.reason)}
+           </span>
+         )}
+       </header>
+ 
+       <section className="review-section">
+-        <h2 className="review-section-title">Generated Diff</h2>
+-        <DiffViewer
+-          diff={data?.diff ?? ""}
+-          stat={data?.stat ?? ""}
+-          isLoading={isLoading}
+-          error={error?.message}
+-        />
++        <h2 className="review-section-title">{title || review.order_id}</h2>
++        <ReviewEvidence review={review} />
+       </section>
+     </main>
+   );
+@@ -42,56 +47,36 @@ function ReviewReport({ review }: { review: PendingReviewItem }) {
+ 
+ function ReviewActions({ review }: { review: PendingReviewItem }) {
+   const { mutate: send, isPending } = useSendControl();
+-  const [showFeedback, setShowFeedback] = useState(false);
++  const [declining, setDeclining] = useState(false);
+   const [feedback, setFeedback] = useState("");
+ 
+-  function handleMerge() {
+-    send({ action: "merge", order_id: review.order_id });
+-  }
+-
+-  function handleRequestChanges() {
+-    if (!showFeedback) {
+-      setShowFeedback(true);
+-      return;
++  function handleRedo() {
++    const prompt = feedback.trim();
++    if (prompt) {
++      send({ action: "request-changes", order_id: review.order_id, prompt });
+     }
+-    if (feedback.trim()) {
+-      send({ action: "request-changes", order_id: review.order_id, prompt: feedback });
+-      setShowFeedback(false);
+-      setFeedback("");
+-    }
+-  }
+-
+-  function handleReject() {
+-    send({ action: "reject", order_id: review.order_id });
+-  }
+-
+-  let requestChangesLabel = "Request Changes";
+-  if (isPending) {
+-    requestChangesLabel = "Sending…";
+-  } else if (showFeedback) {
+-    requestChangesLabel = "Send";
+   }
+ 
+   return (
+     <aside className="context-panel">
+-      <div className="context-header">Review Actions</div>
++      <div className="context-header">操作</div>
+ 
+       <div className="review-actions-body">
+         {review.skill && (
+           <div className="review-meta-item">
+-            <span className="review-meta-label">Skill</span>
++            <span className="review-meta-label">skill</span>
+             <span className="review-meta-value">{review.skill}</span>
+           </div>
+         )}
+         {review.model && (
+           <div className="review-meta-item">
+-            <span className="review-meta-label">Model</span>
++            <span className="review-meta-label">model</span>
+             <span className="review-meta-value">{review.model}</span>
+           </div>
+         )}
+         {review.worktree_name && (
+           <div className="review-meta-item">
+-            <span className="review-meta-label">Worktree</span>
++            <span className="review-meta-label">worktree</span>
+             <span className="review-meta-value">{review.worktree_name}</span>
+           </div>
+         )}
+@@ -99,51 +84,55 @@ function ReviewActions({ review }: { review: PendingReviewItem }) {
+ 
+       <div style={{ flex: 1 }} />
+ 
+-      <div className="review-action-footer">
+-        {showFeedback && (
+-          <input
+-            type="text"
+-            className="review-feedback-input"
+-            placeholder="What needs to change?"
+-            value={feedback}
+-            onChange={(e) => setFeedback(e.target.value)}
+-            onKeyDown={(e) => {
+-              if (e.key === "Enter") {
+-                handleRequestChanges();
+-              }
+-              if (e.key === "Escape") {
+-                setShowFeedback(false);
+-              }
+-            }}
+-            autoFocus
+-          />
++      <div className="review-action-footer" key={declining ? "decline" : "approve"}>
++        {declining ? (
++          <>
++            <p>どちらを選んでも、今の変更は消えます。</p>
++            <textarea
++              className="review-feedback-input"
++              aria-label="直してほしい点"
++              placeholder="直してほしい点を書くと、やり直しを頼めます"
++              rows={3}
++              value={feedback}
++              onChange={(e) => setFeedback(e.target.value)}
++              autoFocus
++            />
++            <button
++              type="button"
++              className="review-action-btn review-action-outline"
++              onClick={handleRedo}
++              disabled={isPending || !feedback.trim()}
++            >
++              やり直しを頼む
++            </button>
++            <button
++              type="button"
++              className="review-action-btn review-action-danger"
++              onClick={() => send({ action: "reject", order_id: review.order_id })}
++              disabled={isPending}
++            >
++              やめて破棄する
++            </button>
++            <button type="button" className="review-text-btn" onClick={() => setDeclining(false)}>
++              戻る
++            </button>
++          </>
++        ) : (
++          <>
++            <button
++              type="button"
++              className="review-action-btn review-action-primary"
++              onClick={() => send({ action: "merge", order_id: review.order_id })}
++              disabled={isPending}
++            >
++              {isPending && <span className="spinner" aria-hidden />}
++              {isPending ? "mergeしています…" : "承認してmerge"}
++            </button>
++            <button type="button" className="review-text-btn" onClick={() => setDeclining(true)}>
++              承認しない
++            </button>
++          </>
+         )}
+-        <button
+-          type="button"
+-          className="review-action-btn review-action-primary"
+-          onClick={handleMerge}
+-          disabled={isPending}
+-        >
+-          {isPending ? "Merging…" : "Approve & Merge"}
+-        </button>
+-        <div className="review-action-row">
+-          <button
+-            type="button"
+-            className="review-action-btn review-action-outline"
+-            onClick={handleRequestChanges}
+-            disabled={isPending}
+-          >
+-            {requestChangesLabel}
+-          </button>
+-          <button
+-            type="button"
+-            className="review-action-btn review-action-danger"
+-            onClick={handleReject}
+-            disabled={isPending}
+-          >
+-            {isPending ? "Dismissing…" : "Dismiss Order"}
+-          </button>
+-        </div>
+       </div>
+     </aside>
+   );
+@@ -154,14 +143,14 @@ function EmptyReviews() {
+     <>
+       <main className="review-report">
+         <header className="feed-header">
+-          <div className="feed-title">Reviews</div>
++          <div className="feed-title">レビュー</div>
+         </header>
+         <div className="review-empty">
+-          No pending reviews. Completed sessions in supervised mode appear here for review.
++          承認待ちはありません。modeがsupervisedのとき、終わった作業がここに並びます。
+         </div>
+       </main>
+       <aside className="context-panel">
+-        <div className="context-header">Review Actions</div>
++        <div className="context-header">操作</div>
+       </aside>
+     </>
+   );
+@@ -170,7 +159,10 @@ function EmptyReviews() {
+ export function ReviewList() {
+   const { data: snapshot } = useSuspenseSnapshot();
+   const reviews = snapshot.pending_reviews ?? [];
+-  const [selectedIdx, setSelectedIdx] = useState(0);
++  const orderTitle = (r: PendingReviewItem) =>
++    r.title || snapshot.orders.find((o) => o.id === r.order_id)?.title;
++  const { hash } = useLocation();
++  const navigate = useNavigate();
+ 
+   if (reviews.length === 0) {
+     return (
+@@ -180,7 +172,10 @@ export function ReviewList() {
+     );
+   }
+ 
+-  const activeIdx = selectedIdx >= 0 && selectedIdx < reviews.length ? selectedIdx : 0;
++  const activeIdx = Math.max(
++    reviews.findIndex((r) => r.order_id === hash || encodeURIComponent(r.order_id) === hash),
++    0,
++  );
+   const review = reviews[activeIdx];
+   if (!review) {
+     return (
+@@ -201,15 +196,16 @@ export function ReviewList() {
+               role="tab"
+               aria-selected={i === activeIdx}
+               className={`review-tab ${i === activeIdx ? "active" : ""}`}
+-              onClick={() => setSelectedIdx(i)}
++              onClick={() => navigate({ to: "/reviews", hash: r.order_id, replace: true })}
+             >
+-              {r.title || r.task_key || r.order_id}
++              {orderTitle(r) || r.task_key || r.order_id}
++              {i === activeIdx && <m.span layoutId="review-tab-active" className="tab-active" />}
+             </button>
+           ))}
+         </div>
+       )}
+-      <ReviewReport review={review} />
+-      <ReviewActions review={review} />
++      <ReviewReport review={review} title={orderTitle(review)} />
++      <ReviewActions key={review.order_id} review={review} />
+     </div>
+   );
+ }
+diff --git a/ui/src/components/SchedulerFeed.test.tsx b/ui/src/components/SchedulerFeed.test.tsx
+index 4640585..2296fb8 100644
+--- a/ui/src/components/SchedulerFeed.test.tsx
++++ b/ui/src/components/SchedulerFeed.test.tsx
+@@ -37,14 +37,14 @@ describe("SchedulerFeed", () => {
+ 
+   it("renders empty state when no scheduler session", () => {
+     render(<SchedulerFeed />);
+-    expect(screen.getByText(/The scheduler starts when you run/)).toBeInTheDocument();
+-    expect(screen.getByText("Learn how the loop works")).toBeInTheDocument();
++    expect(screen.getByText(/schedulerが動きます/)).toBeInTheDocument();
++    expect(screen.getByText("動く仕組みを見る")).toBeInTheDocument();
+   });
+ 
+   it("renders input area", () => {
+     render(<SchedulerFeed />);
+-    expect(screen.getByPlaceholderText("Enter instructions or critique...")).toBeInTheDocument();
+-    expect(screen.getByText("Send")).toBeInTheDocument();
++    expect(screen.getByPlaceholderText(/指示や指摘を入力/)).toBeInTheDocument();
++    expect(screen.getByText("送信", { selector: "button" })).toBeInTheDocument();
+   });
+ 
+   it("shows bootstrap status message when schedule bootstrap session is running", () => {
+@@ -61,9 +61,9 @@ describe("SchedulerFeed", () => {
+     });
+ 
+     render(<SchedulerFeed />);
+-    expect(screen.getByText("Bootstrapping schedule skill...")).toBeInTheDocument();
++    expect(screen.getByText("schedule skillを準備しています…")).toBeInTheDocument();
+     expect(
+-      screen.getByText("Bootstrapping schedule skill. This usually takes a few seconds."),
++      screen.getByText("schedule skillを準備しています。数秒で終わります。"),
+     ).toBeInTheDocument();
+   });
+ 
+@@ -81,18 +81,18 @@ describe("SchedulerFeed", () => {
+     });
+ 
+     render(<SchedulerFeed />);
+-    expect(screen.getByText("Bootstrapping schedule skill...")).toBeInTheDocument();
++    expect(screen.getByText("schedule skillを準備しています…")).toBeInTheDocument();
+     expect(
+-      screen.getByText("Bootstrapping schedule skill. This usually takes a few seconds."),
++      screen.getByText("schedule skillを準備しています。数秒で終わります。"),
+     ).toBeInTheDocument();
+   });
+ 
+   it("sends steer command on submit", async () => {
+     render(<SchedulerFeed />);
+     const user = userEvent.setup();
+-    const textarea = screen.getByPlaceholderText("Enter instructions or critique...");
++    const textarea = screen.getByPlaceholderText(/指示や指摘を入力/);
+     await user.type(textarea, "deploy to staging");
+-    await user.click(screen.getByText("Send"));
++    await user.click(screen.getByText("送信", { selector: "button" }));
+     expect(mockSend).toHaveBeenCalledWith({
+       action: "steer",
+       target: "schedule",
+@@ -103,7 +103,7 @@ describe("SchedulerFeed", () => {
+   it("sends steer command on Enter", async () => {
+     render(<SchedulerFeed />);
+     const user = userEvent.setup();
+-    const textarea = screen.getByPlaceholderText("Enter instructions or critique...");
++    const textarea = screen.getByPlaceholderText(/指示や指摘を入力/);
+     await user.type(textarea, "run tests{Enter}");
+     expect(mockSend).toHaveBeenCalledWith({
+       action: "steer",
+@@ -115,18 +115,16 @@ describe("SchedulerFeed", () => {
+   it("clears input after submit", async () => {
+     render(<SchedulerFeed />);
+     const user = userEvent.setup();
+-    const textarea = screen.getByPlaceholderText(
+-      "Enter instructions or critique...",
+-    ) as HTMLTextAreaElement;
++    const textarea = screen.getByPlaceholderText(/指示や指摘を入力/) as HTMLTextAreaElement;
+     await user.type(textarea, "do something");
+-    await user.click(screen.getByText("Send"));
++    await user.click(screen.getByText("送信", { selector: "button" }));
+     expect(textarea.value).toBe("");
+   });
+ 
+   it("does not send empty input", async () => {
+     render(<SchedulerFeed />);
+     const user = userEvent.setup();
+-    await user.click(screen.getByText("Send"));
++    await user.click(screen.getByText("送信", { selector: "button" }));
+     expect(mockSend).not.toHaveBeenCalled();
+   });
+ 
+@@ -143,8 +141,8 @@ describe("SchedulerFeed", () => {
+     });
+ 
+     render(<SchedulerFeed />);
+-    expect(screen.getByText("Talk to the scheduler...")).toBeInTheDocument();
+-    expect(screen.queryByText("Thinking…")).not.toBeInTheDocument();
++    expect(screen.getByText("schedulerに指示する")).toBeInTheDocument();
++    expect(screen.queryByText("考えています…")).not.toBeInTheDocument();
+   });
+ 
+   it("shows idle prompt when scheduler session is active but has no current action", () => {
+@@ -161,7 +159,27 @@ describe("SchedulerFeed", () => {
+     });
+ 
+     render(<SchedulerFeed />);
+-    expect(screen.getByText("Talk to the scheduler...")).toBeInTheDocument();
+-    expect(screen.queryByText("Thinking…")).not.toBeInTheDocument();
++    expect(screen.getByText("schedulerに指示する")).toBeInTheDocument();
++    expect(screen.queryByText("考えています…")).not.toBeInTheDocument();
++  });
++
++  it("shows one button while thinking: stop, then send once something is typed", async () => {
++    const session = buildSession({
++      id: "sched-1",
++      task_key: "schedule",
++      status: "running",
++      current_action: "reading",
++    });
++    mockSnapshot = buildSnapshot({
++      loop_state: "running",
++      sessions: [session],
++      active: [session],
++    });
++    render(<SchedulerFeed />);
++    expect(screen.getByText("停止")).toBeInTheDocument();
++    expect(screen.queryByText("送信")).not.toBeInTheDocument();
++    await userEvent.setup().type(screen.getByLabelText("agentへの指示"), "x");
++    expect(screen.queryByText("停止")).not.toBeInTheDocument();
++    expect(screen.getByText("送信")).toBeEnabled();
+   });
+ });
+diff --git a/ui/src/components/SchedulerFeed.tsx b/ui/src/components/SchedulerFeed.tsx
+index 7652fa2..510a61f 100644
+--- a/ui/src/components/SchedulerFeed.tsx
++++ b/ui/src/components/SchedulerFeed.tsx
+@@ -1,10 +1,12 @@
+-import { useCallback, useMemo, useRef, useState } from "react";
++import { useMemo } from "react";
+ import { Link } from "@tanstack/react-router";
+ import { useSuspenseSnapshot, useSessionEvents, useSendControl, formatCost } from "~/client";
+ import type { Session } from "~/client";
++import { FeedInput } from "./FeedInput";
+ import { StreamingDelta } from "./StreamingDelta";
+ import { groupConsecutiveTools } from "./group-tools";
+ import { VirtualizedFeed } from "./VirtualizedFeed";
++import { ja } from "~/ja";
+ 
+ function findSchedulerSession(sessions: Session[]): Session | undefined {
+   return sessions.find((s) => s.task_key?.toLowerCase().trim() === "schedule");
+@@ -24,7 +26,6 @@ function isScheduleOnlyOrder(order: { stages: { task_key?: string }[] }): boolea
+ export function SchedulerFeed() {
+   const { data: snapshot } = useSuspenseSnapshot();
+   const { mutate: send, isPending } = useSendControl();
+-  const [input, setInput] = useState("");
+ 
+   const schedulerSession = findSchedulerSession(snapshot.sessions);
+   const activeSchedulerSession = snapshot.active.find(
+@@ -45,94 +46,41 @@ export function SchedulerFeed() {
+     : undefined;
+   const { data: events = [] } = useSessionEvents(schedulerSession?.id, initialEvents);
+ 
+-  const textareaRef = useRef<HTMLTextAreaElement>(null);
+-
+-  const resizeTextarea = useCallback(() => {
+-    const el = textareaRef.current;
+-    if (!el) {
+-      return;
+-    }
+-    el.style.height = "auto";
+-    el.style.height = `${el.scrollHeight}px`;
+-  }, []);
+-
+   const items = useMemo(() => groupConsecutiveTools(events), [events]);
+ 
+   let emptyMessage: React.ReactNode | undefined;
+   if (events.length === 0) {
+     if (isBootstrappingSchedule || isBootstrappingSchedulePending) {
+-      emptyMessage = "Bootstrapping schedule skill. This usually takes a few seconds.";
++      emptyMessage = "schedule skillを準備しています。数秒で終わります。";
+     } else if (!schedulerSession) {
+       emptyMessage = (
+         <>
+-          {"The scheduler starts when you run "}
++          skillを用意して
+           <code style={{ fontFamily: "var(--font-mono)" }}>noodle start</code>
+-          {" and have skills installed."}
++          を実行すると、schedulerが動きます。
+           <br />
+           <Link to="/onboarding" style={{ color: "var(--color-accent)" }}>
+-            Learn how the loop works
++            動く仕組みを見る
+           </Link>
+         </>
+       );
+     }
+   }
+ 
+-  function handleSubmit() {
+-    const prompt = input.trim();
+-    if (!prompt) {
+-      return;
+-    }
+-    send({ action: "steer", target: "schedule", prompt });
+-    setInput("");
+-    if (textareaRef.current) {
+-      textareaRef.current.style.height = "auto";
+-    }
+-  }
+-
+-  function handleKeyDown(e: React.KeyboardEvent) {
+-    if (e.key === "Enter" && !e.shiftKey) {
+-      e.preventDefault();
+-      handleSubmit();
+-    }
+-  }
+-
+-  function handleStopAll() {
+-    send({ action: "stop-all" });
+-  }
+-
+   function handleStop() {
+     if (schedulerSession) {
+       send({ action: "stop", name: schedulerSession.id });
+     }
+   }
+ 
+-  function renderInputLabel() {
+-    if (isBootstrappingSchedule || isBootstrappingSchedulePending) {
+-      return "Bootstrapping schedule skill...";
+-    }
+-    if (isSchedulerThinking) {
+-      return (
+-        <>
+-          <span className="thinking-dots">
+-            <span className="thinking-dot" />
+-            <span className="thinking-dot" />
+-            <span className="thinking-dot" />
+-          </span>
+-          Thinking…
+-        </>
+-      );
+-    }
+-    return "Talk to the scheduler...";
+-  }
+-
+   return (
+     <>
+       <header className="feed-header">
+         <div className="feed-title">
+           Scheduler
+-          <span className="feed-badge badge-task">{snapshot.loop_state}</span>
++          <span className="feed-badge badge-task">{ja(snapshot.loop_state)}</span>
+           {(isBootstrappingSchedule || isBootstrappingSchedulePending) && (
+-            <span className="feed-badge badge-task">bootstrap</span>
++            <span className="feed-badge badge-task">準備中</span>
+           )}
+           {schedulerSession && <span className="feed-badge">{schedulerSession.model}</span>}
+         </div>
+@@ -149,10 +97,10 @@ export function SchedulerFeed() {
+           <button
+             type="button"
+             className="feed-action-btn stop-btn"
+-            onClick={handleStopAll}
++            onClick={() => send({ action: "stop-all" })}
+             disabled={isPending}
+           >
+-            Stop All
++            全agentを停止
+           </button>
+         </div>
+       </header>
+@@ -169,45 +117,17 @@ export function SchedulerFeed() {
+         }
+       />
+ 
+-      <div className="input-area">
+-        <div className="input-label">{renderInputLabel()}</div>
+-        <div className="input-row">
+-          <div className="input-row-field">
+-            <textarea
+-              ref={textareaRef}
+-              value={input}
+-              onChange={(e) => {
+-                setInput(e.target.value);
+-                resizeTextarea();
+-              }}
+-              onKeyDown={handleKeyDown}
+-              placeholder="Enter instructions or critique..."
+-              rows={1}
+-            />
+-            <div className="input-hint">
+-              <kbd>Enter</kbd>
+-              <span>send</span>
+-              <kbd>Shift+Enter</kbd>
+-              <span>newline</span>
+-            </div>
+-          </div>
+-          <div className="input-row-actions">
+-            {isSchedulerThinking && (
+-              <button type="button" className="btn-stop" onClick={handleStop} disabled={isPending}>
+-                {isPending ? "Stopping…" : "Stop"}
+-              </button>
+-            )}
+-            <button
+-              type="button"
+-              className="btn-submit"
+-              onClick={handleSubmit}
+-              disabled={isPending || !input.trim()}
+-            >
+-              Send
+-            </button>
+-          </div>
+-        </div>
+-      </div>
++      <FeedInput
++        label={
++          isBootstrappingSchedule || isBootstrappingSchedulePending
++            ? "schedule skillを準備しています…"
++            : "schedulerに指示する"
++        }
++        thinking={isSchedulerThinking}
++        isPending={isPending}
++        onSend={(prompt) => send({ action: "steer", target: "schedule", prompt })}
++        onStop={handleStop}
++      />
+     </>
+   );
+ }
+diff --git a/ui/src/components/Sidebar.test.tsx b/ui/src/components/Sidebar.test.tsx
+index 467c36a..227f095 100644
+--- a/ui/src/components/Sidebar.test.tsx
++++ b/ui/src/components/Sidebar.test.tsx
+@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
+ import { render, screen } from "@testing-library/react";
+ import userEvent from "@testing-library/user-event";
+ import { Sidebar } from "./Sidebar";
+-import { buildSnapshot, buildOrder, buildStage, buildSession } from "../test-utils";
++import { buildSnapshot, buildOrder, buildStage, buildSession, buildReview } from "../test-utils";
+ import type { Snapshot, ChannelId } from "~/client";
+ 
+ const mockSetActiveChannel = vi.fn();
+@@ -53,9 +53,8 @@ beforeEach(() => {
+ describe("Sidebar", () => {
+   it("renders nav links", () => {
+     render(<Sidebar />);
+-    expect(screen.getByText("Dashboard")).toBeInTheDocument();
+-    expect(screen.getByText("Live Feed")).toBeInTheDocument();
+-    expect(screen.getByText("Topology")).toBeInTheDocument();
++    expect(screen.getByText("ダッシュボード")).toBeInTheDocument();
++    expect(screen.getByText("レビュー")).toBeInTheDocument();
+   });
+ 
+   it("renders scheduler channel item", () => {
+@@ -126,7 +125,7 @@ describe("Sidebar", () => {
+     });
+ 
+     render(<Sidebar />);
+-    expect(screen.getByText("Bootstrapping schedule skill")).toBeInTheDocument();
++    expect(screen.getByText("schedule skillを準備中")).toBeInTheDocument();
+   });
+ 
+   it("shows schedule bootstrap order in sidebar while bootstrap is pending", () => {
+@@ -144,7 +143,7 @@ describe("Sidebar", () => {
+     });
+ 
+     render(<Sidebar />);
+-    expect(screen.getByText("Bootstrapping schedule skill")).toBeInTheDocument();
++    expect(screen.getByText("schedule skillを準備中")).toBeInTheDocument();
+   });
+ 
+   it("navigates to / when Scheduler clicked", async () => {
+@@ -168,9 +167,7 @@ describe("Sidebar", () => {
+     });
+     render(<Sidebar />);
+     const user = userEvent.setup();
+-    // Click to expand the order first
+     await user.click(screen.getByText("Test order"));
+-    await user.click(screen.getByText("execute 1"));
+     expect(mockNavigate).toHaveBeenCalledWith({ to: "/actor/$id", params: { id: "s1" } });
+   });
+ 
+@@ -195,14 +192,30 @@ describe("Sidebar", () => {
+ 
+     render(<Sidebar />);
+     const user = userEvent.setup();
+-    await user.click(screen.getByText("Bootstrapping schedule skill"));
+-    await user.click(screen.getByText("schedule 1"));
++    await user.click(screen.getByText("schedule skillを準備中"));
+     expect(mockNavigate).toHaveBeenCalledWith({
+       to: "/actor/$id",
+       params: { id: "bootstrap-schedule-123" },
+     });
+   });
+ 
++  it("opens the review when the order waits for approval", async () => {
++    mockSnapshot = buildSnapshot({
++      orders: [
++        buildOrder({
++          id: "order-1",
++          title: "Test order",
++          stages: [buildStage({ session_id: "s1" }), buildStage({ session_id: "s2" })],
++        }),
++      ],
++      pending_reviews: [buildReview({ order_id: "order-1" })],
++      pending_review_count: 1,
++    });
++    render(<Sidebar />);
++    await userEvent.setup().click(screen.getByText("Test order"));
++    expect(mockNavigate).toHaveBeenCalledWith({ to: "/reviews", hash: "order-1" });
++  });
++
+   it("displays total cost in footer", () => {
+     mockSnapshot = buildSnapshot({ total_cost_usd: 3.45 });
+     render(<Sidebar />);
+@@ -210,9 +223,9 @@ describe("Sidebar", () => {
+   });
+ 
+   it("highlights active nav link", () => {
++    mockPathname = "/dashboard";
+     render(<Sidebar />);
+-    const liveFeed = screen.getByText("Live Feed");
+-    const link = liveFeed.closest("a");
++    const link = screen.getByText("ダッシュボード").closest("a");
+     expect(link?.className).toContain("active");
+   });
+ 
+@@ -230,9 +243,7 @@ describe("Sidebar", () => {
+     });
+     render(<Sidebar />);
+     const user = userEvent.setup();
+-    // Click to expand the order first
+     await user.click(screen.getByText("Test order"));
+-    await user.click(screen.getByText("execute 1"));
+     expect(mockNavigate).toHaveBeenCalledWith({ to: "/actor/$id", params: { id: "s1" } });
+   });
+ 
+diff --git a/ui/src/components/Sidebar.tsx b/ui/src/components/Sidebar.tsx
+index 08b1031..df9ea52 100644
+--- a/ui/src/components/Sidebar.tsx
++++ b/ui/src/components/Sidebar.tsx
+@@ -1,18 +1,9 @@
++import { m } from "motion/react";
+ import { useState } from "react";
+ import { useActiveChannel, useSuspenseSnapshot, useWSStatus, formatCost } from "~/client";
+ import type { ChannelId, StageStatus } from "~/client";
+ import { Link, useLocation, useNavigate } from "@tanstack/react-router";
+-import {
+-  LayoutGrid,
+-  User,
+-  Network,
+-  BadgeCheck,
+-  Play,
+-  Check,
+-  X,
+-  Square,
+-  ChevronRight,
+-} from "lucide-react";
++import { LayoutGrid, BadgeCheck, Play, Check, X, Square, ChevronRight } from "lucide-react";
+ import { OverflowTooltip } from "./OverflowTooltip";
+ 
+ const stageStatusIcon: Record<StageStatus, { icon: React.ReactNode; cls: string }> = {
+@@ -32,7 +23,13 @@ function ConnectionDot() {
+   } else if (status === "connecting") {
+     cls = "thinking";
+   }
+-  return <div className={`status-dot ${cls}`} role="status" aria-label={`Connection: ${status}`} />;
++  return (
++    <div
++      className={`status-dot ${cls}`}
++      role="status"
++      aria-label={`接続: ${statusLabel(status)}`}
++    />
++  );
+ }
+ 
+ function NavLink({
+@@ -52,6 +49,7 @@ function NavLink({
+       className={`nav-item ${active ? "active" : ""}`}
+       aria-current={active ? "page" : undefined}
+     >
++      {active && <m.span layoutId="nav-active" className="nav-active" />}
+       {icon}
+       {label}
+     </Link>
+@@ -70,12 +68,12 @@ function channelEq(a: ChannelId, b: ChannelId): boolean {
+ 
+ function statusLabel(status: ReturnType<typeof useWSStatus>): string {
+   if (status === "connected") {
+-    return "running";
++    return "接続中";
+   }
+   if (status === "connecting") {
+-    return "connecting";
++    return "接続しています";
+   }
+-  return "offline";
++  return "未接続";
+ }
+ 
+ function stageNodeKey(orderID: string, stageIndex: number): string {
+@@ -125,8 +123,8 @@ export function Sidebar() {
+   }
+ 
+   const schedulerChannel: ChannelId = { type: "scheduler" };
+-  const isSchedulerActive = channelEq(activeChannel, schedulerChannel);
+   const isFeedRoute = pathname === "/" || pathname.startsWith("/actor/");
++  const isSchedulerActive = isFeedRoute && channelEq(activeChannel, schedulerChannel);
+   const wsStatus = useWSStatus();
+   const currentStatusLabel = statusLabel(wsStatus);
+   const schedulerRunning = snapshot.sessions.some(
+@@ -154,40 +152,28 @@ export function Sidebar() {
+     <aside className="sidebar">
+       <div className="sidebar-header">
+         <div className="logo-mark" />
+-        <span>NOODLE</span>
++        <span>Noodle</span>
+         <span className="header-status">
+           <ConnectionDot /> {currentStatusLabel}
+         </span>
+       </div>
+ 
+-      <nav className="sidebar-nav" aria-label="Main navigation">
++      <nav className="sidebar-nav" aria-label="メニュー">
+         <NavLink
+           to="/dashboard"
+-          label="Dashboard"
++          label="ダッシュボード"
+           active={pathname === "/dashboard"}
+           icon={<LayoutGrid className="nav-icon" size={16} strokeWidth={1.5} />}
+         />
+-        <NavLink
+-          to="/"
+-          label="Live Feed"
+-          active={isFeedRoute}
+-          icon={<User className="nav-icon" size={16} strokeWidth={1.5} />}
+-        />
+-        <NavLink
+-          to="/topology"
+-          label="Topology"
+-          active={pathname === "/topology"}
+-          icon={<Network className="nav-icon" size={16} strokeWidth={1.5} />}
+-        />
+         <NavLink
+           to="/reviews"
+-          label={`Reviews${snapshot.pending_review_count ? ` (${snapshot.pending_review_count})` : ""}`}
++          label={`レビュー${snapshot.pending_review_count ? `  (${snapshot.pending_review_count})` : ""}`}
+           active={pathname === "/reviews"}
+           icon={<BadgeCheck className="nav-icon" size={16} strokeWidth={1.5} />}
+         />
+       </nav>
+ 
+-      <div className="section-label">Agents</div>
++      <div className="section-label">agent</div>
+       <ul className="agent-list">
+         <li>
+           <button
+@@ -198,9 +184,7 @@ export function Sidebar() {
+             <div className="agent-avatar">S</div>
+             <div className="agent-info">
+               <span className="agent-name">Scheduler</span>
+-              <span className="agent-meta-line">
+-                {schedulerRunning ? "MONITORING THE SITUATION" : "IDLE"}
+-              </span>
++              <span className="agent-meta-line">{schedulerRunning ? "実行中" : "待機中"}</span>
+             </div>
+             <div className={`status-dot ${wsStatus === "connected" ? "active" : "idle"}`} />
+           </button>
+@@ -208,24 +192,24 @@ export function Sidebar() {
+       </ul>
+ 
+       <div className="section-label">
+-        Orders <span className="section-count">{visibleOrders.length}</span>
++        作業 <span className="section-count">{visibleOrders.length}</span>
+       </div>
+ 
+       <div className="agent-tree">
+         {visibleOrders.length === 0 && (
+           <div className="orders-empty">
+-            No orders yet. The scheduler will create orders once it reads your backlog.
++            まだ作業はありません。schedulerがbacklogを読むと作られます。
+           </div>
+         )}
+         {visibleOrders.map((order) => {
+           const isExpanded = expandedOrders.has(order.id);
+-          const hasActiveStage = order.stages.some((s) => s.status === "active");
++          const hasActiveStage = order.stages.some((s) => ["active", "running"].includes(s.status));
+           const isBootstrapScheduleOrder =
+             (bootstrapScheduleRunning || bootstrapSchedulePending) &&
+             order.id.toLowerCase().trim() === "schedule" &&
+             isScheduleOnlyOrder(order);
+           const orderLabel = isBootstrapScheduleOrder
+-            ? "Bootstrapping schedule skill"
++            ? "schedule skillを準備中"
+             : order.title || order.id;
+           const orderActive = order.stages.some((s) => {
+             let sessionID = s.session_id;
+@@ -244,19 +228,40 @@ export function Sidebar() {
+             return channelEq(activeChannel, ch);
+           });
+ 
++          const review = snapshot.pending_reviews?.find((r) => r.order_id === order.id);
++          // One stage needs no second click; a finished one opens where it gets approved.
++          const only = order.stages.length === 1 ? order.stages[0] : undefined;
++          const onlySession =
++            only?.session_id ||
++            (isBootstrapScheduleOrder ? bootstrapScheduleSession?.id : undefined);
++
++          function handleOrderClick() {
++            if (review) {
++              navigate({ to: "/reviews", hash: order.id });
++            } else if (!only) {
++              toggleOrder(order.id);
++            } else if (onlySession) {
++              selectChannel({ type: "agent", sessionId: onlySession });
++            }
++          }
++
+           return (
+             <div key={order.id}>
+               <button
+                 type="button"
+                 className={`tree-order ${orderActive ? "active" : ""} ${hasActiveStage ? "has-active-stage" : ""}`}
+-                onClick={() => toggleOrder(order.id)}
+-                aria-expanded={isExpanded}
++                onClick={handleOrderClick}
++                aria-expanded={only || review ? undefined : isExpanded}
++                disabled={!review && Boolean(only) && !onlySession}
+               >
+-                <ChevronRight className={`tree-chevron ${isExpanded ? "open" : ""}`} size={14} />
++                {!only && !review && (
++                  <ChevronRight className={`tree-chevron ${isExpanded ? "open" : ""}`} size={14} />
++                )}
+                 <OverflowTooltip className="tree-label" text={orderLabel} />
+-                {hasActiveStage && <div className="status-dot active" />}
++                {review && <span className="tree-review">承認待ち</span>}
++                {!review && hasActiveStage && <div className="status-dot active" />}
+               </button>
+-              <div className={`tree-stages ${isExpanded ? "open" : ""}`}>
++              <div className={`tree-stages ${isExpanded && !only && !review ? "open" : ""}`}>
+                 {order.stages.map((stage, i) => {
+                   let stageSessionID = stage.session_id;
+                   if (
+@@ -271,7 +276,7 @@ export function Sidebar() {
+                     ? { type: "agent", sessionId: stageSessionID }
+                     : null;
+                   const info = stageStatusIcon[stage.status] || stageStatusIcon.pending;
+-                  const stageBaseLabel = stage.task_key || stage.skill || "Stage";
++                  const stageBaseLabel = stage.task_key || stage.skill || "stage";
+                   const stageLabel = `${stageBaseLabel} ${i + 1}`;
+ 
+                   return (
+@@ -300,7 +305,7 @@ export function Sidebar() {
+       </div>
+ 
+       <div className="sidebar-footer">
+-        <span className="footer-label">Session Cost</span>
++        <span className="footer-label">費用の合計</span>
+         <span className="footer-value">{formatCost(snapshot.total_cost_usd)}</span>
+       </div>
+     </aside>
+diff --git a/ui/src/components/StageRail.tsx b/ui/src/components/StageRail.tsx
+index ce2a3d5..a5200bb 100644
+--- a/ui/src/components/StageRail.tsx
++++ b/ui/src/components/StageRail.tsx
+@@ -32,7 +32,7 @@ export function StageRail({ stages }: { stages: Stage[] }) {
+             }}
+           >
+             <div className={`stage-dot ${dotClass[stage.status] || "pending"}`} />
+-            <span>{stage.task_key || stage.skill || `Stage ${i + 1}`}</span>
++            <span>{stage.task_key || stage.skill || `stage ${i + 1}`}</span>
+           </div>
+         );
+       })}
+diff --git a/ui/src/components/StreamingDelta.tsx b/ui/src/components/StreamingDelta.tsx
+index 3f85725..2ad21f9 100644
+--- a/ui/src/components/StreamingDelta.tsx
++++ b/ui/src/components/StreamingDelta.tsx
+@@ -105,7 +105,7 @@ export function StreamingDelta({ sessionId }: { sessionId: string }) {
+   return (
+     <div ref={wrapperRef} className="message-row type-system" style={{ display: "none" }}>
+       <div className="msg-meta">
+-        <span className="msg-badge">Think</span>
++        <span className="msg-badge">思考</span>
+       </div>
+       <div ref={containerRef} className="msg-body msg-markdown" />
+     </div>
+diff --git a/ui/src/components/ToolGroup.tsx b/ui/src/components/ToolGroup.tsx
+index 9b8ca0f..230d6c4 100644
+--- a/ui/src/components/ToolGroup.tsx
++++ b/ui/src/components/ToolGroup.tsx
+@@ -30,7 +30,7 @@ export function ToolGroup({ group }: { group: ToolGroupData }) {
+       >
+         <span className={`msg-badge ${badgeCls}`}>{group.label}</span>
+         <span className="tool-group-label">
+-          {group.label} (x{group.events.length})
++          {group.label} （{group.events.length}回）
+         </span>
+         <ChevronRight className={`tool-group-chevron ${open ? "open" : ""}`} size={14} />
+       </button>
+diff --git a/ui/src/components/TreeView.tsx b/ui/src/components/TreeView.tsx
+index 6f46053..67d8208 100644
+--- a/ui/src/components/TreeView.tsx
++++ b/ui/src/components/TreeView.tsx
+@@ -14,6 +14,7 @@ import { useNavigate } from "@tanstack/react-router";
+ import type { Snapshot } from "~/client";
+ import { snapshotToHierarchy } from "./tree-utils";
+ import type { TreeNodeData } from "./tree-utils";
++import { ja } from "~/ja";
+ 
+ const NODE_WIDTH = 100;
+ const NODE_HEIGHT = 90;
+@@ -27,7 +28,7 @@ const statusDotColors: Record<string, string> = {
+   running: "var(--color-green)",
+   completed: "var(--color-green)",
+   failed: "var(--color-red)",
+-  pending: "#555",
++  pending: "var(--color-border-active)",
+   paused: "var(--color-accent)",
+ };
+ 
+@@ -50,10 +51,10 @@ function esc(s: string): string {
+ 
+ function nodeHTML(data: TreeNodeData): string {
+   const isActive = data.status === "active" || data.status === "running";
+-  const borderColor = isActive ? "var(--color-accent)" : "#444";
++  const borderColor = isActive ? "var(--color-accent)" : "var(--color-border-subtle)";
+   const dotColor = statusDotColors[data.status] ?? "var(--color-border-subtle)";
+ 
+-  const statusLine = `<div class="tree-node-status">${esc(data.status)}</div>`;
++  const statusLine = `<div class="tree-node-status">${esc(ja(data.status))}</div>`;
+ 
+   let detail = "";
+   if (data.currentAction) {
+@@ -175,7 +176,7 @@ function renderTree(
+       (exit) => exit.transition().duration(200).style("opacity", 0).remove(),
+     )
+     .classed("edge-active", isEdgeActive)
+-    .attr("stroke", (d) => (isEdgeActive(d) ? "var(--color-accent)" : "#555"))
++    .attr("stroke", (d) => (isEdgeActive(d) ? "var(--color-accent)" : "var(--color-border-active)"))
+     .attr("stroke-width", 1.5)
+     .attr("stroke-dasharray", (d) => (d.target.data.status === "pending" ? "4 4" : "none"));
+ 
+@@ -277,10 +278,10 @@ export function TreeView() {
+     >
+       <svg ref={svgRef} className="w-full h-full" style={{ display: "block" }} />
+       <div className="tree-zoom-controls">
+-        <button type="button" onClick={handleZoomIn}>
++        <button type="button" onClick={handleZoomIn} aria-label="拡大">
+           <Plus size={14} />
+         </button>
+-        <button type="button" onClick={handleZoomOut}>
++        <button type="button" onClick={handleZoomOut} aria-label="縮小">
+           <Minus size={14} />
+         </button>
+       </div>
+diff --git a/ui/src/components/VirtualizedFeed.test.tsx b/ui/src/components/VirtualizedFeed.test.tsx
+index 364f5b8..e0f9753 100644
+--- a/ui/src/components/VirtualizedFeed.test.tsx
++++ b/ui/src/components/VirtualizedFeed.test.tsx
+@@ -131,7 +131,7 @@ describe("VirtualizedFeed", () => {
+     fireEvent.scroll(scroller);
+ 
+     await waitFor(() => {
+-      expect(screen.getByText("Scroll to bottom")).toBeInTheDocument();
++      expect(screen.getByText("最新へ移動")).toBeInTheDocument();
+     });
+ 
+     metrics.setScrollHeight(1100);
+diff --git a/ui/src/components/VirtualizedFeed.tsx b/ui/src/components/VirtualizedFeed.tsx
+index 8df13ac..e995fbd 100644
+--- a/ui/src/components/VirtualizedFeed.tsx
++++ b/ui/src/components/VirtualizedFeed.tsx
+@@ -119,7 +119,7 @@ export function VirtualizedFeed({ items, emptyMessage, tail }: VirtualizedFeedPr
+                 fontSize: 13,
+               }}
+             >
+-              {emptyMessage ?? "No events yet."}
++              {emptyMessage ?? "まだ記録はありません。"}
+             </div>
+           ) : (
+             <div data-virtualized style={{ height: totalSize, position: "relative" }}>
+@@ -163,7 +163,7 @@ export function VirtualizedFeed({ items, emptyMessage, tail }: VirtualizedFeedPr
+             zIndex: 20,
+           }}
+         >
+-          Scroll to bottom
++          最新へ移動
+         </button>
+       )}
+     </>
+diff --git a/ui/src/ja.ts b/ui/src/ja.ts
+new file mode 100644
+index 0000000..12f8aaa
+--- /dev/null
++++ b/ui/src/ja.ts
+@@ -0,0 +1,49 @@
++// Values that arrive from the server. Unknown values are shown as they are.
++const JA: Record<string, string> = {
++  running: "実行中",
++  starting: "起動中",
++  launching: "起動中",
++  dispatching: "起動中",
++  paused: "一時停止",
++  draining: "終了処理中",
++  idle: "待機中",
++  active: "進行中",
++  pending: "未着手",
++  merging: "merge中",
++  merged: "merge済み",
++  review: "承認待ち",
++  "in review": "承認待ち",
++  completed: "完了",
++  done: "完了",
++  failed: "失敗",
++  error: "エラー",
++  cancelled: "中止",
++  skipped: "省略",
++  disconnected: "切断",
++  exited: "終了",
++  killed: "強制終了",
++  stopped: "停止",
++  Prompt: "指示",
++  Think: "思考",
++  User: "あなた",
++  "Order Complete": "作業完了",
++  "Order Failed": "作業失敗",
++  Completed: "完了",
++  Failed: "失敗",
++  Dropped: "取り下げ",
++  Requeued: "再投入",
++  Merged: "merge済み",
++  Conflict: "conflict",
++  Scheduled: "計画済み",
++  Rejected: "却下",
++  "supervised mode requires merge approval": "supervisedのため、mergeには承認が必要です",
++  "manual mode requires merge approval": "manualのため、mergeには承認が必要です",
++  "merge requires review": "mergeには承認が必要です",
++};
++
++export function ja(value: string): string {
++  if (Object.hasOwn(JA, value)) {
++    return JA[value];
++  }
++  return value.replace(/^blocked by stage message: /, "agentからの確認依頼: ");
++}
+diff --git a/ui/src/light.css b/ui/src/light.css
+new file mode 100644
+index 0000000..54d2b09
+--- /dev/null
++++ b/ui/src/light.css
+@@ -0,0 +1,815 @@
++/* Light theme. Overrides noodle.css, which is written for a dark terminal look. */
++
++.app-layout {
++  --r: 8px;
++  --shadow: 0 1px 2px rgba(21, 24, 30, 0.06);
++  --spring: linear(0, 0.23 10%, 0.62 21%, 0.94 33%, 1.05 43%, 1.06 52%, 1.02 68%, 1);
++  grid-template-columns: 248px minmax(0, 1fr);
++}
++.app-layout :is(span, div, a, button, label, h2) {
++  letter-spacing: normal;
++  text-transform: none;
++}
++.app-layout button {
++  border-radius: var(--r);
++}
++code,
++kbd,
++pre,
++.code-view,
++.msg-code-block,
++.output-block,
++.msg-markdown .code-block,
++.msg-markdown .code-inline,
++.tool-oneliner .tool-summary,
++.dash-id {
++  font-family: var(--font-code);
++}
++
++/* Sidebar */
++.sidebar {
++  background: var(--color-bg-feed);
++}
++.sidebar-header,
++.feed-header,
++.context-header {
++  height: 56px;
++}
++.sidebar-header {
++  border-bottom: 0;
++  font-size: 16px;
++}
++.header-status {
++  font-size: 12px;
++  color: var(--color-text-secondary);
++}
++.status-dot,
++.agent-item.manager .status-dot,
++.tree-order .status-dot,
++.stage-dot {
++  width: 8px;
++  height: 8px;
++  border-radius: 50%;
++}
++.status-dot.active,
++.stage-dot.active {
++  background: var(--color-green);
++  box-shadow: none;
++}
++.nav-item {
++  padding: 8px 12px;
++  font-size: 14px;
++  font-weight: 500;
++  border: 0;
++  border-radius: var(--r);
++}
++.nav-item::after,
++.tree-stage::before,
++.tree-stages::before {
++  display: none;
++}
++.nav-item:hover,
++.agent-item:hover,
++.tree-order:hover,
++.tree-stage.stage-clickable:hover {
++  background: var(--color-bg-surface-active);
++  border-color: transparent;
++  transform: none;
++}
++.nav-item {
++  isolation: isolate;
++}
++.nav-item.active {
++  background: none;
++  border: 0;
++  font-weight: 600;
++}
++.nav-active {
++  position: absolute;
++  inset: 0;
++  z-index: -1;
++  border-radius: var(--r);
++  background: var(--color-bg-depth);
++  box-shadow: var(--shadow);
++}
++.section-label {
++  font-size: 12px;
++}
++.section-count {
++  background: var(--color-bg-surface-active);
++  border: 0;
++  border-radius: 99px;
++  font-size: 12px;
++  padding: 0 8px;
++}
++.agent-item.active,
++.tree-order.active {
++  background: var(--color-bg-depth);
++  border-color: transparent;
++  box-shadow: var(--shadow);
++}
++.agent-avatar {
++  border-radius: 50%;
++}
++.agent-meta-line,
++.footer-label {
++  font-size: 12px;
++  font-weight: 400;
++}
++.tree-label {
++  font-size: 13px;
++  font-weight: 500;
++}
++.tree-stage {
++  font-size: 12px;
++  font-weight: 500;
++  padding: 4px 8px;
++}
++.tree-stage.stage-active {
++  background: var(--color-accent-subtle);
++  border-left-color: transparent;
++  box-shadow: none;
++}
++.tree-stage.stage-active .tree-icon {
++  filter: none;
++}
++.orders-empty {
++  font-size: 13px;
++  padding: 14px;
++  border-radius: var(--r);
++}
++
++/* Headers and badges */
++.feed-title {
++  font-size: 15px;
++}
++.context-header {
++  font-size: 14px;
++  color: var(--color-text-primary);
++}
++.feed-badge,
++.msg-badge {
++  font-size: 11px;
++  border-radius: 99px;
++  padding: 2px 8px;
++}
++.feed-badge.badge-task {
++  background: var(--color-accent-subtle);
++  color: var(--color-accent);
++  border-color: transparent;
++}
++.review-session-name {
++  color: var(--color-text-secondary);
++  font-weight: 500;
++}
++.feed-action-btn {
++  font-size: 13px;
++  background: var(--color-bg-depth);
++}
++.btn-new-order {
++  font-size: 13px;
++  font-weight: 600;
++  padding: 8px 14px;
++}
++
++.feed-badge:empty {
++  display: none;
++}
++.review-report .feed-header {
++  gap: 24px;
++}
++.review-report .feed-title {
++  min-width: 0;
++  white-space: nowrap;
++}
++.review-session-name {
++  overflow: hidden;
++  text-overflow: ellipsis;
++}
++.review-report .feed-header > span {
++  overflow: hidden;
++  text-overflow: ellipsis;
++  white-space: nowrap;
++}
++
++/* Dashboard */
++.dash {
++  display: flex;
++  flex-direction: column;
++  height: 100%;
++  min-height: 0;
++  background: var(--color-bg-feed);
++}
++.dash-body {
++  flex: 1;
++  overflow: auto;
++  padding: 24px;
++  display: flex;
++  flex-direction: column;
++  gap: 20px;
++}
++.dash-stats {
++  display: grid;
++  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
++  gap: 12px;
++}
++.dash-stat,
++.dash-card {
++  background: var(--color-bg-depth);
++  border: 1px solid var(--color-border-subtle);
++  border-radius: 12px;
++  box-shadow: var(--shadow);
++}
++.dash-stat {
++  padding: 16px 18px;
++}
++.dash-stat-label {
++  font-size: 13px;
++  color: var(--color-text-secondary);
++}
++.dash-num,
++.dash-stat-value,
++.metric-value {
++  font-variant-numeric: tabular-nums;
++}
++.dash-stat-value {
++  margin-top: 4px;
++  font-size: 28px;
++  line-height: 1.2;
++  font-weight: 600;
++}
++.dash-stat.alert {
++  background: var(--color-accent);
++  border-color: var(--color-accent);
++}
++.dash-stat.alert * {
++  color: #fff;
++}
++.dash-card {
++  flex-shrink: 0;
++  overflow: hidden;
++}
++.dash-card-title {
++  display: flex;
++  align-items: center;
++  justify-content: space-between;
++  gap: 16px;
++  padding: 14px 18px;
++  font-size: 15px;
++  font-weight: 600;
++}
++.dash-toggle {
++  display: flex;
++  align-items: center;
++  gap: 8px;
++  font-size: 13px;
++  font-weight: 400;
++  color: var(--color-text-secondary);
++  cursor: pointer;
++}
++.dash-toggle input {
++  appearance: none;
++  position: relative;
++  width: 32px;
++  height: 20px;
++  border-radius: 99px;
++  background: var(--color-border-active);
++  cursor: pointer;
++  transition: background 0.2s ease-out;
++}
++.dash-toggle input::after {
++  content: "";
++  position: absolute;
++  top: 2px;
++  left: 2px;
++  width: 16px;
++  height: 16px;
++  border-radius: 99px;
++  background: #fff;
++  box-shadow: var(--shadow);
++  transition:
++    transform 0.4s var(--spring),
++    width 0.15s ease-out;
++}
++.dash-toggle input:checked {
++  background: var(--color-accent);
++}
++.dash-toggle input:checked::after {
++  transform: translateX(12px);
++}
++.dash-toggle input:active::after {
++  width: 19px;
++}
++.dash-toggle input:checked:active::after {
++  transform: translateX(9px);
++}
++.dash .dash-review {
++  display: flex;
++  align-items: center;
++  gap: 16px;
++  width: 100%;
++  padding: 12px 18px;
++  border-top: 1px solid var(--color-border-subtle);
++  border-radius: 0;
++  text-align: left;
++  cursor: pointer;
++}
++.dash-review:hover,
++.dash-table tbody tr:not(.dash-empty):hover {
++  background: var(--color-bg-surface);
++}
++.dash-review-title {
++  font-size: 14px;
++  font-weight: 500;
++}
++.dash-review-reason {
++  flex: 1;
++  min-width: 0;
++  font-size: 13px;
++  color: var(--color-text-tertiary);
++}
++.dash-collapse {
++  overflow: hidden;
++}
++.dash-review-open {
++  display: inline-flex;
++  align-items: center;
++  gap: 2px;
++  font-size: 13px;
++  font-weight: 600;
++  color: var(--color-accent);
++  white-space: nowrap;
++}
++.dash-review-open svg {
++  transition: transform 0.3s var(--spring);
++}
++.dash-review:hover .dash-review-open svg {
++  transform: translateX(3px);
++}
++.dash-review,
++.dash-table tbody tr {
++  transition: background 0.15s ease-out;
++}
++.dash-scroll {
++  overflow-x: auto;
++}
++.dash-table {
++  width: 100%;
++  border-collapse: collapse;
++  font-size: 14px;
++}
++.dash-table th,
++.dash-table td {
++  padding: 10px 18px;
++  text-align: left;
++  white-space: nowrap;
++  border-top: 1px solid var(--color-border-subtle);
++}
++.dash-table th {
++  font-size: 13px;
++  font-weight: 500;
++  color: var(--color-text-tertiary);
++  cursor: pointer;
++  user-select: none;
++}
++.dash-table tbody tr:not(.dash-empty) {
++  cursor: pointer;
++}
++.dash-table .dash-title {
++  max-width: 360px;
++  overflow: hidden;
++  text-overflow: ellipsis;
++  font-weight: 500;
++}
++.dash-table .dash-id {
++  font-size: 12px;
++  color: var(--color-text-tertiary);
++}
++.dash-table .dash-empty td {
++  padding: 40px 18px;
++  text-align: center;
++  white-space: normal;
++  color: var(--color-text-tertiary);
++}
++.dash-sort {
++  display: inline-block;
++  margin-left: 4px;
++  vertical-align: middle;
++}
++.dash-status {
++  display: inline-block;
++  padding: 2px 10px;
++  border-radius: 99px;
++  font-size: 12px;
++  font-weight: 500;
++}
++.dash-status.bg-accent {
++  background: var(--color-accent-subtle);
++  color: var(--color-accent);
++}
++.dash-status.bg-green {
++  background: var(--color-green-glow);
++  color: var(--color-green);
++}
++.dash-status.bg-red {
++  background: rgba(192, 50, 43, 0.1);
++  color: var(--color-red);
++}
++
++/* Buttons press down quickly and spring back */
++.app-layout :is(.btn-new-order, .feed-action-btn, .review-action-btn) {
++  transition:
++    transform 0.4s var(--spring),
++    background 0.15s ease-out,
++    border-color 0.15s ease-out,
++    opacity 0.15s ease-out;
++}
++.app-layout :is(.btn-new-order, .feed-action-btn, .review-action-btn):active:not(:disabled) {
++  transform: scale(0.97);
++  transition-duration: 0.08s;
++}
++.spinner {
++  width: 14px;
++  height: 14px;
++  margin-right: 8px;
++  border: 2px solid rgba(255, 255, 255, 0.4);
++  border-top-color: #fff;
++  border-radius: 50%;
++  animation: spin 0.7s linear infinite;
++}
++@keyframes spin {
++  to {
++    transform: rotate(1turn);
++  }
++}
++
++/* The next review takes this one's place, so a double click must not approve both */
++.review-action-footer {
++  animation: arm 0.5s;
++}
++@keyframes arm {
++  0%,
++  99% {
++    pointer-events: none;
++  }
++  100% {
++    pointer-events: auto;
++  }
++}
++/* Keep the guard when app.css shortens every animation for reduced motion */
++@layer base {
++  .review-action-footer {
++    animation-duration: 0.5s !important;
++  }
++}
++.tab-active {
++  position: absolute;
++  inset: auto 0 -1px;
++  height: 2px;
++  background: var(--color-accent);
++}
++.app-layout .review-tab::after {
++  display: none;
++}
++
++/* Reviews: the tab bar must not share the leftover height */
++.grid:has(> .review-tab-bar) {
++  grid-template-rows: auto minmax(0, 1fr);
++}
++.review-tab-bar {
++  padding: 0 12px;
++}
++.app-layout .review-tab {
++  padding: 12px 14px;
++  font-size: 14px;
++  font-weight: 500;
++  border-radius: 0;
++}
++.review-report {
++  background: var(--color-bg-feed);
++}
++.review-section {
++  padding: 24px;
++}
++.review-section-title {
++  font-size: 18px;
++}
++.review-meta-label {
++  font-size: 12px;
++  font-weight: 400;
++}
++.review-meta-value {
++  font-size: 14px;
++  font-weight: 500;
++}
++.review-action-btn {
++  font-size: 14px;
++  white-space: nowrap;
++}
++.review-action-danger {
++  border-color: rgba(192, 50, 43, 0.3);
++}
++.review-action-danger:hover {
++  background: rgba(192, 50, 43, 0.06);
++}
++.review-feedback-input {
++  font-size: 14px;
++  background: var(--color-bg-depth);
++  border-radius: var(--r);
++}
++.review-empty {
++  font-size: 14px;
++}
++.diff-stat,
++.diff-view,
++.code-view,
++.output-block,
++.msg-code-block,
++.msg-markdown .code-block {
++  background: var(--color-bg-depth);
++  border: 1px solid var(--color-border-subtle);
++  border-radius: var(--r);
++  color: var(--color-text-primary);
++  font-size: 13px;
++  line-height: 1.6;
++}
++.diff-stat {
++  padding: 12px 16px;
++  margin-bottom: 12px;
++  overflow-x: auto;
++}
++.diff-view {
++  padding: 8px 0;
++  overflow-x: auto;
++}
++.diff-line {
++  display: block;
++  width: max-content;
++  min-width: 100%;
++  padding: 0 16px;
++}
++.diff-meta {
++  color: var(--color-text-tertiary);
++}
++.diff-hunk {
++  background: var(--color-accent-subtle);
++  color: var(--color-accent);
++}
++.diff-add {
++  background: #e4f5ea;
++  color: #0d5232;
++}
++.diff-del {
++  background: #fdeaea;
++  color: #8f1f1a;
++}
++
++.review-action-row .review-action-btn {
++  padding: 10px 4px;
++  font-size: 13px;
++}
++.context-panel :is(.diff-stat, .diff-view) {
++  border-width: 0 0 1px;
++  border-radius: 0;
++  margin: 0;
++}
++
++/* Feed */
++.feed-watermark {
++  display: none;
++}
++.message-row:hover,
++.tool-group-summary:hover {
++  background: rgba(21, 24, 30, 0.03);
++}
++.msg-badge,
++.msg-badge.badge-user,
++.msg-badge.badge-user:hover {
++  background: var(--color-bg-surface-active);
++}
++.msg-badge.badge-manager,
++.msg-badge.badge-manager:hover {
++  background: var(--color-accent);
++  color: #fff;
++}
++.msg-badge.badge-agent,
++.msg-badge.badge-agent:hover {
++  background: var(--color-text-primary);
++  color: #fff;
++}
++.msg-badge.badge-edit:hover,
++.msg-badge.badge-bash:hover {
++  background: var(--color-accent-subtle);
++}
++.msg-body code,
++.msg-markdown .code-inline {
++  background: var(--color-bg-surface-hover);
++  border-radius: 4px;
++}
++.msg-markdown .code-block code {
++  background: none;
++}
++.msg-markdown th {
++  background: var(--color-bg-surface-hover);
++}
++.input-label {
++  font-size: 13px;
++  font-weight: 500;
++}
++.input-row {
++  background: var(--color-bg-depth);
++  border-color: var(--color-border-active);
++  border-radius: var(--r);
++  overflow: hidden;
++}
++.input-row:focus-within {
++  border-color: var(--color-accent);
++  animation: none;
++}
++.input-row-field textarea {
++  font-size: 14px;
++}
++.input-row-field textarea::placeholder {
++  color: var(--color-text-tertiary);
++}
++.app-layout :is(.btn-submit, .btn-stop, .btn-complete) {
++  font-size: 13px;
++  border-radius: 0;
++}
++.btn-submit,
++.btn-submit:hover,
++.btn-submit:active {
++  background: var(--color-accent);
++  color: #fff;
++}
++
++/* Context panel */
++.metric-card,
++.metric-card:hover,
++.context-footer {
++  background: var(--color-bg-depth);
++}
++.metric-label,
++.ctx-inline-stat-label,
++.ctx-section-label,
++.ctx-progress-label,
++.context-footer-label,
++.stage-progress-label {
++  font-size: 12px;
++  font-weight: 400;
++  color: var(--color-text-tertiary);
++}
++.metric-value {
++  font-weight: 600;
++  overflow-wrap: anywhere;
++}
++.ctx-section-label {
++  font-weight: 600;
++  color: var(--color-text-primary);
++}
++.ctx-inline-stat-value,
++.context-footer-value,
++.stage-rail {
++  font-size: 13px;
++}
++.stage-item {
++  border-bottom-color: var(--color-border-subtle);
++}
++.ctx-progress-bar {
++  border-radius: 99px;
++}
++.overflow-tooltip {
++  background: var(--color-text-primary);
++  border: 0;
++  border-radius: 6px;
++  color: #fff;
++  font-weight: 500;
++}
++
++/* Topology */
++.tree-node-card {
++  background: var(--color-bg-depth);
++  border-radius: var(--r);
++  color: var(--color-text-primary);
++  box-shadow: var(--shadow);
++}
++.tree-node-status,
++.tree-node-detail {
++  opacity: 1;
++  color: var(--color-text-tertiary);
++}
++.tree-zoom-controls button {
++  background: var(--color-bg-depth);
++}
++
++.evidence {
++  display: grid;
++  gap: 20px;
++  font-size: 14px;
++}
++.context-panel .evidence {
++  padding: 16px;
++}
++.evidence > *,
++.evidence li {
++  min-width: 0;
++}
++.evidence h3 {
++  display: flex;
++  align-items: center;
++  justify-content: space-between;
++  margin-bottom: 8px;
++  font-weight: 600;
++}
++.evidence ul {
++  display: grid;
++  gap: 12px;
++}
++.evidence summary {
++  cursor: pointer;
++  padding: 6px 0;
++  color: var(--color-text-secondary);
++}
++.evidence-prompt {
++  white-space: pre-wrap;
++}
++.evidence-copy {
++  font-size: 13px;
++  font-weight: 500;
++  color: var(--color-accent);
++}
++.evidence-item {
++  overflow: hidden;
++  background: var(--color-bg-depth);
++  border: 1px solid var(--color-border-subtle);
++  border-radius: 8px;
++}
++.evidence-claim {
++  display: flex;
++  flex-wrap: wrap;
++  gap: 10px;
++  padding: 10px 14px;
++}
++.evidence-ok {
++  color: var(--color-green);
++}
++.evidence-ng,
++.evidence-warning {
++  color: var(--color-red);
++}
++.evidence-warning {
++  margin-bottom: 8px;
++}
++.evidence-log {
++  max-height: 320px;
++  overflow: auto;
++  padding: 10px 14px;
++  border-top: 1px solid var(--color-border-subtle);
++  font-family: var(--font-code);
++  font-size: 13px;
++  line-height: 1.6;
++}
++
++/* Plain text, so that only real buttons look like buttons */
++.feed-badge,
++.feed-badge.badge-task {
++  padding: 0;
++  background: none;
++  border: 0;
++  color: var(--color-text-secondary);
++  font-weight: 400;
++}
++.review-text-btn {
++  padding: 8px;
++  color: var(--color-text-secondary);
++}
++.review-text-btn:hover {
++  color: var(--color-text-primary);
++}
++.review-action-footer p {
++  color: var(--color-text-secondary);
++}
++.review-session-name:hover {
++  text-decoration: underline;
++}
++.feed-ended {
++  color: var(--color-text-secondary);
++}
++.feed-ended-link {
++  color: var(--color-accent);
++  font-weight: 600;
++}
++.tree-review {
++  margin-left: auto;
++  color: var(--color-accent);
++  font-size: 12px;
++}
++/* Sending turns the button into Stop; a double click must not hit it */
++.btn-stop {
++  animation: arm 0.5s;
++}
++@layer base {
++  .btn-stop {
++    animation-duration: 0.5s !important;
++  }
++}
+diff --git a/ui/src/routes/__root.tsx b/ui/src/routes/__root.tsx
+index 1fb57a4..5061c43 100644
+--- a/ui/src/routes/__root.tsx
++++ b/ui/src/routes/__root.tsx
+@@ -1,6 +1,7 @@
+ import { Suspense, useMemo, useCallback, useEffect } from "react";
+ import { createRootRoute, Outlet, useLocation, useNavigate } from "@tanstack/react-router";
+ import { QueryClient, QueryClientProvider, useQueryClient } from "@tanstack/react-query";
++import { LazyMotion, MotionConfig, domMax } from "motion/react";
+ import { ActiveChannelProvider } from "~/client";
+ import { connectWS } from "~/client/ws";
+ import type { ChannelId } from "~/client";
+@@ -47,8 +48,15 @@ function RootComponent() {
+       <WSConnectionBridge />
+       <Suspense fallback={<div className="h-screen bg-bg-depth" />}>
+         <div className="app-layout h-screen">
+-          <Sidebar />
+-          <Outlet />
++          <LazyMotion features={domMax}>
++            <MotionConfig
++              reducedMotion="user"
++              transition={{ type: "spring", stiffness: 420, damping: 38 }}
++            >
++              <Sidebar />
++              <Outlet />
++            </MotionConfig>
++          </LazyMotion>
+         </div>
+       </Suspense>
+     </ActiveChannelProvider>
+diff --git a/ui/src/routes/onboarding.tsx b/ui/src/routes/onboarding.tsx
+index 664fb1a..1c09b17 100644
+--- a/ui/src/routes/onboarding.tsx
++++ b/ui/src/routes/onboarding.tsx
+@@ -16,19 +16,18 @@ function OnboardingPage() {
+         {/* What is Noodle */}
+         <section>
+           <h2 className="font-display text-sm font-bold text-accent tracking-wider uppercase mb-3">
+-            What is Noodle
++            Noodleとは
+           </h2>
+           <p className="text-text-secondary leading-relaxed">
+-            Noodle is an open-source AI coding framework built on the kitchen brigade model. It
+-            orchestrates multiple AI agents through skills — the single extension point — using an
+-            LLM-powered scheduler to coordinate work across your codebase.
++            Noodleは、複数のAI agentに開発の作業を割り当てるopen
++            sourceのframeworkです。LLMで動くschedulerが、skillに沿って作業を計画します。
+           </p>
+         </section>
+ 
+         {/* How the loop works */}
+         <section>
+           <h2 className="font-display text-sm font-bold text-accent tracking-wider uppercase mb-4">
+-            How the loop works
++            動く仕組み
+           </h2>
+           <ol className="space-y-0">
+             {LOOP_STEPS.map((step, i) => (
+@@ -51,7 +50,7 @@ function OnboardingPage() {
+         {/* What you need */}
+         <section>
+           <h2 className="font-display text-sm font-bold text-accent tracking-wider uppercase mb-4">
+-            What you need
++            必要なもの
+           </h2>
+           <ul className="space-y-3">
+             {REQUIREMENTS.map((req) => (
+@@ -66,20 +65,20 @@ function OnboardingPage() {
+         {/* Next steps */}
+         <section>
+           <h2 className="font-display text-sm font-bold text-accent tracking-wider uppercase mb-4">
+-            Next steps
++            次にすること
+           </h2>
+           <div className="flex gap-3">
+             <Link
+               to="/dashboard"
+               className="inline-block px-5 py-2.5 bg-accent text-bg-depth font-mono text-sm font-bold tracking-wide hover:brightness-110 transition-[filter] duration-150"
+             >
+-              Go to dashboard
++              ダッシュボードへ
+             </Link>
+             <Link
+               to="/"
+               className="inline-block px-5 py-2.5 border border-border-subtle text-text-primary font-mono text-sm font-bold tracking-wide hover:border-border-active hover:bg-bg-surface transition-[border-color,background] duration-150"
+             >
+-              View the live feed
++              ライブフィードを見る
+             </Link>
+           </div>
+         </section>
+@@ -89,14 +88,14 @@ function OnboardingPage() {
+ }
+ 
+ const LOOP_STEPS = [
+-  { label: "Schedule", desc: "The scheduler reads your backlog and writes orders" },
+-  { label: "Execute", desc: "Agents implement changes in isolated worktrees" },
++  { label: "計画", desc: "schedulerがbacklogを読み、作業を作る" },
++  { label: "実行", desc: "agentが、それぞれのworktreeで変更を実装する" },
+ ];
+ 
+ const REQUIREMENTS = [
+-  "Skills — at minimum a schedule skill and an execute skill",
+-  "A backlog — a todos.md file with tasks for agents to pick up",
+-  "At least one agent CLI — Claude Code or OpenAI Codex",
++  "skill（少なくともscheduleとexecute）",
++  "backlog（作業を書いたtodos.md）",
++  "agentのCLI（Claude CodeかOpenAI Codex）",
+ ];
+ 
+ export const Route = createFileRoute("/onboarding")({
+diff --git a/ui/src/starry-night-theme.css b/ui/src/starry-night-theme.css
+index 4fbf617..2ade492 100644
+--- a/ui/src/starry-night-theme.css
++++ b/ui/src/starry-night-theme.css
+@@ -1,6 +1,6 @@
+-/* Starry Night dark theme — tuned for dark backgrounds */
++/* Starry Night light theme */
+ .pl-c {
+-  color: #6a737d;
++  color: #6e7781;
+   font-style: italic;
+ }
+ 
+@@ -9,25 +9,25 @@
+ .pl-cm,
+ .pl-cp,
+ .pl-cpf {
+-  color: #79b8ff;
++  color: #0550ae;
+ }
+ 
+ .pl-e,
+ .pl-ef,
+ .pl-ent {
+-  color: #b392f0;
++  color: #8250df;
+ }
+ 
+ .pl-en,
+ .pl-fm {
+-  color: #b392f0;
++  color: #8250df;
+ }
+ 
+ .pl-k,
+ .pl-ko,
+ .pl-kv,
+ .pl-ow {
+-  color: #f97583;
++  color: #cf222e;
+ }
+ 
+ .pl-s,
+@@ -41,24 +41,24 @@
+ .pl-si,
+ .pl-sx,
+ .pl-ss {
+-  color: #9ecbff;
++  color: #0a3069;
+ }
+ 
+ .pl-smi,
+ .pl-sm {
+-  color: #e1e4e8;
++  color: #24292f;
+ }
+ 
+ .pl-v,
+ .pl-vm,
+ .pl-vi {
+-  color: #ffab70;
++  color: #953800;
+ }
+ 
+ .pl-kos,
+ .pl-pse,
+ .pl-pde {
+-  color: #e1e4e8;
++  color: #24292f;
+ }
+ 
+ .pl-mh,
+@@ -70,7 +70,7 @@
+ .pl-mn,
+ .pl-mx,
+ .pl-mr {
+-  color: #79b8ff;
++  color: #0550ae;
+ }
+ 
+ .pl-sr {
+@@ -78,7 +78,7 @@
+ }
+ 
+ .pl-bu {
+-  color: #f97583;
++  color: #cf222e;
+ }
+ 
+ .pl-ii {

@@ -1,0 +1,6 @@
+.env
+.cache/
+backups/
+k8s/*.token
+*.pem
+eval/.runs/

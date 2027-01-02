@@ -1,0 +1,4 @@
+#!/bin/sh
+# ghに、その時点のtokenを渡す。pushはできない読み取りとPR用のtoken（repoを分けない場合を除く）
+t=$(cat /var/lib/github-token/pr 2>/dev/null) && export GH_TOKEN="$t" GH_ENTERPRISE_TOKEN="$t"
+exec /usr/bin/gh "$@"

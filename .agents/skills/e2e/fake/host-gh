@@ -1,0 +1,26 @@
+#!/bin/bash
+[ "${GH_HOST:-}" = ghe.example.com ] || { echo "fake gh: GH_HOSTが違います" >&2; exit 2; }
+case "$*" in
+  "api repos/e2e/target --jq .default_branch") echo main ;;
+  "api user --jq .login") echo owner ;;
+  "api repos/e2e/target/contents/"*"?ref=main -H Accept: application/vnd.github.raw")
+    case $2 in *contents/.github/CODEOWNERS*) [ -n "${E2E_CODEOWNERS:-}" ] && printf '%s\n' "$E2E_CODEOWNERS" ;; *) exit 1 ;; esac ;;
+  "api repos/e2e/target/codeowners/errors?ref=main --jq .errors | length") echo "${E2E_CODEOWNERS_ERRORS:-0}" ;;
+  "api -X PUT repos/e2e/target/branches/main/protection --input -") cat > protection.json ;;
+  "api repos/e2e/target/collaborators/factory-bot/permission --jq .permission") echo "${E2E_ROLE_REPO:-read}" ;;
+  "api repos/e2e/target-ai/collaborators/factory-bot/permission --jq .permission") echo "${E2E_ROLE_FORK:-write}" ;;
+  "api repos/e2e/target-ai/rulesets?includes_parents=false --jq "*) [ ! -e ruleset.json ] || echo 7 ;;
+  "api -X POST repos/e2e/target-ai/rulesets --input -") cat > ruleset.json ;;
+  "api -X PUT repos/e2e/target-ai/rulesets/7 --input -") cat > ruleset.json; : > ruleset.updated ;;
+  # CODEOWNERSを追加するPR
+  "api repos/e2e/target/pulls?state=open&head=e2e:software-factory/protect-setup --jq "*) ;;
+  "api repos/e2e/target/contents/.github/workflows?ref=main") exit 1 ;;
+  "api repos/e2e/target/git/ref/heads/main --jq .object.sha") echo abc ;;
+  "api -X POST repos/e2e/target/git/refs -f ref=refs/heads/software-factory/protect-setup -f sha=abc") ;;
+  "api -X PUT repos/e2e/target/contents/.github/"*) echo "$4" >> setup.files ;;
+  "api -X POST repos/e2e/target/pulls -f title=make protect "*) echo https://ghe.example.com/e2e/target/pull/2 ;;
+  # open-pr
+  "api -X GET repos/e2e/target/pulls "*) [ ! -e "$E2E_PR" ] || echo https://ghe.example.com/e2e/target/pull/1 ;;
+  "api -X POST repos/e2e/target/pulls "*) printf '%s\n' "$@" > "$E2E_PR"; echo "作成: 1" ;;
+  *) echo "fake gh: 未対応: $*" >&2; exit 2 ;;
+esac

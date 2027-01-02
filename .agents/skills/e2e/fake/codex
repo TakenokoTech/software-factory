@@ -1,0 +1,2 @@
+#!/bin/bash
+[ "$*" = "login --with-api-key" ] && [ "$(cat)" = sk-e2e ]

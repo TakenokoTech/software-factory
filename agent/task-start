@@ -1,0 +1,21 @@
+#!/bin/bash
+# 対象repoを取得し、変更するfolderを表示する。場所は ./.task-repo に控え、task-finishが使う
+# 使い方: task-start <issue ID>（IDを渡すとissueを進行中にする）
+set -euo pipefail
+cfg() { git config --global "factory.$1"; }
+dir=$(multica repo checkout "https://$(cfg host)/$(cfg repo)" | tail -n 1)
+git -C "$dir" rev-parse --git-dir >/dev/null 2>&1 || { echo "task-start: repoを取得できませんでした" >&2; exit 1; }
+ex=$(cd "$dir" && git rev-parse --git-path info/exclude)
+case "$ex" in /*) ;; *) ex="$dir/$ex" ;; esac
+mkdir -p "$(dirname "$ex")"
+grep -qxF '.task-*' "$ex" 2>/dev/null || echo '.task-*' >> "$ex"
+echo "$dir" > .task-repo
+[ -z "${1:-}" ] || multica issue status "$1" in_progress >/dev/null
+printf 'このfolderのファイルを変更してください: %s\n' "$dir"
+printf '\nファイルの一覧:\n'
+git -C "$dir" ls-files | head -n 50 || true
+printf '\nコマンドは必ず cd %s && で始めます。\n読む: cd %s && cat ファイル\n' "$dir" "$dir"
+printf "書き換える（全体を書き直す）: cd %s && cat > ファイル <<'EOF'\n" "$dir"
+[ ! -f "$dir/.factory/check" ] || printf 'testする: cd %s && bash .factory/check\n' "$dir"
+[ ! -f "$dir/.factory/check" ] || printf '\ncodeを直すときはtestも足します。末尾の if __name__ より後に足すと実行されません。\n'
+printf '\n終わったら: task-finish <issue ID> "<タイトル>"\n'

@@ -1,0 +1,68 @@
+#!/usr/bin/env node
+// agentの唯一の出口。許可したhostの443へのCONNECTと、OllamaのOpenAI互換API（/v1/）だけを通す
+'use strict';
+const http = require('http');
+const net = require('net');
+const fs = require('fs');
+
+const env = process.env;
+const gh = (env.GH_HOST || 'github.com').toLowerCase();
+const allow = new Set([gh]);
+if (gh === 'github.com') {
+  for (const h of ['api.github.com', 'codeload.github.com', 'objects.githubusercontent.com']) allow.add(h);
+}
+if (!env.OLLAMA_MODEL) {
+  for (const h of ['api.openai.com', 'auth.openai.com', 'chatgpt.com']) allow.add(h);
+}
+
+// 対象のrepoの.factory/egress-allow（1行に1host、#はコメント）。tokenのcontainerが置く
+function repoAllow() {
+  let text = '';
+  try { text = fs.readFileSync(env.ALLOW_FILE || '/var/lib/egress/allow', 'utf8'); } catch { return []; }
+  return text.split('\n').map((l) => l.replace(/#.*/, '').trim().toLowerCase()).filter((l) => /^([a-z0-9-]+\.)+[a-z]+$/.test(l));
+}
+
+// 拒否した443番のhostは覚えておき、task-finishが /denied?since=<秒> で読んで人に知らせる
+const denied = new Map();
+const proxy = http.createServer((req, res) => {
+  const q = /^\/denied\?since=(\d+)$/.exec(req.url);
+  if (!q) { res.writeHead(403); res.end('egress: CONNECTだけを受け付けます\n'); return; }
+  res.end([...denied].filter(([, at]) => at >= Number(q[1])).map(([h]) => `${h}\n`).join(''));
+});
+proxy.on('connect', (req, client, head) => {
+  client.on('error', () => {});
+  const m = /^([A-Za-z0-9.-]+):(\d+)$/.exec(req.url || '');
+  const host = m ? m[1].toLowerCase() : '';
+  if (!m || m[2] !== '443' || !(allow.has(host) || repoAllow().includes(host))) {
+    console.log(`拒否 ${req.url}`);
+    if (m && m[2] === '443' && /^([a-z0-9-]+\.)+[a-z]+$/.test(host) && denied.size < 100) denied.set(host, Math.floor(Date.now() / 1000));
+    else if (denied.has(host)) denied.set(host, Math.floor(Date.now() / 1000));
+    client.end('HTTP/1.1 403 Forbidden\r\n\r\n');
+    return;
+  }
+  const up = net.connect(443, host, () => {
+    client.write('HTTP/1.1 200 Connection Established\r\n\r\n');
+    if (head.length) up.write(head);
+    up.pipe(client);
+    client.pipe(up);
+  });
+  up.on('error', () => client.destroy());
+  client.on('close', () => up.destroy());
+});
+proxy.listen(3128);
+
+// modelの削除などの管理API（/api/）は通さない
+http.createServer((req, res) => {
+  if (!env.OLLAMA_MODEL || !/^\/v1\/[A-Za-z0-9/_-]+$/.test(req.url)) {
+    console.log(`拒否 Ollama ${req.method} ${req.url}`);
+    res.writeHead(403); res.end('egress: Ollamaは/v1/だけを通します\n');
+    return;
+  }
+  const up = http.request({ host: 'host.docker.internal', port: 11434, method: req.method, path: req.url,
+    headers: { ...req.headers, host: 'localhost:11434' } }, (r) => { res.writeHead(r.statusCode, r.headers); r.pipe(res); });
+  up.on('error', () => { if (!res.headersSent) res.writeHead(502); res.end(); });
+  res.on('close', () => up.destroy());
+  req.pipe(up);
+}).listen(11434);
+
+console.log(`許可: ${[...allow].join(' ')}`);

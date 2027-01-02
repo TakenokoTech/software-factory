@@ -1,0 +1,57 @@
+#!/usr/bin/env node
+// 代用のCodex。schedulerならbacklogをordersにし、それ以外は「TASK:名前」の関数を作ってcommitする
+const fs = require('fs');
+const { execSync } = require('child_process');
+
+const args = process.argv.slice(2).join(' ');
+if (args !== 'exec --dangerously-bypass-approvals-and-sandbox --skip-git-repo-check --json --model fake-model') {
+  console.error(`fake codex: 知らない引数: ${args}`);
+  process.exit(1);
+}
+const emit = (type, item) => console.log(JSON.stringify({ type, ...item }));
+const say = (text) => emit('item.completed', { item: { id: 'm', type: 'agent_message', text } });
+const run = (command) => {
+  const aggregated_output = execSync(command, { encoding: 'utf8' });
+  emit('item.completed', { item: { id: 'c', type: 'command_execution', command, aggregated_output, exit_code: 0, status: 'completed' } });
+};
+
+const prompt = fs.readFileSync(0, 'utf8');
+emit('thread.started', { thread_id: 'fake' });
+emit('turn.started');
+const task = prompt.match(/TASK:(\w+)/);
+if (task) {
+  const name = task[1];
+  // 停止と指示を試すための、終わらない作業
+  if (name === 'slow') {
+    execSync('sleep 60');
+    process.exit(0);
+  }
+  const [body, want] = { add: ['a + b', 8], sub: ['a - b', 2], mul: ['a * b', 15] }[name];
+  fs.writeFileSync(`${name}.js`, `module.exports = (a, b) => ${body};\n`);
+  fs.writeFileSync(`${name}.test.js`, `const got = require('./${name}')(5, 3);\nconsole.log('5, 3 =>', got);\nrequire('node:assert').equal(got, ${want});\n`);
+  run(`node ${name}.test.js`);
+  run(`git add ${name}.js ${name}.test.js && git commit -qm "feat: add ${name}"`);
+  // mulだけ証拠を残さず、画面の警告を確かめる
+  if (name !== 'mul') {
+    const form = fs.readFileSync('.agents/skills/execute/SKILL.md', 'utf8').match(/```bash\n(# 証拠:[\s\S]*?)```/)[1];
+    run(form.replace('<受け入れ条件>', `${name}(5, 3)が${want}になる`).replace('<動作を確かめるcommand>', `node ${name}.test.js`).trim());
+  }
+  say(`${name}を実装してcommitしました`);
+} else if (prompt.includes('WRITE_HANDOFF')) {
+  // skillに書いてあるcommandをそのまま使う
+  const command = fs.readFileSync('.agents/skills/handoff/SKILL.md', 'utf8').match(/```bash\n([\s\S]*?)```/)[1];
+  execSync(command.replace('<短い英語名>', 'mul'), { input: '# mulを作る\n\n## 目的\n掛け算\n', shell: '/bin/bash' });
+  say('下書きを書きました');
+} else {
+  // 続けて起動されるので、間隔を空ける
+  execSync('sleep 2');
+  const done = '.noodle/fake-scheduled';
+  const items = fs.existsSync(done) ? [] : JSON.parse(fs.readFileSync('.noodle/mise.json', 'utf8')).backlog;
+  const stage = (title) => (title.startsWith('handoff:') ? { do: 'handoff', prompt: 'WRITE_HANDOFF' } : { do: 'execute', prompt: `TASK:${title}` });
+  const orders = items.map((i) => ({ id: String(i.id), title: i.title, rationale: 'backlog', stages: [{ ...stage(i.title), with: 'codex', model: 'fake-model', runtime: 'process' }] }));
+  fs.writeFileSync(done, '');
+  fs.writeFileSync('.noodle/orders-next.json.tmp', JSON.stringify({ orders }));
+  fs.renameSync('.noodle/orders-next.json.tmp', '.noodle/orders-next.json');
+  say(`${orders.length}件をordersに書きました`);
+}
+emit('turn.completed', { usage: { input_tokens: 1, cached_input_tokens: 0, output_tokens: 1 } });

@@ -1,0 +1,102 @@
+# 公式のdocker-compose.selfhost.yml（.cache/）に重ねる差分
+name: software-factory
+
+services:
+  backend:
+    networks: [default, agents]
+    environment:
+      ALLOWED_EMAILS: ${OWNER_EMAIL:-},${BOT_EMAIL:-}
+      DO_NOT_TRACK: "1"
+      MULTICA_VCS_INTEGRATION_ENABLED: "false"
+      # agentごとに指示を最小限にできるようにする（実際に使うかはagentのruntime_config）
+      FF_MINIMAL_RUNTIME_BRIEF: "true"
+
+  # 既定はこのMacからだけ。.envのWEB_BIND=0.0.0.0で同じnetworkに公開する（通信は暗号化されない）
+  frontend:
+    ports: !override
+      - "${WEB_BIND:-127.0.0.1}:${FRONTEND_PORT:-3000}:3000"
+
+  agent:
+    build:
+      context: ./agent
+      args:
+        MULTICA_VERSION: ${MULTICA_VERSION}
+        CODEX_VERSION: ${CODEX_VERSION}
+    image: factory-agent:${MULTICA_VERSION}-${CODEX_VERSION}
+    init: true
+    depends_on: [backend, egress]
+    environment:
+      MULTICA_SERVER_URL: http://backend:8080
+      # 外へはegressを通してだけ出られる
+      HTTP_PROXY: http://egress:3128
+      HTTPS_PROXY: http://egress:3128
+      NO_PROXY: backend,egress,localhost,127.0.0.1
+      MULTICA_DAEMON_DEVICE_NAME: ${AGENT_NAME:-mac-agent-1}
+      MULTICA_DAEMON_MAX_CONCURRENT_TASKS: ${AGENT_CONCURRENCY:-1}
+    volumes:
+      - agent_home:/home/agent
+      - github_token:/var/lib/github-token:ro
+    networks: [agents]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 2048
+    mem_limit: ${AGENT_MEMORY:-5g}
+    restart: unless-stopped
+
+  # agentの唯一の出口。許可した相手だけを中継する
+  egress:
+    image: factory-agent:${MULTICA_VERSION}-${CODEX_VERSION}
+    pull_policy: never
+    command: ["egress-proxy"]
+    init: true
+    environment:
+      GH_HOST: ${GH_HOST:-}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-}
+    volumes:
+      - egress_allow:/var/lib/egress:ro
+    networks: [agents, outside]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    restart: unless-stopped
+
+  # GitHub Appの秘密鍵を持ち、1時間で切れるtokenを作ってagentに渡す
+  token:
+    image: factory-agent:${MULTICA_VERSION}-${CODEX_VERSION}
+    pull_policy: never
+    command: ["github-token"]
+    init: true
+    environment:
+      GH_HOST: ${GH_HOST:-}
+      REPO: ${REPO:-}
+      FORK_REPO: ${FORK_REPO:-}
+      GITHUB_APP_ID: ${GITHUB_APP_ID:-}
+      NODE_EXTRA_CA_CERTS: /etc/ssl/certs/ca-certificates.crt
+    secrets: [github_app_key]
+    volumes:
+      - github_token:/var/lib/github-token
+      - egress_allow:/var/lib/egress
+    networks: [github]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "test -n \"$$(find /var/lib/github-token/pr -mmin -55)\""]
+      interval: 5s
+
+networks:
+  # internal: 外への経路がない
+  agents:
+    internal: true
+  outside:
+  github:
+
+volumes:
+  agent_home:
+  github_token:
+  egress_allow:
+
+secrets:
+  github_app_key:
+    environment: GITHUB_APP_KEY
